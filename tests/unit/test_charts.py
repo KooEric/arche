@@ -140,3 +140,16 @@ def test_percent_unit_has_no_space():
 def test_bars_show_a_value_text_override_in_the_label_and_table():
     html = bars(Ids(), [{"label": "c", "value": 0.03, "shown": "<0.1"}], title="t", takeaway="k", unit="%", labels=LABELS)
     assert "&lt;0.1%</text>" in html and "<td>&lt;0.1%</td>" in html
+
+
+def test_every_focusable_mark_has_an_accessible_name():
+    items = [{"label": "a", "value": 3, "href": "#f-a"}, {"label": "b", "value": 2}]
+    html = bars(Ids(), items, title="t", takeaway="k", unit="lines", labels=LABELS)
+    assert '<a class="mark-link" href="#f-a" data-tip="a: 3 lines" aria-label="a: 3 lines">' in html
+    assert re.search(r'<rect [^>]*tabindex="0" data-tip="b: 2 lines" aria-label="b: 2 lines"', html)
+
+
+def test_bar_tips_carry_the_unit_and_percent_share():
+    html = bars(Ids(), [{"label": "a", "value": 1}, {"label": "b", "value": 3}], title="t", takeaway="k",
+                unit="", percent=True, labels=LABELS)
+    assert 'data-tip="b: 75%"' in html

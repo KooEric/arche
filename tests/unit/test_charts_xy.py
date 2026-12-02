@@ -86,3 +86,15 @@ def test_treemap_cell_labels_use_their_own_halo_class():
     html = treemap(Ids(), [{"label": "core", "value": 10}, {"label": "web", "value": 8}], title="t", takeaway="",
                    unit="", other_label="Other", labels=("a", "b"))
     assert html.count('class="cell-label"') == 2 and 'class="chart-label"' not in html
+
+
+def test_scatter_without_highlights_says_its_table_is_the_top_points():
+    pts = [{"label": f"f{i}", "x": i, "y": i} for i in range(1, 30)]
+    html = scatter(Ids(), pts, title="t", takeaway="k", x_label="X", y_label="Y", hot=None, labels=("a", "b"))
+    assert "<td>The 5 highest points are listed</td>" in html and "<td>f29</td>" in html and "<td>f20</td>" not in html
+
+
+def test_fit_path_skips_empty_segments():
+    from arche_lib.charts import fit_path
+    shortened = fit_path("a_very_long_prefix_folder_name//module_file.py", 28)
+    assert "//" not in shortened and shortened.endswith("module_file.py") and shortened.startswith("…/")

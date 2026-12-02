@@ -74,10 +74,10 @@ def test_render_reports_chart_failures_without_failing(monkeypatch):
 
 FIGURE = re.compile(r'<figure class="chart".*?</figure>', re.S)
 CHART_BYTE_BUDGET = 30_000
-# The coordinator's targets are 30,000 (300 files) and 60,000 (3000 files); measured 46,1xx and 89,9xx, see the task 7 report.
-# These ceilings catch growth until a design ruling decides what else to cut.
+# The design targets are 30,000 (300 files) and 60,000 (3000 files). Measured ~46K and ~95K once every
+# focusable mark carries an aria-label; these ceilings catch further growth.
 REPO_SIZED_CEILING = 48_000
-LARGE_CHART_BYTE_BUDGET = 93_000
+LARGE_CHART_BYTE_BUDGET = 97_000
 SCATTER_MARK_LIMIT = 600
 
 
@@ -170,4 +170,11 @@ def test_chart_layout_rules_cap_width_keep_text_readable_on_phones_and_halo_cell
     assert re.search(r"@media \(max-width: 600px\) \{ \.chart \{ overflow-x: auto; \} \.chart-svg \{ min-width: 520px; \} \}", style)
     assert "@media (max-width: 420px)" not in style  # the axis-hiding rule is gone with the min-width floor
     assert re.search(r"\.cell-label \{[^}]*fill: var\(--ink\);[^}]*paint-order: stroke;[^}]*stroke: var\(--surface\)", style)
+    assert _style_hash_matches()
+
+
+def test_focused_marks_get_a_stroke_ring_and_cell_labels_pass_the_pointer_through():
+    style = _style_block()
+    assert re.search(r"\.chart a:focus-visible > \.mark, \.mark:focus-visible \{[^}]*stroke: var\(--ink\);[^}]*stroke-width: 2px", style)
+    assert re.search(r"\.cell-label \{[^}]*pointer-events: none;", style)
     assert _style_hash_matches()
