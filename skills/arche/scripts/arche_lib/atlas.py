@@ -206,7 +206,7 @@ def _ancestors(part_id, by_id):
 
 
 def build_atlas(inventory: dict, graph: dict, document: Optional[dict] = None, descriptions: Optional[dict] = None,
-                changes: Optional[dict] = None, findings: Optional[list] = None) -> dict:
+                changes: Optional[dict] = None, findings: Optional[list] = None, gaps: Optional[dict] = None) -> dict:
     """Return the atlas. Raises IntegrityError with the failing field when map.json is wrong."""
     inventory_files = {entry["path"]: entry for entry in inventory["files"]}
     files = [node for node in graph["nodes"] if node["type"] == "file"]
@@ -287,10 +287,19 @@ def build_atlas(inventory: dict, graph: dict, document: Optional[dict] = None, d
                 _bad(f"{where}.steps", "needs at least one step")
             flows.append({"id": _text(raw.get("id"), f"{where}.id"), "title": _text(raw.get("title"), f"{where}.title"), "steps": steps})
 
+    from .links import gap_states, read_links
+
+    answers, link_warnings = read_links(document, inventory_files, set(paths), gaps)
+    warnings.extend(link_warnings)
+
     # Connections the scan found, counted between the parts that own each end.
     counts = Counter()
     file_links = Counter()
     index_of = {path: position for position, path in enumerate(paths)}
+    for answer in answers:
+        for target in answer["to"] or ():
+            if target != answer["from"]:
+                file_links[index_of[answer["from"]], index_of[target], "cited"] += 1
     for edge in graph["edges"]:
         source, target = edge["from"][5:], (edge["to"] or "")[5:]
         if target not in index_of or source == target:
@@ -379,6 +388,7 @@ def build_atlas(inventory: dict, graph: dict, document: Optional[dict] = None, d
         "file_links": [[a, b, status, count] for (a, b, status), count in sorted(file_links.items())],
         "links": links,
         "routes": routes,
+        "gaps": gap_states(gaps, answers),
         "flows": flows,
         "screens": screens,
         "warnings": warnings,

@@ -13,6 +13,7 @@ from pathlib import Path
 
 from arche_lib import cli
 from arche_lib.errors import IntegrityError, UsageError
+from arche_lib.gaps import GAPS_FILE, build_gaps
 from arche_lib.graph import build_graph_and_columns
 from arche_lib.jsonio import read_snapshot, write_json, write_json_rows
 from arche_lib.runlog import record_step
@@ -79,12 +80,15 @@ def main(argv):
     except (KeyError, TypeError) as exc:
         raise IntegrityError(f"{INVENTORY_FILE} is malformed: {exc!r}") from None
     write_json(out_dir / GRAPH_FILE, graph)
+    gaps = build_gaps(graph, make_reader(inventory))
+    write_json(out_dir / GAPS_FILE, gaps)
     if columns is not None:
         write_json_rows(out_dir / COLUMNS_FILE, columns)
     elif (out_dir / COLUMNS_FILE).exists():
         (out_dir / COLUMNS_FILE).unlink()  # a columns.json from an earlier scan would not match this graph
     record_step(out_dir, "imports", started)
     summary = _summary(graph, out_dir)
+    summary["gaps"] = {"total": gaps["total"], **gaps["by_kind"]}
     if columns is not None and columns.get("disabled"):
         summary["columns"] = {"disabled": True}
     elif columns is not None:

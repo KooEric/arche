@@ -13,37 +13,22 @@ from pathlib import Path
 
 from arche_lib import cli
 from arche_lib.atlas import load_inputs
+from arche_lib.gaps import load_gaps
 from arche_lib.jsonio import write_text
+from arche_lib.routelike import TEST_PATH, unread_route_lines
 from arche_lib.sources import make_reader
 
 TREE_DEPTH = 3
 TOP = 15
-_TEST = re.compile(r"(^|/)(tests?|__tests__|specs?|fixtures)(/|$)|(^|/)(test_[^/]*|[^/]*_test|[^/]*\.(test|spec))\.[^/.]+$")
+_TEST = TEST_PATH
 
-
-_ROUTE_LIKE = {
-    "python": re.compile(r"^\s*@\w[\w.]*\.(?:get|post|put|patch|delete|route|websocket)\("),
-    "typescript": re.compile(r"\.(?:get|post|put|patch|delete|all)\(\s*[\"'`]/"),
-}
-_ROUTE_LIKE["javascript"] = _ROUTE_LIKE["typescript"]
 # Where a build names Jsonnet library directories: `jsonnet -J lib`, `--jpath=lib`, `JSONNET_PATH=lib`.
 _JPATH_LIKE = re.compile(r"(?:^|[\s\"'])(?:-J\s*[^\s\-]|--jpath[=\s]|JSONNET_PATH\s*[=:])")
 
 
 def unread_routes(graph, read_path):
-    """Lines shaped like a route declaration that the extractors did not turn into a route."""
-    known = {(route["file"], route["line"]) for route in graph.get("http_routes", ())}
-    known |= {(c["request"]["file"], c["request"]["line"]) for c in graph.get("http_connections", ())}
-    found = []
-    for node in graph["nodes"]:
-        pattern = _ROUTE_LIKE.get(node.get("lang")) if node["type"] == "file" else None
-        if pattern is None:
-            continue
-        path = node["id"][5:]
-        for number, line in enumerate((read_path(path) or "").splitlines(), 1):
-            if pattern.search(line) and (path, number) not in known:
-                found.append(f"{path}:{number}")
-    return found
+    """`path:line` of each line shaped like a route declaration that the extractors did not turn into a route."""
+    return [f"{path}:{line}" for path, line, _ in unread_route_lines(graph, read_path)]
 
 
 def jpath_lines(text_paths, read_path):
@@ -56,7 +41,23 @@ def jpath_lines(text_paths, read_path):
     return found
 
 
-def build(graph, read_path=None, text_paths=()):
+def gap_lines(gaps):
+    """The GAPS section: the top `TOP` gaps, one line each, the rest left to gaps.json."""
+    if gaps is None:
+        return ["GAPS (gaps.json is missing or from another scan; run imports.py)"]
+    total = gaps["total"]
+    lines = [f'GAPS ({total} the scan could not settle; answer them in map.json "links", see references/answering-gaps.md)']
+    items = gaps["gaps"]
+    for item in items[:TOP]:
+        what = (f"{item['request']['method']} {item['request']['path']}" if item["kind"] == "http" and item.get("request")
+                else " ".join(item.get("quote", "").split()))
+        lines.append(f"  {item['kind']} {item['reason']}  {item['path']}:{item['line']}  {what}   {item['id']}")
+    if total > min(len(items), TOP):
+        lines.append(f"  … {total - min(len(items), TOP)} more in gaps.json")
+    return lines if items else lines + ["  none"]
+
+
+def build(graph, read_path=None, text_paths=(), gaps=None):
     files = {node["id"][5:]: node for node in graph["nodes"] if node["type"] == "file"}
     lines = [f"REPOSITORY {graph['repo']['name']} · {len(files)} parsed files · {sum(n['lines'] for n in files.values())} lines", ""]
 
@@ -103,6 +104,7 @@ def build(graph, read_path=None, text_paths=()):
         target = item["candidates"][0]["file"] if item["status"] == "inferred" and item["candidates"] else item["reason"]
         host = f" host {request['host']}" if request.get("host") else ""
         lines.append(f"  {request['method']} {request['path']}{host}  {request['file']}:{request['line']} -> {target}")
+    lines += [""] + gap_lines(gaps)
     unread = unread_routes(graph, read_path) if read_path else []
     lines += ["", f"ROUTE-LIKE LINES NOT READ ({len(unread)}; check these by hand, the map will not show them)"]
     lines += ["  " + ", ".join(unread[:TOP])] if unread else ["  none"]
@@ -130,7 +132,7 @@ def main(argv):
     inventory, graph = load_inputs(args.out)
     path = args.out / "brief.txt"
     text_paths = [entry["path"] for entry in inventory["files"] if "sha256" in entry and entry.get("reason") != "secret"]
-    write_text(path, build(graph, make_reader(inventory), text_paths))
+    write_text(path, build(graph, make_reader(inventory), text_paths, load_gaps(args.out, graph)[0]))
     return {"step": "brief", "brief": str(path.resolve())}
 
 

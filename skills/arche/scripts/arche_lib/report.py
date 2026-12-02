@@ -12,7 +12,7 @@ from string import Template
 
 from .focus import select_steps
 from .i18n import translator
-from . import report_charts, report_columns
+from . import report_charts, report_columns, report_gaps
 from .report_data import has_tables, matched_datasets, shown_tables, table_data
 
 KEY_FILE_LIMIT = 8
@@ -518,6 +518,12 @@ def _file_references(edges, files, anchors):
                     T("A reference is a SQL file path written as text in a parsed Python or YAML file. Includes inside SQL are not read, so a file listed here may still be used. Open a SQL file under File dependencies to see what names it. Which operator or task runs it is not read."))
 
 
+def _gaps(gaps, anchors):
+    """The imports, references and requests the scan could not settle, and what an agent answered."""
+    return _section("gaps", T("Gaps"), report_gaps.body(gaps, T, lambda path: _file_link("file:" + path, anchors)),
+                    T("What the scan could not settle"))
+
+
 _UNRESOLVED_CONFIG = (
     ("dynamic", "Paths filled in at run time"),
     ("ambiguous", "Paths matching several files"),
@@ -644,18 +650,18 @@ def _section(section_id, title, body, lead=""):
 
 
 def render(template, graph, commits, readonly_check, *, modules=None, tour=None, changes=None, findings=None, finding_delta=None, lang="en",
-           lazy_file_limit=LAZY_FILE_LIMIT, profile=None, columns=None, activity=None, chart_warnings=None):
+           lazy_file_limit=LAZY_FILE_LIMIT, profile=None, columns=None, activity=None, chart_warnings=None, gaps=None):
     global _translate
     previous, _translate = _translate, translator(lang)
     try:
         return _render(template, graph, commits, readonly_check, modules, tour, changes, findings or [], finding_delta, lang, lazy_file_limit, profile, columns,
-                       activity, chart_warnings)
+                       activity, chart_warnings, gaps)
     finally:
         _translate = previous
 
 
 def _render(template, graph, commits, readonly_check, modules, tour, changes, findings, finding_delta, lang, lazy_file_limit, profile=None, columns=None,
-            activity=None, chart_warnings=None):
+            activity=None, chart_warnings=None, gaps=None):
     repo = graph["repo"]
     files = [node for node in graph["nodes"] if node["type"] == "file"]
     anchors = {file["id"]: f"file-{index}" for index, file in enumerate(files)}
@@ -709,6 +715,7 @@ def _render(template, graph, commits, readonly_check, modules, tour, changes, fi
          _section("tour", T("Evidence tour"), _tour(tour, anchors), T("Follow the steps in order. Each one cites its source location.") if has_tour else "")),
         ("feature-focus", T("Feature focus"), None, _feature_focus(tour, connections, anchors)),
         ("http", T("HTTP connections"), len(connections), _http_section(connections, anchors)),
+        ("gaps", T("Gaps"), gaps["doc"]["total"] or None if gaps else None, _gaps(gaps, anchors)),
         ("file-references", T("SQL file references"),
          sum(1 for edge in edges if edge.get("kind") == "REFERENCES" and edge["to"] and "via" not in edge) or None,
          _file_references(edges, files, anchors)),

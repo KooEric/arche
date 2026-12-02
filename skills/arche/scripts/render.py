@@ -19,6 +19,7 @@ from arche_lib.audit_scripts import build_script_audit
 from arche_lib.mapview import EDITORS, render_map
 from arche_lib.i18n import LANGUAGES
 from arche_lib.errors import IntegrityError, UsageError
+from arche_lib.gaps import load_gaps
 from arche_lib.sqlcol import SUPPORTED_COLUMNS_VERSIONS
 from arche_lib.jsonio import check_graph, inventory_digest, read_snapshot, read_json, write_json, write_text
 from arche_lib.paths import is_within
@@ -153,17 +154,19 @@ def main(argv):
             base_findings = base_audit["findings"]
             finding_delta = delta(base_findings, findings)
         profile = read_profile(out, graph)
-        report = render(TEMPLATE.read_text(encoding="utf-8"), graph, commits, check, modules=modules, tour=tour, changes=changes, findings=findings, finding_delta=finding_delta, lang=args.lang, profile=profile, columns=lambda: read_columns(out, graph),
-                        activity=activity, chart_warnings=chart_warnings,
-                        **({"lazy_file_limit": float("inf")} if args.full_details else {}))
+        gaps_doc = load_gaps(out, graph)[0]
         atlas_path = out / "atlas.json"
         atlas = read_json(atlas_path) if atlas_path.exists() else None
         if atlas is not None and atlas.get("inventory_sha256") != graph["inventory_sha256"]:
             raise IntegrityError("atlas.json describes a different snapshot; run map.py again")
         if atlas is None:
-            atlas = build_atlas(inventory, graph, None, read_descriptions(out), changes, findings)
+            atlas = build_atlas(inventory, graph, None, read_descriptions(out), changes, findings, gaps=gaps_doc)
         else:
             atlas = attach_review(atlas, changes, findings)  # the audit runs here, after map.py
+        report = render(TEMPLATE.read_text(encoding="utf-8"), graph, commits, check, modules=modules, tour=tour, changes=changes, findings=findings, finding_delta=finding_delta, lang=args.lang, profile=profile, columns=lambda: read_columns(out, graph),
+                        activity=activity, chart_warnings=chart_warnings,
+                        gaps=({"doc": gaps_doc, "states": atlas.get("gaps")} if gaps_doc else None),
+                        **({"lazy_file_limit": float("inf")} if args.full_details else {}))
         editor = {"name": args.editor, "root": str(root)} if args.editor else None
         atlas_html = render_map(MAP_TEMPLATE.read_text(encoding="utf-8"), atlas, args.lang, editor=editor)
     except (KeyError, TypeError, ValueError, AttributeError) as exc:

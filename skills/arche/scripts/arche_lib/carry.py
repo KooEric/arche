@@ -7,6 +7,7 @@ and descriptions of untouched files are kept without being read again.
 from __future__ import annotations
 
 import hashlib
+import re
 from typing import Callable, Iterator, Optional
 
 from .tour import _lines, range_digest
@@ -15,6 +16,7 @@ LOCK_VERSION = 1
 SKETCH_SIZE = 48
 RENAME_SIMILARITY = 0.6   # share of lines a renamed file must keep
 RENAME_MARGIN = 0.1       # and how far it must lead the next candidate
+_LINK_LABEL = re.compile(r"links\[(\d+)\]")
 
 
 def sketch(text: str) -> list:
@@ -36,6 +38,8 @@ def evidence_holders(document: dict) -> Iterator[tuple]:
         yield f"parts[{index}]", part
     for index, edge in enumerate(document.get("edges") or ()):
         yield f"edges[{index}]", edge
+    for index, link in enumerate(document.get("links") or ()):
+        yield f"links[{index}]", link
     for index, flow in enumerate(document.get("flows") or ()):
         for number, step in enumerate((flow or {}).get("steps") or ()):
             yield f"flows[{index}].steps[{number}]", step
@@ -49,7 +53,7 @@ def _key(evidence: dict) -> str:
 
 
 def build_lock(document: Optional[dict], inventory: dict, graph: dict, read_path: Callable[[str], Optional[str]],
-               described: tuple = ()) -> dict:
+               described: tuple = (), gap_ids=()) -> dict:
     cited = {}
     for _, holder in evidence_holders(document or {}):
         evidence = holder.get("evidence") if isinstance(holder, dict) else None
@@ -66,6 +70,7 @@ def build_lock(document: Optional[dict], inventory: dict, graph: dict, read_path
         "evidence": cited,
         "sketches": sketches,
         "files": {entry["path"]: entry["sha256"] for entry in inventory["files"] if entry["path"] in parsed},
+        "gaps": sorted(gap_ids),
         "routes": sorted({f"{route['method']} {route['path']}" for route in graph.get("http_routes", ())}),
     }
 
@@ -76,8 +81,55 @@ def _find(lines: list, size: int, wanted: str, near: int) -> Optional[int]:
     return min(matches, key=lambda first: (abs(first - near), first)) if matches else None
 
 
+def _carry_links(document: dict, moved: dict, new_files: set, report: dict) -> None:
+    """Follow renames in link answers and drop the ones that lost their evidence or a file.
+
+    Entries of evidence_moved and evidence_stale that name `links[k]` are rewritten to the
+    position the answer has in the carried map.json; the ones of dropped answers are removed,
+    since links_dropped already reports them.
+    """
+    kept, positions = [], {}
+    for old, answer in enumerate(document.get("links") or ()):
+        if not isinstance(answer, dict) or "outcome" in answer and "route" not in answer:
+            positions[old] = len(kept)
+            kept.append(answer)  # a close answer is never dropped
+            continue
+        if isinstance(answer.get("from"), str):
+            answer["from"] = moved.get(answer["from"], answer["from"])
+        if isinstance(answer.get("to"), list):
+            answer["to"] = [moved.get(path, path) if isinstance(path, str) else path for path in answer["to"]]
+        reason = None
+        if not isinstance(answer.get("evidence"), dict):
+            reason = "evidence_stale"
+        elif "route" not in answer and not _parsed(answer, new_files):
+            reason = "file_removed"
+        if reason is None:
+            positions[old] = len(kept)
+            kept.append(answer)
+        else:
+            report["links_dropped"].append({"gap": answer.get("gap"), "from": answer.get("from"),
+                                            "to": answer.get("to"), "reason": reason})
+    document["links"] = kept
+    for name in ("evidence_moved", "evidence_stale"):
+        rewritten = []
+        for entry in report[name]:
+            match = _LINK_LABEL.fullmatch(entry["where"])
+            if match is None:
+                rewritten.append(entry)
+            elif int(match[1]) in positions:
+                rewritten.append({**entry, "where": f"links[{positions[int(match[1])]}]"})
+        report[name] = rewritten
+
+
+def _parsed(answer: dict, new_files: set) -> bool:
+    """Whether the answer's from and every to are strings naming files of this scan."""
+    targets = answer.get("to")
+    paths = [answer.get("from"), *(targets if isinstance(targets, list) else (targets,))]
+    return all(isinstance(path, str) and path in new_files for path in paths)
+
+
 def carry(document: Optional[dict], descriptions: dict, lock: dict, inventory: dict, graph: dict,
-          read_path: Callable[[str], Optional[str]]):
+          read_path: Callable[[str], Optional[str]], gaps: Optional[dict] = None):
     """Return (map document, descriptions per file name, report) for the new scan.
 
     `descriptions` maps each descriptions file name to its content.
@@ -119,6 +171,7 @@ def carry(document: Optional[dict], descriptions: dict, lock: dict, inventory: d
         "files_removed": sorted(path for path in old_files if path not in new_files and path not in moved),
         "evidence_moved": [], "evidence_stale": [],
         "routes_new": [], "routes_removed": [],
+        "links_dropped": [], "gaps_unmatched": [], "gaps_new": [], "gaps_baseline": "gaps" in lock,
     }
 
     if document is not None:
@@ -141,6 +194,14 @@ def carry(document: Optional[dict], descriptions: dict, lock: dict, inventory: d
             evidence.update({"path": path, "start_line": first, "end_line": first + end - start})
             if first != start or path != old_path:
                 report["evidence_moved"].append({"where": label, "path": path, "from_line": start, "to_line": first})
+
+        _carry_links(document, moved, set(new_files), report)
+    new_ids = {item["id"] for item in (gaps or {}).get("gaps", ()) if isinstance(item, dict) and "id" in item}
+    if gaps is not None:
+        answered = {item.get("gap") for item in (document or {}).get("links") or () if isinstance(item, dict) and item.get("gap")}
+        report["gaps_unmatched"] = sorted(answered - new_ids)
+        if report["gaps_baseline"]:
+            report["gaps_new"] = sorted(new_ids - set(lock["gaps"]))
 
     routes = {f"{route['method']} {route['path']}" for route in graph.get("http_routes", ())}
     report["routes_new"] = sorted(routes - set(lock.get("routes", ())))
