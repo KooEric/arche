@@ -2,6 +2,8 @@ import re
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "skills/arche/scripts"))
 
 from arche_lib.report import _csp  # noqa: E402
@@ -69,3 +71,79 @@ def test_render_reports_chart_failures_without_failing(monkeypatch):
     warnings = []
     html = render(TEMPLATE, graph(), None, "match", modules=modules(), chart_warnings=warnings)
     assert "<html" in html and warnings == ["chart_failed:modules"]
+
+
+FIGURE = re.compile(r'<figure class="chart".*?</figure>', re.S)
+CHART_BYTE_BUDGET = 30_000
+SCATTER_MARK_LIMIT = 2_000
+
+
+def large_sample(files=3000, datasets=25, module_count=20):
+    """A big graph with power-law fan-in and a profile of matched datasets, built from loops (no disk)."""
+    names = [f"mod{m:02d}" for m in range(module_count)]
+    paths = [f"{names[n % module_count]}/pkg{n % 7}/file_{n:04d}.py" for n in range(files)]
+    nodes = [{"type": "file", "id": f"file:{p}", "lang": "python", "lines": 20 + (n * 37) % 900} for n, p in enumerate(paths)]
+    edges = []
+    for n, path in enumerate(paths):
+        for k in range(1, 4):
+            target = int((n + 1) ** (1 / (k + 0.3))) % max(n, 1) if n else 0
+            if target != n:
+                edges.append({"from": f"file:{path}", "to": f"file:{paths[target]}", "spec": "x", "status": "verified",
+                              "evidence": {"path": path, "line": k}})
+    graph = {"repo": {"name": "big", "commit": None, "dirty": None}, "nodes": nodes, "edges": edges,
+             "externals": [], "skipped": []}
+    profile_sets, matches = [], []
+    for d in range(datasets):
+        columns = [{"name": f"col_{c}", "null_ratio": ((d + c) % 10) / 10, "type": "integer"} for c in range(30)]
+        profile_sets.append({"id": f"ds{d}", "status": "profiled", "rows_read": 100, "columns": columns})
+        matches.append({"dataset": f"ds{d}", "table": f"s.t{d}", "status": "verified", "rule": "exact"})
+    profile = {"profile_version": 1, "datasets": profile_sets, "matches": matches, "tables_without_data": [],
+               "orphan_datasets": [], "unresolved": []}
+    return graph, profile, names
+
+
+def weeks_full():
+    from datetime import date, timedelta
+    start = date(2026, 6, 1)
+    return {"weeks": [{"start": (start + timedelta(weeks=n)).isoformat(), "count": (n * 7) % 23 + 1} for n in range(26)],
+            "truncated": False}
+
+
+def _large_figures():
+    graph, profile, names = large_sample()
+    mods = [{"name": name, "parsed": 150, "excluded": 0} for name in names]
+    html = render(TEMPLATE, graph, None, "match", modules=mods, profile=profile, activity=weeks_full())
+    return FIGURE.findall(html)
+
+
+def _kind(figure):
+    return re.search(r'data-chart="(\w+)"', figure)[1]
+
+
+def test_chart_counts_stay_bounded_on_a_large_repository():
+    figures = _large_figures()
+    kinds = [_kind(f) for f in figures]
+    assert len(figures) == 4 + 20  # evidence, modules, risk, weekly + the null chart limit
+    assert kinds.count("scatter") == 1 and kinds.count("treemap") == 1 and kinds.count("bars") == 20
+    scatter = next(f for f in figures if _kind(f) == "scatter")
+    assert scatter.count('class="mark') <= SCATTER_MARK_LIMIT
+    treemap = next(f for f in figures if _kind(f) == "treemap")
+    assert treemap.count('class="mark') <= 13
+
+
+# Measured on the sample above (see docs/release-notes.md): the scatter alone is ~460 KB at 2,000 points
+# and the 20 null charts ~95 KB, so the 30 KB target cannot hold on a 3,000-file repository.
+# The target stays here as an expected failure until the design decides what to cut.
+@pytest.mark.xfail(reason="scatter at 2,000 points and 20 null charts exceed the 30 KB target", strict=False)
+def test_chart_bytes_stay_within_budget():
+    figures = _large_figures()
+    assert sum(len(f.encode()) for f in figures) <= CHART_BYTE_BUDGET
+
+
+def test_chart_bytes_do_not_grow_past_the_measured_ceiling():
+    figures = _large_figures()
+    by_kind = {}
+    for figure in figures:
+        by_kind[_kind(figure)] = by_kind.get(_kind(figure), 0) + len(figure.encode())
+    assert by_kind["scatter"] <= 500_000 and by_kind["bars"] <= 100_000
+    assert by_kind["treemap"] + by_kind["stacked"] + by_kind.get("columns", 0) <= 15_000

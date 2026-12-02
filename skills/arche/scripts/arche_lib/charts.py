@@ -5,6 +5,7 @@ Geometry uses presentation attributes and colour comes from class / data-tone, n
 This module knows nothing about the report domain and does not import i18n.
 """
 import html
+import re
 import math
 import unicodedata
 from typing import List, Optional, Sequence, Tuple
@@ -49,8 +50,12 @@ def _s(strings: Optional[dict], key: str) -> str:
     return (strings or {}).get(key) or _STRINGS[key]
 
 
+_SPECIAL = re.compile(r'[&<>"\']')
+
+
 def _esc(value) -> str:
-    return html.escape(str(value), quote=True)
+    text = str(value)
+    return html.escape(text, quote=True) if _SPECIAL.search(text) else text
 
 
 def num(value: float) -> str:
