@@ -1,6 +1,8 @@
 """Report HTML for profiled data and dbt model tables: one block per table, then the loose ends."""
 from __future__ import annotations
 
+import hashlib
+import re
 from collections import defaultdict
 from functools import partial
 from html import escape
@@ -12,12 +14,19 @@ from .data import MAX_COLUMNS
 Link = Callable[[str], str]
 Translate = Callable[[str], str]
 MAX_COLUMNS_SHOWN = 200
+SLUG_LENGTH = 32
 PERCENT_DIGITS = 1
 CAVEAT = ("Counts describe the rows read, up to the row limit. "
           "A table matched by path or table name is inferred; check it before relying on it.")
 
 TRUNCATED = ("Discovery stopped at the file or dataset limit; "
              "tables listed without data may have data that was not read.")
+
+
+def table_id(table: str) -> str:
+    """A valid, unique HTML id for a table block; non-ASCII names lean on the hash."""
+    slug = re.sub(r"[^a-z0-9-]", "-", table.lower())[:SLUG_LENGTH]
+    return f"table-{slug}-{hashlib.sha1(table.encode('utf-8')).hexdigest()[:6]}"
 
 
 def _code(text) -> str:
@@ -106,7 +115,8 @@ def _summary(table: str, found: List[tuple], model: Optional[dict], T: Translate
 
 
 def _table_block(table: str, found: List[tuple], writers: Dict[str, List[str]], readers: Dict[str, List[str]],
-                 link: Link, T: Translate, model: Optional[dict] = None, extra: Optional[Callable[[str], str]] = None) -> str:
+                 link: Link, T: Translate, model: Optional[dict] = None, extra: Optional[Callable[[str], str]] = None,
+                 chart: Optional[Callable[[dict], str]] = None) -> str:
     lineage = (f'<p>{T("Written by")}: {", ".join(link(node) for node in writers.get(table, [])) or T("none scanned")}</p>'
                f'<p>{T("Read by")}: {", ".join(link(node) for node in readers.get(table, [])) or T("none scanned")}</p>')
     flags = partial(_flags, T=T)
@@ -114,13 +124,13 @@ def _table_block(table: str, found: List[tuple], writers: Dict[str, List[str]], 
         lineage += report_docs.details(model, link, T)
     sources = "".join(f'<div class="dataset"><p>{T("Data")}: {_code(item["id"])} '
                       f'<span class="badge" data-status="{escape(m["status"], quote=True)}">{escape(str(m["rule"]))}</span></p>'
-                      f'{_notes(item, T)}'
+                      f'{_notes(item, T)}{chart(item) if chart else ""}'
                       f'{report_docs.columns(model, item, _metric_cells, flags, T) if model else _columns(item, T)}</div>'
                       for m, item in found)
     if model and not found:
         sources = report_docs.columns(model, None, _metric_cells, flags, T)
     more = extra(table) if extra else ""
-    return f'<details class="group table-data"><summary>{_summary(table, found, model, T)}</summary>{lineage}{sources}{more}</details>'
+    return f'<details class="group table-data" id="{table_id(table)}"><summary>{_summary(table, found, model, T)}</summary>{lineage}{sources}{more}</details>'
 
 
 def _model_tables(graph: dict) -> Dict[str, dict]:
@@ -144,14 +154,15 @@ def shown_tables(graph: dict, profile: Optional[dict]) -> set:
 
 
 def table_data(graph: dict, profile: Optional[dict], link: Link, T: Translate,
-               extra: Optional[Callable[[str], str]] = None) -> str:
-    """The table blocks of the Tables section: profiled data, dbt model docs, or both. `extra(table)` adds to a block."""
+               extra: Optional[Callable[[str], str]] = None, chart: Optional[Callable[[dict], str]] = None) -> str:
+    """The table blocks of the Tables section: profiled data, dbt model docs, or both. `extra(table)` adds to a block;
+    `chart(dataset)` draws above each matched dataset's columns."""
     models = _model_tables(graph)
     if not profile:
         blocks = "".join(_table_block(table, [], *_lineage(graph), link, T, models[table], extra) for table in sorted(models))
         return (f'<h3>{T("dbt model tables")} <span class="count">{len(models)}</span></h3>'
                 f'<p>{T(report_docs.DBT_CAVEAT)}</p>{blocks}')
-    return _profiled(graph, profile, models, link, T, extra)
+    return _profiled(graph, profile, models, link, T, extra, chart)
 
 
 def _lineage(graph: dict) -> tuple:
@@ -169,8 +180,16 @@ def _lineage(graph: dict) -> tuple:
     return writers, readers
 
 
+def matched_datasets(profile: Optional[dict]) -> List[dict]:
+    """The datasets drawn inside a table block: those matched to a table."""
+    if not profile:
+        return []
+    datasets = {item["id"]: item for item in profile["datasets"]}
+    return [datasets[dataset_id] for dataset_id in dict.fromkeys(match["dataset"] for match in profile["matches"])]
+
+
 def _profiled(graph: dict, profile: dict, models: Dict[str, dict], link: Link, T: Translate,
-              extra: Optional[Callable[[str], str]] = None) -> str:
+              extra: Optional[Callable[[str], str]] = None, chart: Optional[Callable[[dict], str]] = None) -> str:
     datasets = {item["id"]: item for item in profile["datasets"]}
     writers, readers = _lineage(graph)
     by_table: Dict[str, List[tuple]] = defaultdict(list)
@@ -180,7 +199,7 @@ def _profiled(graph: dict, profile: dict, models: Dict[str, dict], link: Link, T
     lead = (f'<p>{T("Datasets")} {len(datasets)} · {T("profiled")} {profiled} · {T("matched tables")} {len(by_table)} · '
             f'{T("tables without data")} {len(profile["tables_without_data"])} · '
             f'{T("datasets the code does not name")} {len(profile["orphan_datasets"]) + len(profile["unresolved"])}</p>')
-    blocks = "".join(_table_block(table, by_table.get(table, []), writers, readers, link, T, models.get(table), extra)
+    blocks = "".join(_table_block(table, by_table.get(table, []), writers, readers, link, T, models.get(table), extra, chart)
                      for table in sorted(set(by_table) | set(models)))
     missing = "".join(f"<li>{_code(table)}</li>" for table in profile["tables_without_data"])
     loose = [f"<li>{_code(item)}</li>" for item in profile["orphan_datasets"]]

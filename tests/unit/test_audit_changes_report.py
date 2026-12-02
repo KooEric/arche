@@ -27,3 +27,15 @@ def test_changes_show_evidence_candidates_and_empty_states():
     assert "old.py" in html and "new.py" in html
     assert "impact unavailable" in html and "Impact was not computed" in html
     assert "not proven runtime effects" in html
+
+
+def test_changes_draw_the_impact_chart_between_the_availability_note_and_the_list():
+    changes = {"impact_available": True, "graph_commit": "h", "base": "b", "head": "h", "files": [
+        {"status": "modified", "path": "a.py", "impact": ["x.py", "y.py"]},
+        {"status": "deleted", "path": "gone.py", "impact": []}]}
+    html = _changes(changes, {"file:a.py": "f-a"})
+    assert html.index('data-chart="bars"') < html.index('<ul class="cards">')
+    assert "may reach 2 files" in html
+    figure = html.split("</figure>")[0]
+    assert "gone.py" not in figure
+    assert 'data-chart="bars"' not in _changes({**changes, "impact_available": False}, {})

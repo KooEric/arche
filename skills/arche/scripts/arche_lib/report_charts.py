@@ -4,9 +4,9 @@ T is the raw (unescaped) translator: charts.py escapes every text exactly once.
 """
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, Iterable, List, Optional, Set
 
-from .charts import Ids, columns, stacked
+from .charts import Ids, bars, columns, num, stacked
 from .gitinfo import COMMIT_LIMIT as ACTIVITY_COMMIT_LIMIT
 from .charts_xy import scatter, treemap
 
@@ -25,6 +25,7 @@ class ChartContext:
     T: Callable[[str], str]
     warnings: List[str] = field(default_factory=list)
     strings: Dict[str, str] = field(default_factory=dict)
+    null_allowed: Optional[Set[str]] = None  # datasets that get a null chart; None draws every one
 
 
 def context(translate: Callable[[str], str]) -> ChartContext:
@@ -140,3 +141,64 @@ def activity_chart(ctx: ChartContext, activity: Optional[dict]) -> str:
               "tip": f'{week["start"]}: {week["count"]:,}'} for week in weeks]
     return columns(ctx.ids, items, title=T("Commits per week"), takeaway=takeaway,
                    labels=(T("Week of"), T("Commits")), note=note, strings=ctx.strings)
+
+
+NULL_CHART_LIMIT = 20
+NULL_COLUMNS = 12
+IMPACT_FILES = 12
+
+
+def _max_null(dataset: dict) -> float:
+    return max((column["null_ratio"] for column in dataset.get("columns", []) if "null_ratio" in column), default=0.0)
+
+
+def null_selection(datasets: Iterable[dict]) -> Set[str]:
+    """Ids of the NULL_CHART_LIMIT datasets with the highest column null ratio; all-zero datasets never count."""
+    ranked = sorted((d for d in datasets if _max_null(d) > 0), key=lambda d: (-_max_null(d), d["id"]))
+    return {dataset["id"] for dataset in ranked[:NULL_CHART_LIMIT]}
+
+
+def null_chart(ctx: ChartContext, dataset: dict) -> str:
+    """Null ratio per column of one dataset, emptiest first; sensitive columns show their ratio too."""
+    if ctx.null_allowed is not None and dataset.get("id") not in ctx.null_allowed:
+        return ""
+    T = ctx.T
+    ranked = sorted((c for c in dataset.get("columns", []) if "null_ratio" in c),
+                    key=lambda c: -c["null_ratio"])
+    if not ranked or ranked[0]["null_ratio"] <= 0:
+        return ""
+    items = [{"label": c["name"], "value": round(c["null_ratio"] * 100, 1),
+              "tip": "{}: {}%".format(c["name"], num(c["null_ratio"] * 100))} for c in ranked]
+    takeaway = T("{ratio}% of `{column}` is empty").format(ratio=num(ranked[0]["null_ratio"] * 100), column=ranked[0]["name"])
+    return bars(ctx.ids, items, title=T("Empty values by column"), takeaway=takeaway, unit="%", limit=NULL_COLUMNS,
+                labels=(T("Column"), T("Null")), strings=ctx.strings)
+
+
+def absent_at_graph(changes: dict, status: str) -> bool:
+    """True when a changed file does not exist at the revision the graph was built from."""
+    at_base = changes.get("graph_commit") == changes.get("base")
+    return status == ("added" if at_base else "deleted")
+
+
+def impact_chart(ctx: ChartContext, changes: dict, anchors: dict) -> str:
+    """Static impact candidates per changed file; files absent at the graph revision are left out."""
+    if not changes.get("impact_available"):
+        return ""
+    T = ctx.T
+    items = []
+    for item in changes.get("files", []):
+        if absent_at_graph(changes, item["status"]):
+            continue
+        path = item["path"]
+        count = len(item["comparison"]["head"]["paths"]) if "comparison" in item else len(item["impact"])
+        entry = {"label": path, "value": count, "tip": f"{path}: {count:,}"}
+        if "file:" + path in anchors:
+            entry["href"] = "#" + anchors["file:" + path]
+        items.append(entry)
+    items.sort(key=lambda entry: (-entry["value"], entry["label"]))
+    if not items or items[0]["value"] <= 0:
+        return ""
+    takeaway = T("A change to `{path}` may reach {count} files (static candidates)").format(
+        path=items[0]["label"], count=f'{items[0]["value"]:,}')
+    return bars(ctx.ids, items, title=T("Static impact of changed files"), takeaway=takeaway, unit="",
+                limit=IMPACT_FILES, labels=(T("File"), T("Files reached")), strings=ctx.strings)

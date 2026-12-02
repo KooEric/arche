@@ -1,3 +1,4 @@
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -5,7 +6,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "skills/arche/scripts"))
 
 from arche_lib.charts import Ids  # noqa: E402
-from arche_lib.report_charts import ChartContext, activity_chart, evidence_chart, module_chart, risk_chart, safe  # noqa: E402
+from arche_lib.report_charts import (ChartContext, activity_chart, evidence_chart, impact_chart, module_chart,  # noqa: E402
+                                     null_chart, null_selection, risk_chart, safe)
+from arche_lib.report_data import table_id  # noqa: E402
 
 
 def ctx():
@@ -78,3 +81,48 @@ def test_activity_chart_falls_back_to_total_and_notes_truncation():
     steady = activity_chart(ctx(), _weeks([1] * 26, truncated=True))
     assert "26 commits in the last 26 weeks" in steady and "Counted up to 5,000 commits" in steady
     assert "0.5× the commits" in activity_chart(ctx(), _weeks([0] * 18 + [2, 2, 2, 2] + [1, 1, 1, 1]))
+
+
+def test_table_ids_are_valid_and_unique():
+    names = ["{}_marts.orders", '"Order Items"', "주문상세", "주문상세2", "a.b", "a-b"]
+    ids = [table_id(n) for n in names]
+    assert len(set(ids)) == len(ids)
+    assert all(re.fullmatch(r"table-[a-z0-9-]*-[0-9a-f]{6}", i) for i in ids)
+
+
+def test_null_chart_sorts_by_ratio_and_hides_when_all_zero():
+    ds = {"columns": [{"name": "id", "null_ratio": 0.0}, {"name": "email", "null_ratio": 0.31, "sensitive": True}, {"name": "note", "null_ratio": 0.8}]}
+    html = null_chart(ctx(), ds)
+    assert html.index("note") < html.index("email") and "80% of `note` is empty" in html
+    assert null_chart(ctx(), {"columns": [{"name": "id", "null_ratio": 0.0}]}) == ""
+
+
+def test_null_chart_escapes_column_names_and_respects_the_allowed_set():
+    ds = {"id": "d1", "columns": [{"name": "<b>", "null_ratio": 0.5}]}
+    html = null_chart(ctx(), ds)
+    assert "<b>" not in html and "&lt;b&gt;" in html
+    limited = ctx()
+    limited.null_allowed = {"other"}
+    assert null_chart(limited, ds) == ""
+
+
+def test_null_selection_keeps_the_top_datasets_by_max_ratio_with_id_ties():
+    datasets = [{"id": f"d{n:02}", "columns": [{"name": "c", "null_ratio": n / 100}]} for n in range(30)]
+    datasets.append({"id": "aa", "columns": [{"name": "c", "null_ratio": 0.10}]})
+    chosen = null_selection(datasets)
+    assert chosen == {f"d{n:02}" for n in range(11, 30)} | {"aa"}
+
+
+def test_impact_chart_uses_head_paths_and_drops_files_absent_at_the_graph_revision():
+    changes = {"impact_available": True, "graph_commit": "h", "base": "b", "head": "h", "files": [
+        {"status": "modified", "path": "a.py", "impact": ["x.py"], "comparison": {"base": {"state": "analyzed", "paths": []}, "head": {"state": "analyzed", "paths": ["x.py", "y.py"]}}},
+        {"status": "deleted", "path": "gone.py", "impact": []}]}
+    html = impact_chart(ctx(), changes, {})
+    assert "may reach 2 files" in html and "gone.py" not in html
+    assert impact_chart(ctx(), {**changes, "impact_available": False}, {}) == ""
+
+
+def test_impact_chart_links_files_with_anchors():
+    changes = {"impact_available": True, "files": [{"status": "modified", "path": "a.py", "impact": ["x.py", "y.py", "z.py"]}]}
+    html = impact_chart(ctx(), changes, {"file:a.py": "f-a"})
+    assert 'href="#f-a"' in html and "A change to `a.py` may reach 3 files (static candidates)" in html

@@ -5,6 +5,7 @@ import json
 import posixpath
 import re
 from collections import Counter, defaultdict
+from dataclasses import replace
 from graphlib import CycleError, TopologicalSorter
 from html import escape
 from string import Template
@@ -12,7 +13,7 @@ from string import Template
 from .focus import select_steps
 from .i18n import translator
 from . import report_charts, report_columns
-from .report_data import has_tables, shown_tables, table_data
+from .report_data import has_tables, matched_datasets, shown_tables, table_data
 
 KEY_FILE_LIMIT = 8
 LAZY_FILE_LIMIT = 500
@@ -305,21 +306,22 @@ def _audit(edges, anchors):
     return f'<p class="callout" data-tone="ok">{T("No cycle found among verified unconditional static imports.")}</p>' + duplicate_report
 
 
-def _changes(changes, anchors):
+def _changes(changes, anchors, charts=None):
+    charts = charts or report_charts.context(_translate)
     if changes is not None and "column_impact" in changes:
-        return _changes({key: value for key, value in changes.items() if key != "column_impact"}, anchors) + report_columns.impact(changes["column_impact"], T, lambda path: _file_link("file:" + path, anchors))
+        return _changes({key: value for key, value in changes.items() if key != "column_impact"}, anchors, charts) + report_columns.impact(changes["column_impact"], T, lambda path: _file_link("file:" + path, anchors))
     if changes is None:
         return f'<p class="empty">{T("No change comparison available for this snapshot.")}</p>'
     files = changes["files"]
     availability = "" if changes.get("impact_available") else f'<p class="callout" data-tone="warn">{T("Static impact unavailable for this graph snapshot.")}</p>'
     if not files:
         return availability + f'<p class="empty">{T("No changed files in this comparison.")}</p>'
+    availability += report_charts.safe(charts, "impact", lambda: report_charts.impact_chart(charts, changes, anchors))
     rows = []
     for item in files:
         status, path = item["status"], item["path"]
         old = f' · {T("previous path")} {_code(item["old_path"])}' if item.get("old_path") else ''
-        at_base = changes.get("graph_commit") == changes.get("base")
-        absent = status == ("added" if at_base else "deleted")
+        absent = report_charts.absent_at_graph(changes, status)
         empty = T("No static impact candidates identified.")
         if not changes.get("impact_available"):
             empty = T("Impact was not computed.")
@@ -583,7 +585,7 @@ def _readers(links):
     return f'{shown}, {T("+{count} more").format(count=hidden)}' if hidden > 0 else shown
 
 
-def _tables(graph, anchors, profile=None, columns=None):
+def _tables(graph, anchors, profile=None, columns=None, charts=None):
     """Column lineage, profiled table data, tables read here and written nowhere scanned, and names not followed.
     `columns` may be a function that loads columns.json: the document is then held only while this section
     is drawn, not while the rest of a large report is put together."""
@@ -599,7 +601,9 @@ def _tables(graph, anchors, profile=None, columns=None):
         if not edge["to"]:
             by_reason[edge["reason"]].append(f'{_code(edge["spec"])} · {_evidence(edge)}')
     count = len({item["table"] for item in external})
-    data = table_data(graph, profile, lambda node: _file_link(node, anchors), T, lineage and lineage.panel) if has_tables(graph, profile) else ""
+    nulls = replace(charts or report_charts.context(_translate), null_allowed=report_charts.null_selection(matched_datasets(profile)))
+    data = table_data(graph, profile, lambda node: _file_link(node, anchors), T, lineage and lineage.panel,
+                      lambda item: report_charts.safe(nulls, "nulls", lambda: report_charts.null_chart(nulls, item))) if has_tables(graph, profile) else ""
     head = lineage.section(shown_tables(graph, profile) if has_tables(graph, profile) else ()) if lineage else ""
     # The column panels are drawn; release the document before the section's text is put together.
     del lineage, columns
@@ -712,9 +716,9 @@ def _render(template, graph, commits, readonly_check, modules, tour, changes, fi
          sum(1 for edge in edges if edge.get("kind") == "REFERENCES" and edge["to"] and "via" in edge) or None,
          _config_references(edges, anchors)),
         ("tables", T("Tables"), len({item["table"] for item in graph.get("external_tables", [])}) or None,
-         _tables(graph, anchors, profile, columns)),
+         _tables(graph, anchors, profile, columns, charts)),
         ("files", T("Dependencies"), len(files), _section("files", T("File dependencies"), file_list)),
-        ("changes", T("Changes"), len(changes["files"]) if changes else None, _section("changes", T("Changes and impact"), _changes(changes, anchors))),
+        ("changes", T("Changes"), len(changes["files"]) if changes else None, _section("changes", T("Changes and impact"), _changes(changes, anchors, charts))),
         ("audit", T("Audit"), (len(findings) + cycle_count) or None,
          _section("audit", T("Audit"), audit_cycles + _audit_findings(findings, anchors, finding_delta))),
         ("history", T("History"), None, _section("history", T("Recent Git history"), report_charts.safe(

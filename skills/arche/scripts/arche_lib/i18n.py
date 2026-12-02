@@ -349,6 +349,11 @@ _KO = {
         "크고 많이 의존되는 파일이 1개 있습니다. 바꿀 때 영향이 큽니다",
     "{n} large files are imported by many others; changes there reach the most files":
         "크고 많이 의존되는 파일이 {n}개 있습니다. 바꿀 때 영향이 큽니다",
+    "{ratio}% of `{column}` is empty": "`{column}` 컬럼의 {ratio}%가 비어 있습니다",
+    "Empty values by column": "컬럼별 빈 값 비율",
+    "A change to `{path}` may reach {count} files (static candidates)": "`{path}` 변경이 파일 {count}개에 닿을 수 있습니다(정적 후보)",
+    "Static impact of changed files": "변경 파일별 정적 영향 범위",
+    "Files reached": "닿을 수 있는 파일 수",
 }
 
 _TABLES = {"ko": _KO}
