@@ -217,6 +217,43 @@ footer { margin-top: 4rem; color: var(--muted); font-size: .78rem; }
   .map-canvas { max-height: none; overflow: visible; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+.chart { margin: 1.2rem 0; padding: 1rem 1.1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.chart-takeaway { margin: 0 0 .7rem; color: var(--ink); font: 600 1rem/1.4 var(--sans); }
+.chart-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart-label, .chart-value, .chart-axis, .point-label { fill: var(--muted); font: 11px var(--sans); }
+.chart-value { fill: var(--ink); font-family: var(--mono); }
+.chart-grid { stroke: var(--line); stroke-width: 1; }
+.chart-hot { fill: var(--warn-soft); stroke: var(--line-strong); stroke-dasharray: 3 3; }
+.chart-note { margin: .5rem 0 0; color: var(--muted); font-size: .8rem; }
+.chart-data { margin-top: .6rem; font-size: .82rem; }
+.chart-data summary { cursor: pointer; color: var(--muted); }
+.chart-data table { width: 100%; border-collapse: collapse; margin-top: .4rem; }
+.chart-data th, .chart-data td { padding: .2rem .5rem; border-bottom: 1px solid var(--line); text-align: left; }
+.swatch[data-tone="accent"], .mark[data-tone="accent"] { fill: var(--accent); }
+.swatch[data-tone="warn"], .mark[data-tone="warn"] { fill: var(--warn); }
+.swatch[data-tone="bad"], .mark[data-tone="bad"] { fill: var(--bad); }
+.swatch[data-tone="c0"], .mark[data-tone="c0"] { fill: var(--c0); }
+.swatch[data-tone="c1"], .mark[data-tone="c1"] { fill: var(--c1); }
+.swatch[data-tone="c2"], .mark[data-tone="c2"] { fill: var(--c2); }
+.swatch[data-tone="c3"], .mark[data-tone="c3"] { fill: var(--c3); }
+.swatch[data-tone="c4"], .mark[data-tone="c4"] { fill: var(--c4); }
+.swatch[data-tone="c5"], .mark[data-tone="c5"] { fill: var(--c5); }
+.mark { transition: opacity .15s; }
+.mark:hover { opacity: .82; }
+.mark[data-select-module] { cursor: pointer; }
+.mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mark[data-origin] { transform-box: fill-box; }
+.mark[data-origin="left"] { transform-origin: left center; }
+.mark[data-origin="bottom"] { transform-origin: center bottom; }
+.chart.is-playing .mark[data-origin="left"] { animation: chart-grow-x .3s ease-out backwards; }
+.chart.is-playing .mark[data-origin="bottom"] { animation: chart-grow-y .3s ease-out backwards; }
+.chart.is-playing .mark:not([data-origin]) { animation: chart-fade .3s ease-out backwards; }
+@keyframes chart-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes chart-grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes chart-fade { from { opacity: 0; } to { opacity: 1; } }
+#chart-tip { position: fixed; z-index: 10; max-width: 20rem; padding: .3rem .55rem; background: var(--ink); color: var(--bg); border-radius: 6px; font: 12px/1.4 var(--sans); pointer-events: none; transform: translate(-50%, -100%); }
+@media (max-width: 420px) { .chart-axis, .point-label { display: none; } }
+@media (prefers-reduced-motion: reduce) { .chart .mark { animation: none !important; transition: none !important; } }
 </style>
 <body>
 <div class="shell" $ui>
@@ -614,6 +651,36 @@ if (mapRoot) {
   mapRoot.hidden = false;
   draw();
 }
+// Charts: play once on first view, show data-tip tooltips, and let SVG module cells filter files.
+if ('IntersectionObserver' in window) {
+  const playOnView = new IntersectionObserver((entries) => {
+    for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.add('is-playing'); playOnView.unobserve(entry.target); }
+  });
+  document.querySelectorAll('.chart').forEach((chart) => playOnView.observe(chart));
+}
+const chartTip = document.createElement('div');
+chartTip.id = 'chart-tip';
+chartTip.hidden = true;
+document.body.appendChild(chartTip);
+function showChartTip(event) {
+  const mark = event.target.closest && event.target.closest('.chart [data-tip]');
+  if (!mark) return;
+  chartTip.textContent = mark.dataset.tip;
+  chartTip.hidden = false;
+  const box = mark.getBoundingClientRect();
+  chartTip.style.left = Math.min(Math.max(box.left + box.width / 2, 80), window.innerWidth - 80) + 'px';
+  chartTip.style.top = Math.max(box.top - 6, chartTip.offsetHeight + 4) + 'px';
+}
+const hideChartTip = () => { chartTip.hidden = true; };
+for (const type of ['pointerover', 'focusin']) document.addEventListener(type, showChartTip);
+for (const type of ['pointerout', 'focusout']) document.addEventListener(type, hideChartTip);
+document.addEventListener('keydown', (event) => {
+  const cell = event.target.closest && event.target.closest('.chart [data-select-module]');
+  if (!cell || cell.tagName === 'BUTTON' || (event.key !== 'Enter' && event.key !== ' ')) return;
+  event.preventDefault();
+  selectModule(cell.dataset.selectModule);
+  document.getElementById('files').scrollIntoView({block: 'start'});
+});
 </script>
 </body>
 </html>
