@@ -169,11 +169,21 @@ def test_deep_nesting_in_a_repository_ends_with_a_status():
     assert seconds < 10
 
 
-def test_fifty_thousand_statements_in_a_repository_end_with_statuses():
-    columns, seconds = _build({"q/many.sql": "INSERT INTO s.t SELECT r.a FROM raw.r r;\n" * 50_000})
+STATEMENT = "INSERT INTO s.t SELECT r.a FROM raw.r r;\n"
+SCALE = 5  # the large run has this many times the statements of the small one
+MAX_GROWTH = 10  # linear time grows about SCALE times; quadratic would grow SCALE**2 times
+HANG_SECONDS = 60  # only a hang, not a slow runner, should reach this
 
+
+def test_fifty_thousand_statements_in_a_repository_end_with_statuses():
+    small, small_seconds = _build({"q/many.sql": STATEMENT * (50_000 // SCALE)})
+    columns, seconds = _build({"q/many.sql": STATEMENT * 50_000})
+
+    assert _statuses(small) == {"parsed:None": 50_000 // SCALE}
     assert _statuses(columns) == {"parsed:None": 50_000}
-    assert seconds < 15
+    # A ratio, not a wall-clock limit, so a slower CI runner does not fail a linear build.
+    assert seconds < MAX_GROWTH * small_seconds, f"{small_seconds:.2f}s -> {seconds:.2f}s"
+    assert seconds < HANG_SECONDS
 
 
 def test_a_long_star_chain_across_files_ends_with_statuses():
