@@ -8,10 +8,10 @@ from collections import Counter, defaultdict
 from dataclasses import replace
 from graphlib import CycleError, TopologicalSorter
 from html import escape
-from string import Template
 
 from .focus import select_steps
 from .i18n import translator
+from .pagefill import fill_template
 from . import report_charts, report_columns, report_gaps
 from .report_data import has_tables, matched_datasets, shown_tables, table_data
 
@@ -649,8 +649,14 @@ def _section(section_id, title, body, lead=""):
     return f'<section id="{section_id}"><h2>{title}</h2>{lead}{body}</section>'
 
 
-def render(template, graph, commits, readonly_check, *, modules=None, tour=None, changes=None, findings=None, finding_delta=None, lang="en",
-           lazy_file_limit=LAZY_FILE_LIMIT, profile=None, columns=None, activity=None, chart_warnings=None, gaps=None):
+def render(template, graph, commits, readonly_check, **options):
+    """The report page as one string."""
+    return "".join(render_chunks(template, graph, commits, readonly_check, **options))
+
+
+def render_chunks(template, graph, commits, readonly_check, *, modules=None, tour=None, changes=None, findings=None, finding_delta=None, lang="en",
+                  lazy_file_limit=LAZY_FILE_LIMIT, profile=None, columns=None, activity=None, chart_warnings=None, gaps=None):
+    """The report page as pieces in order; joining them gives `render`."""
     global _translate
     previous, _translate = _translate, translator(lang)
     try:
@@ -742,7 +748,7 @@ def _render(template, graph, commits, readonly_check, modules, tour, changes, fi
           "isolated": "No connections", "none": "No resolved imports between these files."}
     if isinstance(chart_warnings, list):
         chart_warnings.extend(charts.warnings)
-    return Template(template).substitute(
+    return fill_template(template, dict(
         csp=_csp(template),
         lang=escape(lang, quote=True),
         repo=escape(repo["name"]),
@@ -755,8 +761,8 @@ def _render(template, graph, commits, readonly_check, modules, tour, changes, fi
         snapshot=snapshot,
         stats=_stats(graph, files),
         overview_chart=overview_chart,
-        sections="".join(body for _, _, _, body in sections if body),
+        sections=[body for _, _, _, body in sections if body],
         ui=" ".join(f'data-t-{key}="{T(text)}"' for key, text in ui.items()),
         graph_data=_graph_data(graph, files, anchors),
         file_details=_file_details(graph, files) if lazy else "null",
-    )
+    ))
