@@ -717,7 +717,8 @@ def _render(template, graph, commits, readonly_check, modules, tour, changes, fi
         ("changes", T("Changes"), len(changes["files"]) if changes else None, _section("changes", T("Changes and impact"), _changes(changes, anchors))),
         ("audit", T("Audit"), (len(findings) + cycle_count) or None,
          _section("audit", T("Audit"), audit_cycles + _audit_findings(findings, anchors, finding_delta))),
-        ("history", T("History"), None, _section("history", T("Recent Git history"), _history(commits))),
+        ("history", T("History"), None, _section("history", T("Recent Git history"), report_charts.safe(
+            charts, "activity", lambda: report_charts.activity_chart(charts, activity)) + _history(commits))),
         ("excluded", T("Excluded files"), len(graph["skipped"]) or None, _section("excluded", T("Excluded files"), _excluded(graph["skipped"]))),
     ]
     nav = "".join(

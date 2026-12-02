@@ -4,9 +4,10 @@ T is the raw (unescaped) translator: charts.py escapes every text exactly once.
 """
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
-from typing import Callable, Dict, List
+from typing import Callable, Dict, List, Optional
 
-from .charts import Ids, stacked
+from .charts import Ids, columns, stacked
+from .gitinfo import COMMIT_LIMIT as ACTIVITY_COMMIT_LIMIT
 from .charts_xy import scatter, treemap
 
 UNRESOLVED_MENTION = 0.10  # unresolved share above which the takeaway names it
@@ -112,3 +113,30 @@ def risk_chart(ctx: ChartContext, files: List[dict], fan_in: Counter, anchors: d
     return scatter(ctx.ids, points, title=T("File size and importers"), takeaway=takeaway, x_label=T("Lines"),
                    y_label=T("Imported by (files)"), hot=hot, labels=(T("File"), T("Lines · importers")),
                    strings=ctx.strings)
+
+
+ACTIVITY_MIN_COMMITS = 5
+ACTIVITY_WINDOW = 4
+ACTIVITY_SURGE = 1.5
+ACTIVITY_SLUMP = 0.5
+
+
+def activity_chart(ctx: ChartContext, activity: Optional[dict]) -> str:
+    T = ctx.T
+    weeks = (activity or {}).get("weeks") or []
+    counts = [week["count"] for week in weeks]
+    total = sum(counts)
+    if total < ACTIVITY_MIN_COMMITS:
+        return ""
+    recent = sum(counts[-ACTIVITY_WINDOW:])
+    before = sum(counts[-2 * ACTIVITY_WINDOW:-ACTIVITY_WINDOW])
+    ratio = recent / before if before > 0 else None
+    if ratio is not None and (ratio >= ACTIVITY_SURGE or ratio <= ACTIVITY_SLUMP):
+        takeaway = T("The last 4 weeks had {ratio}× the commits of the 4 weeks before").format(ratio=f"{ratio:.1f}")
+    else:
+        takeaway = T("{total} commits in the last 26 weeks").format(total=f"{total:,}")
+    note = T("Counted up to {limit} commits").format(limit=f"{ACTIVITY_COMMIT_LIMIT:,}") if activity.get("truncated") else ""
+    items = [{"label": week["start"][5:], "value": week["count"],
+              "tip": f'{week["start"]}: {week["count"]:,}'} for week in weeks]
+    return columns(ctx.ids, items, title=T("Commits per week"), takeaway=takeaway,
+                   labels=(T("Week of"), T("Commits")), note=note, strings=ctx.strings)

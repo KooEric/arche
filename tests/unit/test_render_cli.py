@@ -181,3 +181,12 @@ def test_report_without_columns_json_has_no_column_lineage(make_repo, run_script
     assert done.returncode == 0, done.stderr
     html = (out / "report.html").read_text(encoding="utf-8")
     assert "column-lineage" not in html and "Column lineage" not in html and "Tables" in html
+
+
+def test_summary_omits_chart_warnings_when_every_chart_drew(make_repo, run_script, tmp_path):
+    repo = make_repo({"a.py": "import b\n", "b.py": "pass\n"})
+    out = tmp_path / "out"
+    done = run_script("arche.py", repo, "--out", out)
+    assert done.returncode == 0, done.stderr
+    assert "chart_warnings" not in json.loads(done.stdout)
+    assert "chart_warnings" not in (out / "run.json").read_text(encoding="utf-8")

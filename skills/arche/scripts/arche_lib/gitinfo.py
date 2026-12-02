@@ -4,10 +4,12 @@ from __future__ import annotations
 import hashlib
 import os
 import subprocess
+from datetime import date, timedelta
 from pathlib import Path
 from typing import List, Optional
 
 GIT_TIMEOUT_SECONDS = 60
+COMMIT_LIMIT = 5000
 SUBJECT_LIMIT = 120
 
 # A hostile repository can set core.fsmonitor to a command that `git status`
@@ -87,3 +89,38 @@ def recent_commits(root: Path, commit: str) -> Optional[List[dict]]:
         revision, date, *subject = line.split(" ", 2)
         commits.append({"commit": revision, "date": date, "subject": subject[0][:SUBJECT_LIMIT] if subject else ""})
     return commits
+
+
+def weekly_commits(root: Path, commit: str, weeks: int = 26, limit: int = COMMIT_LIMIT) -> Optional[dict]:
+    """Commits per ISO week (Monday start) for `weeks` weeks ending with the scanned commit's own week.
+
+    The window hangs off the commit's committer date, not the wall clock, so a report is reproducible.
+    """
+    head = _git(root, "show", "-s", "--no-show-signature", "--format=%cI", commit)
+    if head is None:
+        return None
+    try:
+        head_day = date.fromisoformat(head.decode("ascii", errors="replace").strip()[:10])
+    except ValueError:
+        return None
+    last = head_day - timedelta(days=head_day.weekday())
+    first = last - timedelta(weeks=weeks - 1)
+    # one extra day of slack: --since reads the date in local time, the weeks below use each commit's own date
+    since = (first - timedelta(days=1)).isoformat()
+    out = _git(root, "log", "--no-show-signature", "--no-notes", "--no-decorate", "--format=%cI",
+               f"--since={since}", f"--max-count={limit}", commit, "--", ".")
+    if out is None:
+        return None
+    lines = out.decode("ascii", errors="replace").split()
+    counts = [0] * weeks
+    for stamp in lines:
+        try:
+            day = date.fromisoformat(stamp[:10])
+        except ValueError:
+            continue
+        index = (day - timedelta(days=day.weekday()) - first).days // 7
+        if 0 <= index < weeks:
+            counts[index] += 1
+    return {"weeks": [{"start": (first + timedelta(weeks=n)).isoformat(), "count": count}
+                      for n, count in enumerate(counts)],
+            "truncated": len(lines) >= limit}

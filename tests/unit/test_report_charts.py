@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "skills/arche/scripts"))
 
 from arche_lib.charts import Ids  # noqa: E402
-from arche_lib.report_charts import ChartContext, evidence_chart, module_chart, risk_chart, safe  # noqa: E402
+from arche_lib.report_charts import ChartContext, activity_chart, evidence_chart, module_chart, risk_chart, safe  # noqa: E402
 
 
 def ctx():
@@ -62,3 +62,19 @@ def test_risk_chart_needs_three_files():
 def test_safe_records_the_failure_and_returns_nothing():
     c = ctx()
     assert safe(c, "modules", lambda: 1 / 0) == "" and c.warnings == ["chart_failed:modules"]
+
+
+def _weeks(counts, truncated=False):
+    return {"weeks": [{"start": f"2026-01-{i % 28 + 1:02d}", "count": c} for i, c in enumerate(counts)], "truncated": truncated}
+
+
+def test_activity_chart_hides_below_five_and_states_the_ratio():
+    assert activity_chart(ctx(), _weeks([0] * 22 + [1, 1, 1, 1])) == ""
+    assert activity_chart(ctx(), None) == ""
+    assert "2.0× the commits" in activity_chart(ctx(), _weeks([0] * 18 + [1, 1, 1, 1] + [2, 2, 2, 2]))
+
+
+def test_activity_chart_falls_back_to_total_and_notes_truncation():
+    steady = activity_chart(ctx(), _weeks([1] * 26, truncated=True))
+    assert "26 commits in the last 26 weeks" in steady and "Counted up to 5,000 commits" in steady
+    assert "0.5× the commits" in activity_chart(ctx(), _weeks([0] * 18 + [2, 2, 2, 2] + [1, 1, 1, 1]))

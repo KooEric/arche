@@ -110,6 +110,8 @@ def main(argv):
         if commit is not None and not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", commit):
             raise IntegrityError("invalid commit in inventory.json")
         commits = gitinfo.recent_commits(root, commit) if commit else None
+        activity = gitinfo.weekly_commits(root, commit) if commit else None
+        chart_warnings = []
         before = run["status_before"]
         after = gitinfo.status_hash(root)
         if before is None:
@@ -152,6 +154,7 @@ def main(argv):
             finding_delta = delta(base_findings, findings)
         profile = read_profile(out, graph)
         report = render(TEMPLATE.read_text(encoding="utf-8"), graph, commits, check, modules=modules, tour=tour, changes=changes, findings=findings, finding_delta=finding_delta, lang=args.lang, profile=profile, columns=lambda: read_columns(out, graph),
+                        activity=activity, chart_warnings=chart_warnings,
                         **({"lazy_file_limit": float("inf")} if args.full_details else {}))
         atlas_path = out / "atlas.json"
         atlas = read_json(atlas_path) if atlas_path.exists() else None
@@ -170,10 +173,15 @@ def main(argv):
     write_json(out / "audit.json", {"schema_version": 1, "repo": graph["repo"], "inventory_sha256": inventory_digest(inventory), "internal_exports": internal_exports, "findings": findings, "delta": finding_delta})
     write_text(path, report)
     write_text(out / "map.html", atlas_html)
-    record_step(out, "render", started, extra={"status_after": after, "readonly_check": check})
+    step_extra = {"status_after": after, "readonly_check": check}
+    if chart_warnings:
+        step_extra["chart_warnings"] = chart_warnings
+    record_step(out, "render", started, extra=step_extra)
     summary = {"step": "render", "report": str(path.resolve()), "map": str((out / "map.html").resolve()), "readonly_check": check}
     if moved:
         summary["tour_steps_reanchored"] = moved
+    if chart_warnings:
+        summary["chart_warnings"] = chart_warnings
     return summary
 
 
