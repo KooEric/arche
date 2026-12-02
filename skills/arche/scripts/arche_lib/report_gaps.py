@@ -14,7 +14,13 @@ REASONS = {"dynamic": "Paths built at run time", "ambiguous": "Paths matching se
            "ambiguous_module": "Modules sharing one name", "module_not_found": "Modules matching no scanned file",
            "alias_no_match": "Aliases matching no setting", "symbol_not_found": "Names not defined in the file",
            "no_literal_handler": "Requests with no matching route", "dynamic_request_path": "Request paths built at run time",
-           "multiple_handlers": "Requests matching several routes", "route_line": "Lines that look like routes"}
+           "multiple_handlers": "Requests matching several routes", "route_line": "Lines that look like routes",
+           "library_name": "Parts naming their library instead of a file",
+           "absolute_path": "Imports starting at the file system root",
+           "subpath_import": "Package subpath imports (#name)",
+           "workspace_package": "Workspace packages with no matching file",
+           "namespace_package": "Namespace packages with no module file",
+           "relative_beyond_root": "Relative imports climbing above the repository"}
 OUTCOMES = {"runtime_only": "Decided only at run time", "external": "Outside the repository",
             "not_code": "Not code (comment, example or document)", "not_route": "Not a route", "unknown": "Read but could not tell"}
 

@@ -30,6 +30,12 @@ HINTS: Dict[str, str] = {
     "dynamic_request_path": "The request path is built at run time; read how it is built and name the route it reaches.",
     "multiple_handlers": "Several routes match this request; read the call site and name the one it reaches.",
     "route_line": "This line looks like a route declaration the scan did not read; give its method and path, or say it is not a route.",
+    "library_name": "This part names its library instead of a file; find the file that declares that library.",
+    "absolute_path": "The import starts at the file system root; read the build settings and name the repository file it means.",
+    "subpath_import": "This is a package.json subpath import; read the \"imports\" field and name the file it maps to.",
+    "workspace_package": "The workspace package has no matching file; read its package.json entry points and name the file.",
+    "namespace_package": "The folder has no module file; name the file the importer actually uses, or say it is only a namespace.",
+    "relative_beyond_root": "The relative import climbs above the repository root; say it is external or name the file it means.",
 }
 
 _Reader = Callable[[str], Optional[str]]
