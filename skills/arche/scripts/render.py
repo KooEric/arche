@@ -19,6 +19,7 @@ from arche_lib.audit_scripts import build_script_audit
 from arche_lib.mapview import EDITORS, render_map
 from arche_lib.i18n import LANGUAGES
 from arche_lib.errors import IntegrityError, UsageError
+from arche_lib.gaps import load_gaps
 from arche_lib.sqlcol import SUPPORTED_COLUMNS_VERSIONS
 from arche_lib.jsonio import check_graph, inventory_digest, read_snapshot, read_json, write_json, write_text
 from arche_lib.paths import is_within
@@ -158,7 +159,7 @@ def main(argv):
         if atlas is not None and atlas.get("inventory_sha256") != graph["inventory_sha256"]:
             raise IntegrityError("atlas.json describes a different snapshot; run map.py again")
         if atlas is None:
-            atlas = build_atlas(inventory, graph, None, read_descriptions(out), changes, findings)
+            atlas = build_atlas(inventory, graph, None, read_descriptions(out), changes, findings, gaps=load_gaps(out, graph)[0])
         else:
             atlas = attach_review(atlas, changes, findings)  # the audit runs here, after map.py
         editor = {"name": args.editor, "root": str(root)} if args.editor else None

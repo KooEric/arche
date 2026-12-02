@@ -36,6 +36,8 @@ def evidence_holders(document: dict) -> Iterator[tuple]:
         yield f"parts[{index}]", part
     for index, edge in enumerate(document.get("edges") or ()):
         yield f"edges[{index}]", edge
+    for index, link in enumerate(document.get("links") or ()):
+        yield f"links[{index}]", link
     for index, flow in enumerate(document.get("flows") or ()):
         for number, step in enumerate((flow or {}).get("steps") or ()):
             yield f"flows[{index}].steps[{number}]", step
@@ -49,7 +51,7 @@ def _key(evidence: dict) -> str:
 
 
 def build_lock(document: Optional[dict], inventory: dict, graph: dict, read_path: Callable[[str], Optional[str]],
-               described: tuple = ()) -> dict:
+               described: tuple = (), gap_ids=()) -> dict:
     cited = {}
     for _, holder in evidence_holders(document or {}):
         evidence = holder.get("evidence") if isinstance(holder, dict) else None
@@ -66,6 +68,7 @@ def build_lock(document: Optional[dict], inventory: dict, graph: dict, read_path
         "evidence": cited,
         "sketches": sketches,
         "files": {entry["path"]: entry["sha256"] for entry in inventory["files"] if entry["path"] in parsed},
+        "gaps": sorted(gap_ids),
         "routes": sorted({f"{route['method']} {route['path']}" for route in graph.get("http_routes", ())}),
     }
 
