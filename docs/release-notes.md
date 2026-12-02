@@ -1,6 +1,6 @@
 # Arche 릴리스 노트
 
-## 1.4.1 (준비 중)
+## 1.4.1
 
 - 빈칸 이유 라벨: `library_name`, `absolute_path`, `subpath_import`, `workspace_package`, `namespace_package`, `relative_beyond_root`도 리포트에 한국어·영어 설명으로 보이고, `references/answering-gaps.md`와 `gaps.json`의 `hint`에 답하는 법이 들어갑니다.
 - 차트 접근성: 키보드로 고를 수 있는 점·막대에 스크린리더용 이름(`aria-label`)을 붙이고, 포커스된 표시는 브라우저와 관계없이 보이도록 테두리 선을 그립니다. 트리맵 칸 이름 위에서도 툴팁이 뜹니다. 막대 툴팁에 단위(%, 줄 등)가 붙습니다.
