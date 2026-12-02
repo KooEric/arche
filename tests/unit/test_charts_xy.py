@@ -26,6 +26,9 @@ def test_scatter_shades_the_hot_corner_and_labels_at_most_five():
     pts = [{"label": f"f{i}", "x": i, "y": i} for i in range(1, 51)]
     html = scatter(Ids(), pts, title="t", takeaway="k", x_label="Lines", y_label="Importers", hot=(40, 40), labels=("File", "Lines · Importers"))
     assert 'class="chart-hot"' in html
+    assert 1 <= html.count('class="point-label"') <= 5  # neighbours on the diagonal overlap and are skipped
+    spread = [{"label": f"f{i}", "x": i, "y": 10} for i in range(1, 40)] + [{"label": f"h{k}", "x": 50, "y": 100 * k} for k in range(1, 8)]
+    html = scatter(Ids(), spread, title="t", takeaway="k", x_label="x", y_label="y", hot=(45, 50), labels=("a", "b"))
     assert html.count('class="point-label"') == 5
 
 
@@ -55,3 +58,15 @@ def test_only_highlighted_points_are_interactive_and_listed():
     assert html.count('tabindex="0"') == 6 and html.count("data-tip=") == 6
     assert '<g aria-hidden="true">' in html and html.count('r="3"') == 44
     assert "Only highlighted files are listed" in html and "<td>f1</td>" not in html and "<td>f50</td>" in html
+
+
+def test_scatter_labels_keep_the_path_tail_and_skip_overlaps():
+    import re
+    base = "skills/arche/scripts/arche_lib/"
+    pts = [{"label": f"f{i}", "x": i, "y": 1} for i in range(1, 40)]
+    pts += [{"label": base + "graph.py", "x": 900, "y": 14}, {"label": base + "report.py", "x": 905, "y": 14},
+            {"label": base + "charts.py", "x": 100, "y": 30}]
+    html = scatter(Ids(), pts, title="t", takeaway="k", x_label="x", y_label="y", hot=(50, 10), labels=("a", "b"))
+    shown = re.findall(r'<text class="point-label"[^>]*>([^<]*)</text>', html)
+    assert len(shown) == 2 and len(set(shown)) == 2  # the two same-height neighbours would overlap
+    assert all(s.startswith("…/") or "/" not in s for s in shown)

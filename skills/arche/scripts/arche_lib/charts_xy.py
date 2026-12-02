@@ -6,7 +6,7 @@ import math
 from typing import List, Optional, Sequence, Tuple
 
 from .charts import (DEFAULT_TONES, WIDTH, Ids, _desc, _esc, _is_drawable, _text, figure, fit_label,
-                     mark, nice_ticks, num)
+                     fit_path, mark, nice_ticks, num, text_width, with_unit)
 
 Rect = Tuple[float, float, float, float]
 
@@ -25,6 +25,8 @@ _MAX_LOG_TICKS = 6
 _POINT_R = 4
 _LABEL_CHARS = 22
 _CONTEXT_R = 3
+_LABEL_CELL_W = 6.2  # px per display cell at the 11px label font
+_LABEL_GAP = 12  # labels closer than this vertically may collide
 _STRINGS = {"showing": "Showing {shown} of {total} points", "only_hot": "Only highlighted files are listed"}
 
 
@@ -68,7 +70,7 @@ def squarify(values: List[float], x: float, y: float, w: float, h: float) -> Lis
 
 
 def _tip(label: str, value: float, unit: str) -> str:
-    return "%s: %s%s" % (label, num(value), (" " + unit) if unit else "")
+    return "%s: %s" % (label, with_unit(num(value), unit))
 
 
 def treemap(ids: Ids, items: List[dict], *, title: str, takeaway: str, unit: str, limit: int = 12,
@@ -140,6 +142,23 @@ def _pick(points: List[dict], hot_of, max_points: int) -> List[dict]:
     return [p for p in points if id(p) in keep_ids]
 
 
+def _point_labels(labelled: List[dict], px, py) -> List[str]:
+    """Path labels cut from the front; a label whose box would overlap one already placed is skipped."""
+    placed: List[Tuple[float, float, float]] = []
+    out: List[str] = []
+    for p in labelled:
+        text = fit_path(str(p.get("label", "")), _LABEL_CHARS)
+        x, y = px(p["x"]), py(p["y"]) + 4
+        left = x > (_PX0 + _PX1) / 2
+        width = text_width(text) * _LABEL_CELL_W
+        x0, x1 = (x - 8 - width, x - 8) if left else (x + 8, x + 8 + width)
+        if any(abs(y - oy) < _LABEL_GAP and x0 < ox1 and ox0 < x1 for oy, ox0, ox1 in placed):
+            continue
+        placed.append((y, x0, x1))
+        out.append(_text(x + (-8 if left else 8), y, text, "point-label", "end" if left else "start"))
+    return out
+
+
 def scatter(ids: Ids, points: List[dict], *, title: str, takeaway: str, x_label: str, y_label: str,
             hot: Optional[Tuple[float, float]], label_limit: int = 5, max_points: int = 600,
             labels: Tuple[str, str], strings: Optional[dict] = None) -> str:
@@ -189,10 +208,7 @@ def scatter(ids: Ids, points: List[dict], *, title: str, takeaway: str, x_label:
         body.append('<g aria-hidden="true">%s</g>' % "".join(context_dots))
         table.append(((strings or {}).get("only_hot") or _STRINGS["only_hot"], ""))
     body.extend(live)
-    for p in labelled:
-        left = px(p["x"]) > (_PX0 + _PX1) / 2
-        body.append(_text(px(p["x"]) + (-8 if left else 8), py(p["y"]) + 4,
-                          fit_label(str(p.get("label", "")), _LABEL_CHARS), "point-label", "end" if left else "start"))
+    body.extend(_point_labels(labelled, px, py))
     note = ""
     if len(drawn) < len(pts):
         text = (strings or {}).get("showing") or _STRINGS["showing"]

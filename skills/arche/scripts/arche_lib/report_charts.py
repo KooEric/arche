@@ -31,7 +31,7 @@ class ChartContext:
 
 def context(translate: Callable[[str], str]) -> ChartContext:
     strings = {key: translate(text) for key, text in (
-        ("show_data", "Show data"), ("more", "+{count} more"), ("showing", "Showing {shown} of {total} points"),
+        ("show_data", "Show data"), ("more", "+{count} more items"), ("showing", "Showing {shown} of {total} points"),
         ("only_hot", "Only highlighted files are listed"))}
     return ChartContext(ids=Ids(), T=translate, warnings=[], strings=strings)
 
@@ -206,4 +206,4 @@ def impact_chart(ctx: ChartContext, changes: dict, anchors: dict) -> str:
     takeaway = T("A change to `{path}` may reach {count} files (static candidates)").format(
         path=items[0]["label"], count=f'{items[0]["value"]:,}')
     return bars(ctx.ids, items, title=T("Static impact of changed files"), takeaway=takeaway, unit="",
-                limit=IMPACT_FILES, labels=(T("File"), T("Files reached")), strings=ctx.strings)
+                limit=IMPACT_FILES, labels=(T("File"), T("Files reached")), strings=ctx.strings, path_labels=True)

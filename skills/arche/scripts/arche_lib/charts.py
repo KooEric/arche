@@ -102,7 +102,7 @@ def _cell_width(ch: str) -> int:
 
 def fit_label(text: str, width: int) -> str:
     """Shorten by display width (CJK counts 2); add an ellipsis when cut."""
-    if sum(_cell_width(c) for c in text) <= width:
+    if text_width(text) <= width:
         return text
     out, used = [], 0
     for ch in text:
@@ -112,6 +112,37 @@ def fit_label(text: str, width: int) -> str:
         out.append(ch)
         used += w
     return "".join(out) + "…"
+
+
+def text_width(text: str) -> int:
+    """Display width in cells (CJK counts 2)."""
+    return sum(_cell_width(c) for c in text)
+
+
+def fit_path(text: str, width: int) -> str:
+    """Shorten a file path from the front so the distinguishing tail stays: "…/pkg/file.py".
+
+    When even the file name does not fit, the file name alone is cut from the end.
+    """
+    if text_width(text) <= width:
+        return text
+    parts = text.split("/")
+    tail = parts[-1]
+    if text_width("…/" + tail) > width:
+        return fit_label(tail, width)
+    for segment in reversed(parts[:-1]):
+        candidate = segment + "/" + tail
+        if text_width("…/" + candidate) > width:
+            break
+        tail = candidate
+    return "…/" + tail
+
+
+def with_unit(text: str, unit: str) -> str:
+    """Join a number and its unit: "80%" without a space, "12 lines" with one."""
+    if not unit:
+        return text
+    return text + unit if unit == "%" else text + " " + unit
 
 
 def mark(shape: str, attrs: dict, item: dict) -> str:
@@ -161,10 +192,16 @@ def figure(ids: Ids, kind: str, title: str, takeaway: str, svg_body: str, height
          _esc(_s(strings, "show_data")), head, rows)
 
 
+def _shown(item: dict, unit: str = "") -> str:
+    """The value as text: the item's own "shown" text when given (e.g. "<0.1"), else num(), with the unit."""
+    value = item.get("value")
+    if not _is_drawable(value):
+        return num(value)
+    return with_unit(str(item.get("shown") or num(value)), unit)
+
+
 def _table(items: Sequence[dict], unit: str = "") -> List[Tuple[str, str]]:
-    unit_text = (" " + unit) if unit else ""
-    return [(str(i.get("label", "")), num(i.get("value")) + (unit_text if _is_drawable(i.get("value")) else ""))
-            for i in items]
+    return [(str(i.get("label", "")), _shown(i, unit)) for i in items]
 
 
 def _text(x, y, text: str, cls: str = "chart-label", anchor: str = "") -> str:
@@ -173,7 +210,9 @@ def _text(x, y, text: str, cls: str = "chart-label", anchor: str = "") -> str:
 
 
 def bars(ids: Ids, items: List[dict], *, title: str, takeaway: str, unit: str, limit: int = 12,
-         percent: bool = False, labels: Tuple[str, str], strings: Optional[dict] = None) -> str:
+         percent: bool = False, labels: Tuple[str, str], strings: Optional[dict] = None,
+         path_labels: bool = False) -> str:
+    """Horizontal bars. path_labels cuts labels from the front (fit_path) so file paths stay distinct."""
     if not _has_mass(items):
         return ""
     drawn = _valid(items)[:limit]
@@ -184,8 +223,9 @@ def bars(ids: Ids, items: List[dict], *, title: str, takeaway: str, unit: str, l
         y = 4 + n * _ROW_H
         value = item["value"]
         width = round(value / peak * _BAR_MAX, 1)
-        shown = ("%s%%" % num(value / total * 100)) if percent else num(value) + ((" " + unit) if unit else "")
-        body.append(_text(_LABEL_X, y + _BAR_H - 2, fit_label(str(item.get("label", "")), LABEL_WIDTH), anchor="end"))
+        shown = ("%s%%" % num(value / total * 100)) if percent else _shown(item, unit)
+        fit = fit_path if path_labels else fit_label
+        body.append(_text(_LABEL_X, y + _BAR_H - 2, fit(str(item.get("label", "")), LABEL_WIDTH), anchor="end"))
         if width > 0:
             body.append(mark("rect", {"x": _BAR_X, "y": y, "width": num(width), "height": _BAR_H,
                                       "data-origin": "left"}, item))

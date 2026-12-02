@@ -132,3 +132,12 @@ def test_a_dataset_matched_to_two_tables_is_drawn_once():
     c = ctx()
     dataset = {"id": "d", "columns": [{"name": "c", "null_ratio": 0.5}]}
     assert null_chart(c, dataset) != "" and null_chart(c, dataset) == ""
+
+
+def test_korean_overflow_counter_is_items_not_places():
+    from arche_lib.i18n import translator
+    from arche_lib.report_charts import context
+    c = context(translator("ko"))
+    assert c.strings["more"] == "외 {count}개"
+    ds = {"id": "d", "columns": [{"name": f"c{n}", "null_ratio": (n + 1) / 20} for n in range(11)]}
+    assert "외 3개" in null_chart(c, ds)

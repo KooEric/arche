@@ -113,3 +113,30 @@ def test_linked_mark_has_one_tab_stop_with_the_tip_on_the_link():
 def test_unlinked_mark_keeps_its_own_tab_stop():
     html = bars(Ids(), [{"label": "a", "value": 3}], title="t", takeaway="k", unit="", labels=LABELS)
     assert html.count('tabindex="0"') == 1 and "<a " not in html
+
+
+def test_fit_path_keeps_the_tail_so_sibling_files_stay_distinct():
+    from arche_lib.charts import fit_path
+    a = fit_path("skills/arche/scripts/arche_lib/report.py", 28)
+    b = fit_path("skills/arche/scripts/arche_lib/report_charts.py", 28)
+    assert a == "…/arche_lib/report.py" and b.endswith("/report_charts.py") and b.startswith("…")
+    assert a != b
+    assert fit_path("short.py", 28) == "short.py"
+    assert fit_path("a/" + "x" * 40 + ".py", 12).startswith("x") and len(fit_path("a/" + "x" * 40 + ".py", 12)) == 12
+
+
+def test_bars_cut_path_labels_from_the_front_when_asked():
+    items = [{"label": f"src/main/java/com/example/service/{name}.java", "value": v} for name, v in (("Orders", 3), ("Users", 2))]
+    html = bars(Ids(), items, title="t", takeaway="k", unit="", labels=LABELS, path_labels=True)
+    shown = re.findall(r'<text class="chart-label"[^>]*>([^<]*)</text>', html)
+    assert len(set(shown)) == 2 and all(s.startswith("…") for s in shown)
+
+
+def test_percent_unit_has_no_space():
+    html = bars(Ids(), [{"label": "c", "value": 80}], title="t", takeaway="k", unit="%", labels=LABELS)
+    assert ">80%</text>" in html and "<td>80%</td>" in html and "80 %" not in html
+
+
+def test_bars_show_a_value_text_override_in_the_label_and_table():
+    html = bars(Ids(), [{"label": "c", "value": 0.03, "shown": "<0.1"}], title="t", takeaway="k", unit="%", labels=LABELS)
+    assert "&lt;0.1%</text>" in html and "<td>&lt;0.1%</td>" in html
