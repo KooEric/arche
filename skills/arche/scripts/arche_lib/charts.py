@@ -126,7 +126,7 @@ def fit_path(text: str, width: int) -> str:
     """
     if text_width(text) <= width:
         return text
-    parts = text.split("/")
+    parts = [part for part in text.split("/") if part] or [text]
     tail = parts[-1]
     if text_width("…/" + tail) > width:
         return fit_label(tail, width)
@@ -152,7 +152,8 @@ def mark(shape: str, attrs: dict, item: dict) -> str:
     """
     parts = ['class="mark"', 'data-tone="%s"' % _esc(item.get("tone") or "accent")]
     parts += ['%s="%s"' % (k, _esc(v)) for k, v in attrs.items()]
-    tip = 'data-tip="%s"' % _esc(item.get("tip") or "%s: %s" % (item.get("label", ""), num(item.get("value", 0))))
+    text = _esc(item.get("tip") or "%s: %s" % (item.get("label", ""), num(item.get("value", 0))))
+    tip = 'data-tip="%s" aria-label="%s"' % (text, text)
     href = item.get("href")
     linked = isinstance(href, str) and href.startswith("#")
     if not linked:
@@ -227,8 +228,9 @@ def bars(ids: Ids, items: List[dict], *, title: str, takeaway: str, unit: str, l
         fit = fit_path if path_labels else fit_label
         body.append(_text(_LABEL_X, y + _BAR_H - 2, fit(str(item.get("label", "")), LABEL_WIDTH), anchor="end"))
         if width > 0:
+            tipped = dict(item, tip=item.get("tip") or "%s: %s" % (item.get("label", ""), shown))
             body.append(mark("rect", {"x": _BAR_X, "y": y, "width": num(width), "height": _BAR_H,
-                                      "data-origin": "left"}, item))
+                                      "data-origin": "left"}, tipped))
         body.append(_text(_BAR_X + width + 6, y + _BAR_H - 2, shown, "chart-value"))
     hidden = len(_valid(items)) - len(drawn)
     note = _s(strings, "more").format(count=hidden) if hidden > 0 else ""

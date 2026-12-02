@@ -93,7 +93,7 @@ def test_table_ids_are_valid_and_unique():
 def test_null_chart_sorts_by_ratio_and_hides_when_all_zero():
     ds = {"columns": [{"name": "id", "null_ratio": 0.0}, {"name": "email", "null_ratio": 0.31, "sensitive": True}, {"name": "note", "null_ratio": 0.8}]}
     html = null_chart(ctx(), ds)
-    assert html.index("note") < html.index("email") and "80% of `note` is empty" in html
+    assert html.index("note") < html.index("email") and "80% of column note is empty" in html
     assert null_chart(ctx(), {"columns": [{"name": "id", "null_ratio": 0.0}]}) == (
         '<p class="chart-note">No empty values in the sampled columns</p>')
 
@@ -126,7 +126,7 @@ def test_impact_chart_uses_head_paths_and_drops_files_absent_at_the_graph_revisi
 def test_impact_chart_links_files_with_anchors():
     changes = {"impact_available": True, "files": [{"status": "modified", "path": "a.py", "impact": ["x.py", "y.py", "z.py"]}]}
     html = impact_chart(ctx(), changes, {"file:a.py": "f-a"})
-    assert 'href="#f-a"' in html and "A change to `a.py` may reach 3 files (static candidates)" in html
+    assert 'href="#f-a"' in html and "A change to a.py may reach 3 files (static candidates)" in html
 
 
 def test_a_dataset_matched_to_two_tables_is_drawn_once():
@@ -150,7 +150,7 @@ def test_risk_chart_without_hot_files_has_no_zone_or_note_and_lists_the_top_five
     html = risk_chart(ctx(), files, fan_in, {}, lambda p: False)
     assert 'class="chart-hot"' not in html and "Only highlighted" not in html
     rows = re.findall(r"<tr><td>([^<]*)</td>", html)
-    assert rows == ["src/f0.py", "src/f1.py", "src/f2.py", "src/f3.py", "src/f4.py"]
+    assert rows == ["src/f0.py", "src/f1.py", "src/f2.py", "src/f3.py", "src/f4.py", "The 5 highest points are listed"]
 
 
 def test_all_zero_null_chart_shows_one_line_even_outside_the_drawn_selection():
@@ -163,4 +163,10 @@ def test_all_zero_null_chart_shows_one_line_even_outside_the_drawn_selection():
 
 def test_tiny_null_ratios_show_below_a_tenth_of_a_percent_not_zero():
     html = null_chart(ctx(), {"id": "t", "columns": [{"name": "id", "null_ratio": 0.0003}, {"name": "x", "null_ratio": 0.0}]})
-    assert "<figure" in html and "&lt;0.1% of `id` is empty" in html and "<td>&lt;0.1%</td>" in html
+    assert "<figure" in html and "&lt;0.1% of column id is empty" in html and "<td>&lt;0.1%</td>" in html
+
+
+def test_korean_takeaways_carry_no_backticks():
+    from arche_lib import i18n
+    keys = ["{ratio}% of column {column} is empty", "A change to {path} may reach {count} files (static candidates)"]
+    assert all(k in i18n._KO and "`" not in i18n._KO[k] for k in keys)

@@ -1,5 +1,13 @@
 # Arche 릴리스 노트
 
+## 1.4.1 (준비 중)
+
+- 빈칸 이유 라벨: `library_name`, `absolute_path`, `subpath_import`, `workspace_package`, `namespace_package`, `relative_beyond_root`도 리포트에 한국어·영어 설명으로 보이고, `references/answering-gaps.md`와 `gaps.json`의 `hint`에 답하는 법이 들어갑니다.
+- 차트 접근성: 키보드로 고를 수 있는 점·막대에 스크린리더용 이름(`aria-label`)을 붙이고, 포커스된 표시는 브라우저와 관계없이 보이도록 테두리 선을 그립니다. 트리맵 칸 이름 위에서도 툴팁이 뜹니다. 막대 툴팁에 단위(%, 줄 등)가 붙습니다.
+- 결론 문장에서 컬럼·파일 이름을 감싸던 백틱을 뺐습니다.
+- 강조할 파일이 없는 산점도의 표는 세로축 값이 큰 5개만 나열한다고 밝힙니다. 경로 줄임이 `…//이름`처럼 빈 구간을 남기지 않습니다.
+- 크기: 3,000 파일 합성 표본의 차트 합계가 약 95KB로 `aria-label`만큼(약 5KB) 늘었습니다.
+
 ## 1.4.0
 
 - 빈칸 목록 `gaps.json`: 스캔이 확신하지 못한 import·참조(`edge`), 매칭하지 못한 HTTP 요청(`http`), 읽지 못한 라우트 줄(`route_line`)을 `imports.py`가 `graph.json` 옆에 씁니다(`gaps_version: 1`). 빈칸마다 안정적인 id(줄 번호를 넣지 않아 줄이 밀려도 같습니다), 위치, 원문, 후보, 이유별 안내(`hint`)를 담고, 연결 수가 많은 파일의 빈칸이 먼저 나오며 상위 20개에 `priority`를 답니다. 200개까지 싣고 넘으면 `truncated: true`입니다. 빈칸이 없어도 파일을 씁니다. 같은 커밋을 두 번 스캔하면 바이트까지 같습니다.

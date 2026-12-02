@@ -32,7 +32,7 @@ class ChartContext:
 def context(translate: Callable[[str], str]) -> ChartContext:
     strings = {key: translate(text) for key, text in (
         ("show_data", "Show data"), ("more", "+{count} more items"), ("showing", "Showing {shown} of {total} points"),
-        ("only_hot", "Only highlighted files are listed"))}
+        ("only_hot", "Only highlighted files are listed"), ("top_listed", "The {count} highest points are listed"))}
     return ChartContext(ids=Ids(), T=translate, warnings=[], strings=strings)
 
 
@@ -187,7 +187,7 @@ def null_chart(ctx: ChartContext, dataset: dict) -> str:
     ctx.null_drawn.add(dataset.get("id"))
     items = [{"label": c["name"], "value": c["null_ratio"] * 100, "shown": _percent_text(c["null_ratio"]),
               "tip": "{}: {}%".format(c["name"], _percent_text(c["null_ratio"]))} for c in ranked]
-    takeaway = T("{ratio}% of `{column}` is empty").format(ratio=_percent_text(ranked[0]["null_ratio"]),
+    takeaway = T("{ratio}% of column {column} is empty").format(ratio=_percent_text(ranked[0]["null_ratio"]),
                                                           column=ranked[0]["name"])
     return bars(ctx.ids, items, title=T("Empty values by column"), takeaway=takeaway, unit="%", limit=NULL_COLUMNS,
                 labels=(T("Column"), T("Null")), strings=ctx.strings)
@@ -217,7 +217,7 @@ def impact_chart(ctx: ChartContext, changes: dict, anchors: dict) -> str:
     items.sort(key=lambda entry: (-entry["value"], entry["label"]))
     if not items or items[0]["value"] <= 0:
         return ""
-    takeaway = T("A change to `{path}` may reach {count} files (static candidates)").format(
+    takeaway = T("A change to {path} may reach {count} files (static candidates)").format(
         path=items[0]["label"], count=f'{items[0]["value"]:,}')
     return bars(ctx.ids, items, title=T("Static impact of changed files"), takeaway=takeaway, unit="",
                 limit=IMPACT_FILES, labels=(T("File"), T("Files reached")), strings=ctx.strings, path_labels=True)
