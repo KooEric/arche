@@ -6,7 +6,7 @@ import json
 import os
 import tempfile
 from pathlib import Path
-from typing import Any, Callable, List, TextIO
+from typing import Any, Callable, Dict, Iterable, List, TextIO
 
 from .errors import IntegrityError
 
@@ -67,6 +67,15 @@ def write_text(path: Path, content: str) -> None:
     _write_atomic(path, lambda handle: handle.write(content))
 
 
+def write_chunks(path: Path, chunks: Iterable[str]) -> None:
+    """Write text given in pieces, so a large page is never joined into one string."""
+    def write(handle: TextIO) -> None:
+        for chunk in chunks:
+            handle.write(chunk)
+
+    _write_atomic(path, write)
+
+
 def _write_atomic(path: Path, write: Callable[[TextIO], Any]) -> None:
     """Write atomically: a crash never leaves a half-written file behind."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -83,10 +92,28 @@ def _write_atomic(path: Path, write: Callable[[TextIO], Any]) -> None:
         raise
 
 
-def read_json(path: Path) -> Any:
+_SHARED_STRING_MAX = 200  # longer values (quotes, hashes) rarely repeat
+
+
+def _sharing_hook() -> Callable[[dict], dict]:
+    """An object_hook that makes repeated short string values one object (`"symbol"`, `"verified"`, file ids).
+
+    A large graph repeats the same few values in hundreds of thousands of objects; the parser would
+    otherwise keep a separate copy of each."""
+    seen: Dict[str, str] = {}
+
+    def hook(obj: dict) -> dict:
+        return {key: seen.setdefault(value, value) if type(value) is str and len(value) <= _SHARED_STRING_MAX else value
+                for key, value in obj.items()}
+
+    return hook
+
+
+def read_json(path: Path, share_strings: bool = False) -> Any:
+    """Read checked JSON. `share_strings` trades a little time for much less memory on large documents."""
     try:
         with open(path, encoding="utf-8") as handle:
-            return json.load(handle)
+            return json.load(handle, object_hook=_sharing_hook() if share_strings else None)
     except FileNotFoundError:
         raise IntegrityError(f"missing input file: {path}") from None
     except json.JSONDecodeError as exc:
@@ -97,9 +124,9 @@ def read_json(path: Path) -> Any:
         raise IntegrityError(f"invalid JSON in {path}: not UTF-8 ({exc.reason} at byte {exc.start})") from None
 
 
-def read_snapshot(path: Path) -> dict:
+def read_snapshot(path: Path, share_strings: bool = False) -> dict:
     """Read legacy and 1.0 snapshots; leave archived documents intact."""
-    data = read_json(path)
+    data = read_json(path, share_strings)
     if not isinstance(data, dict):
         raise IntegrityError(f"invalid snapshot in {path.name}")
     version = data.get("schema_version", "0.1")

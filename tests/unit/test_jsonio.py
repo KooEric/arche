@@ -68,3 +68,32 @@ def test_a_failure_while_streaming_keeps_the_old_file_and_no_temp_file(tmp_path)
 
     assert jsonio.read_json(target) == {"v": 1}
     assert [path.name for path in tmp_path.iterdir()] == ["data.json"]
+
+
+def test_read_json_with_shared_strings_keeps_data_and_reuses_repeated_values(tmp_path):
+    target = tmp_path / "graph.json"
+    target.write_text('{"nodes": [{"type": "symbol", "id": "a"}, {"type": "symbol", "id": "b"}], "repo": {"name": "x"}}', encoding="utf-8")
+
+    plain = jsonio.read_json(target)
+    shared = jsonio.read_json(target, share_strings=True)
+
+    assert shared == plain
+    assert shared["nodes"][0]["type"] is shared["nodes"][1]["type"]
+
+
+def test_read_snapshot_passes_shared_strings_through(tmp_path):
+    target = tmp_path / "graph.json"
+    target.write_text('{"schema_version": "1.0", "nodes": [{"type": "file"}, {"type": "file"}]}', encoding="utf-8")
+
+    data = jsonio.read_snapshot(target, share_strings=True)
+
+    assert data["nodes"][0]["type"] is data["nodes"][1]["type"]
+
+
+def test_write_chunks_writes_the_joined_text_atomically(tmp_path):
+    target = tmp_path / "out" / "report.html"
+
+    jsonio.write_chunks(target, iter(["<p>", "한글", "</p>"]))
+
+    assert target.read_bytes() == "<p>한글</p>".encode("utf-8")
+    assert [path.name for path in target.parent.iterdir()] == ["report.html"]

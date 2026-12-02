@@ -21,9 +21,9 @@ from arche_lib.i18n import LANGUAGES
 from arche_lib.errors import IntegrityError, UsageError
 from arche_lib.gaps import load_gaps
 from arche_lib.sqlcol import SUPPORTED_COLUMNS_VERSIONS
-from arche_lib.jsonio import check_graph, inventory_digest, read_snapshot, read_json, write_json, write_text
+from arche_lib.jsonio import check_graph, inventory_digest, read_snapshot, read_json, write_chunks, write_json, write_text
 from arche_lib.paths import is_within
-from arche_lib.report import render
+from arche_lib.report import render_chunks
 from arche_lib.runlog import RUN_FILE, record_step
 from arche_lib.sources import make_reader
 from arche_lib.tour import refresh_tour, validate_tour
@@ -99,7 +99,7 @@ def main(argv):
     out = args.out
     started = time.time()
     inventory = read_snapshot(out / "inventory.json")
-    graph = read_snapshot(out / "graph.json")
+    graph = read_snapshot(out / "graph.json", share_strings=True)  # the largest input by far
     run = read_json(out / RUN_FILE)
     try:
         repo = inventory["repo"]
@@ -156,25 +156,27 @@ def main(argv):
         profile = read_profile(out, graph)
         gaps_doc = load_gaps(out, graph)[0]
         atlas_path = out / "atlas.json"
-        atlas = read_json(atlas_path) if atlas_path.exists() else None
+        atlas = read_json(atlas_path, share_strings=True) if atlas_path.exists() else None
         if atlas is not None and atlas.get("inventory_sha256") != graph["inventory_sha256"]:
             raise IntegrityError("atlas.json describes a different snapshot; run map.py again")
         if atlas is None:
             atlas = build_atlas(inventory, graph, None, read_descriptions(out), changes, findings, gaps=gaps_doc)
         else:
             atlas = attach_review(atlas, changes, findings)  # the audit runs here, after map.py
-        report = render(TEMPLATE.read_text(encoding="utf-8"), graph, commits, check, modules=modules, tour=tour, changes=changes, findings=findings, finding_delta=finding_delta, lang=args.lang, profile=profile, columns=lambda: read_columns(out, graph),
-                        activity=activity, chart_warnings=chart_warnings,
-                        gaps=({"doc": gaps_doc, "states": atlas.get("gaps")} if gaps_doc else None),
-                        **({"lazy_file_limit": float("inf")} if args.full_details else {}))
         editor = {"name": args.editor, "root": str(root)} if args.editor else None
         atlas_html = render_map(MAP_TEMPLATE.read_text(encoding="utf-8"), atlas, args.lang, editor=editor)
+        gap_states = atlas.get("gaps")
+        del atlas  # drawn already; the report needs only the gap states, so it is not held while the report is built
+        report = render_chunks(TEMPLATE.read_text(encoding="utf-8"), graph, commits, check, modules=modules, tour=tour, changes=changes, findings=findings, finding_delta=finding_delta, lang=args.lang, profile=profile, columns=lambda: read_columns(out, graph),
+                               activity=activity, chart_warnings=chart_warnings,
+                               gaps=({"doc": gaps_doc, "states": gap_states} if gaps_doc else None),
+                               **({"lazy_file_limit": float("inf")} if args.full_details else {}))
     except (KeyError, TypeError, ValueError, AttributeError) as exc:
         raise IntegrityError(f"invalid report inputs: {exc!r}") from None
 
     path = out / "report.html"
     write_json(out / "audit.json", {"schema_version": 1, "repo": graph["repo"], "inventory_sha256": inventory_digest(inventory), "internal_exports": internal_exports, "findings": findings, "delta": finding_delta})
-    write_text(path, report)
+    write_chunks(path, report)
     write_text(out / "map.html", atlas_html)
     step_extra = {"status_after": after, "readonly_check": check}
     if chart_warnings:

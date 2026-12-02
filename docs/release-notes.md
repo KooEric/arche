@@ -1,5 +1,10 @@
 # Arche 릴리스 노트
 
+## 1.4.2 (준비 중)
+
+- 렌더 메모리: `render.py`가 `graph.json`과 `atlas.json`을 읽을 때 되풀이되는 짧은 문자열(`"symbol"`, `"verified"`, 파일 id 등)을 한 객체로 나눠 씁니다. `map.html`을 먼저 그리고 `atlas`는 빈칸 상태만 남긴 채 놓으며, `report.html`은 문자열 하나로 잇지 않고 조각째 파일에 씁니다. `report.html`·`map.html`·`audit.json`은 바이트까지 같습니다(합성 3,000·20,000 파일, `--lang ko`/`en`, `--full-details`).
+- 측정(합성 레포 `evals/synthetic_repo.py OUT --files N --seed 7`, 같은 기기, `main`과 번갈아 3회): 20,000 파일(`graph.json` 80MB)에서 최대 RSS 522MB → 421MB, 파이썬 힙 최대 389MB → 268MB, 시간은 5.40초 → 5.41~5.50초입니다. 3,000 파일은 105MB → 93MB입니다. 이제 가장 큰 몫은 `graph.json`을 읽는 순간(원문과 파싱 결과가 함께 있는 때)입니다.
+
 ## 1.4.1
 
 - 빈칸 이유 라벨: `library_name`, `absolute_path`, `subpath_import`, `workspace_package`, `namespace_package`, `relative_beyond_root`도 리포트에 한국어·영어 설명으로 보이고, `references/answering-gaps.md`와 `gaps.json`의 `hint`에 답하는 법이 들어갑니다.
