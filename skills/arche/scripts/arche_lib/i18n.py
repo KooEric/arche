@@ -117,6 +117,8 @@ _KO = {
     "Every table read here is written by a scanned SQL file.": "여기서 읽는 모든 테이블을 스캔한 SQL 파일이 씁니다.",
     "no schema": "스키마 없음",
     "+{count} more": "외 {count}곳",
+    "+{count} more items": "외 {count}개",
+    "No empty values in the sampled columns": "샘플링한 컬럼에 빈 값이 없습니다",
     "Table names built at run time": "실행 시점에 만들어지는 테이블 이름",
     "Table names matching several tables": "여러 테이블과 일치하는 테이블 이름",
     "dbt refs matching no model": "일치하는 모델이 없는 dbt ref",
@@ -346,6 +348,38 @@ _KO = {
     "Affected tables": "영향받는 테이블",
     "Column impact stopped at its limit; more columns may be affected.":
         "컬럼 영향 계산이 상한에서 멈췄습니다. 영향받는 컬럼이 더 있을 수 있습니다.",
+    # report charts
+    "Show data": "데이터 보기",
+    "Showing {shown} of {total} points": "점 {total}개 중 {shown}개를 표시합니다",
+    "Only highlighted files are listed": "강조한 파일만 표에 나열합니다",
+    "Other": "기타",
+    "Links": "연결",
+    "Module": "모듈",
+    "File": "파일",
+    "Evidence status of dependencies": "의존성 근거 상태",
+    "The last 4 weeks had {ratio}× the commits of the 4 weeks before": "최근 4주 커밋이 직전 4주의 {ratio}배입니다",
+    "{total} commits in the last 26 weeks": "최근 26주 커밋 {total}개",
+    "Counted up to {limit} commits": "커밋 {limit}개까지만 셌습니다",
+    "Commits per week": "주별 커밋",
+    "Week of": "주 시작일",
+    "Commits": "커밋",
+    "{share}% of {total} links were verified statically": "연결 {total}개 중 {share}%를 정적으로 확인했습니다",
+    "; {unresolved}% are unresolved": ". {unresolved}%는 해석하지 못했습니다",
+    "Code lines by module": "모듈별 코드 줄 수",
+    "The top {count} modules hold {share}% of the code": "상위 {count}개 모듈이 코드의 {share}%를 차지합니다",
+    "File size and importers": "파일 크기와 의존하는 파일 수",
+    "Imported by (files)": "의존하는 파일 수",
+    "Lines · importers": "줄 수 · 의존하는 파일 수",
+    "{path}: {lines} lines, imported by {count} files": "{path}: {lines}줄, 의존하는 파일 {count}개",
+    "1 large file is imported by many others; changes there reach the most files":
+        "크고 많이 의존되는 파일이 1개 있습니다. 바꿀 때 영향이 큽니다",
+    "{n} large files are imported by many others; changes there reach the most files":
+        "크고 많이 의존되는 파일이 {n}개 있습니다. 바꿀 때 영향이 큽니다",
+    "{ratio}% of `{column}` is empty": "`{column}` 컬럼의 {ratio}%가 비어 있습니다",
+    "Empty values by column": "컬럼별 빈 값 비율",
+    "A change to `{path}` may reach {count} files (static candidates)": "`{path}` 변경이 파일 {count}개에 닿을 수 있습니다(정적 후보)",
+    "Static impact of changed files": "변경 파일별 정적 영향 범위",
+    "Files reached": "닿을 수 있는 파일 수",
 }
 
 _TABLES = {"ko": _KO}

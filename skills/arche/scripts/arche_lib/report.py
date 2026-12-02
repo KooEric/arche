@@ -5,14 +5,15 @@ import json
 import posixpath
 import re
 from collections import Counter, defaultdict
+from dataclasses import replace
 from graphlib import CycleError, TopologicalSorter
 from html import escape
 from string import Template
 
 from .focus import select_steps
 from .i18n import translator
-from . import report_columns
-from .report_data import has_tables, shown_tables, table_data
+from . import report_charts, report_columns, report_gaps
+from .report_data import has_tables, matched_datasets, shown_tables, table_data
 
 KEY_FILE_LIMIT = 8
 LAZY_FILE_LIMIT = 500
@@ -305,21 +306,22 @@ def _audit(edges, anchors):
     return f'<p class="callout" data-tone="ok">{T("No cycle found among verified unconditional static imports.")}</p>' + duplicate_report
 
 
-def _changes(changes, anchors):
+def _changes(changes, anchors, charts=None):
+    charts = charts or report_charts.context(_translate)
     if changes is not None and "column_impact" in changes:
-        return _changes({key: value for key, value in changes.items() if key != "column_impact"}, anchors) + report_columns.impact(changes["column_impact"], T, lambda path: _file_link("file:" + path, anchors))
+        return _changes({key: value for key, value in changes.items() if key != "column_impact"}, anchors, charts) + report_columns.impact(changes["column_impact"], T, lambda path: _file_link("file:" + path, anchors))
     if changes is None:
         return f'<p class="empty">{T("No change comparison available for this snapshot.")}</p>'
     files = changes["files"]
     availability = "" if changes.get("impact_available") else f'<p class="callout" data-tone="warn">{T("Static impact unavailable for this graph snapshot.")}</p>'
     if not files:
         return availability + f'<p class="empty">{T("No changed files in this comparison.")}</p>'
+    availability += report_charts.safe(charts, "impact", lambda: report_charts.impact_chart(charts, changes, anchors))
     rows = []
     for item in files:
         status, path = item["status"], item["path"]
         old = f' · {T("previous path")} {_code(item["old_path"])}' if item.get("old_path") else ''
-        at_base = changes.get("graph_commit") == changes.get("base")
-        absent = status == ("added" if at_base else "deleted")
+        absent = report_charts.absent_at_graph(changes, status)
         empty = T("No static impact candidates identified.")
         if not changes.get("impact_available"):
             empty = T("Impact was not computed.")
@@ -516,60 +518,10 @@ def _file_references(edges, files, anchors):
                     T("A reference is a SQL file path written as text in a parsed Python or YAML file. Includes inside SQL are not read, so a file listed here may still be used. Open a SQL file under File dependencies to see what names it. Which operator or task runs it is not read."))
 
 
-_GAP_REASONS = {**dict(_UNRESOLVED_REFERENCES),
-                "ambiguous_module": "Modules sharing one name", "module_not_found": "Modules matching no scanned file",
-                "alias_no_match": "Aliases matching no setting", "symbol_not_found": "Names not defined in the file",
-                "no_literal_handler": "Requests with no matching route", "dynamic_request_path": "Request paths built at run time",
-                "multiple_handlers": "Requests matching several routes", "route_line": "Lines that look like routes"}
-_GAP_OUTCOMES = {"runtime_only": "Decided only at run time", "external": "Outside the repository",
-                 "not_code": "Not code (comment, example or document)", "not_route": "Not a route", "unknown": "Read but could not tell"}
-
-
-def _gap_row(item, answer, anchors):
-    """One gap: where it is, what it says, and the answer when there is one."""
-    request = item.get("request")
-    quote = f"{request['method']} {request['path']}" if item["kind"] == "http" and request else item.get("quote", "")
-    row = f'<p>{_file_link("file:" + item["path"], anchors)} · {T("line")} {item["line"]:d} · <code>{escape(quote)}</code> <span class="label">{escape(item["id"])}</span></p>'
-    if not answer:
-        return row
-    note = f' · {escape(answer["note"])}' if answer.get("note") else ""
-    if answer["type"] == "close":
-        return row + f'<p><strong>{T(_GAP_OUTCOMES.get(answer["outcome"], answer["outcome"]))}</strong>{note}</p>'
-    if answer["type"] == "route":
-        route = answer["route"]
-        return row + f'<p><span class="chip">{T("Cited by the agent")}</span> {_code(route["method"] + " " + route["path"])}{note}</p>'
-    targets = ", ".join(_file_link("file:" + target, anchors) for target in answer["to"])
-    evidence = answer.get("evidence") or {}
-    cite = f' · {_file_link("file:" + evidence["path"], anchors)}:{evidence.get("start_line", "")}' if evidence.get("path") else ""
-    return row + f'<p><span class="chip">{T("Cited by the agent")}</span> {_code(answer["from"])} → {targets}{cite}{note}</p>'
-
-
 def _gaps(gaps, anchors):
     """The imports, references and requests the scan could not settle, and what an agent answered."""
-    title, lead = T("Gaps"), T("What the scan could not settle")
-    if gaps is None:
-        return _section("gaps", title, f'<p class="empty">{T("No gaps.json for this scan; run imports.py.")}</p>', lead)
-    doc, states = gaps["doc"], gaps["states"] or {"items": []}
-    if not doc["gaps"]:
-        return _section("gaps", title, f'<p class="empty">{T("No gaps: the scan settled every import, reference and request.")}</p>', lead)
-    state_of = {entry["id"]: entry for entry in states["items"]}
-    groups = {"open": defaultdict(list), "answered": [], "closed": []}
-    for item in doc["gaps"]:
-        entry = state_of.get(item["id"], {"state": "open", "answer": None})
-        if entry["state"] == "open":
-            groups["open"][item["kind"], item["reason"]].append(_gap_row(item, None, anchors))
-        else:
-            groups[entry["state"]].append(_gap_row(item, entry["answer"], anchors))
-    counts = " · ".join(f'{T(label)} {n:,}' for label, n in (("Open", sum(map(len, groups["open"].values()))), ("Answered", len(groups["answered"])), ("Closed", len(groups["closed"]))))
-    body = f'<p>{doc["total"]:,} · {counts}</p>' + (f'<p class="callout" data-tone="warn">{T("Only the first 200 are listed.")}</p>' if doc.get("truncated") else "")
-    for (kind, reason), rows in sorted(groups["open"].items()):
-        label = T(_GAP_REASONS[reason]) if reason in _GAP_REASONS else escape(reason)
-        body += (f'<details class="group"><summary>{escape(kind)} · {label} <code>{escape(reason)}</code> <span class="count">{len(rows)}</span></summary>'
-                 + _items(rows, "", "cards") + '</details>')
-    for state, label in (("answered", "Answered"), ("closed", "Closed")):
-        if groups[state]:
-            body += f'<h3>{T(label)} <span class="count">{len(groups[state])}</span></h3>' + _items(groups[state], "", "cards")
-    return _section("gaps", title, body, lead)
+    return _section("gaps", T("Gaps"), report_gaps.body(gaps, T, lambda path: _file_link("file:" + path, anchors)),
+                    T("What the scan could not settle"))
 
 
 _UNRESOLVED_CONFIG = (
@@ -639,7 +591,7 @@ def _readers(links):
     return f'{shown}, {T("+{count} more").format(count=hidden)}' if hidden > 0 else shown
 
 
-def _tables(graph, anchors, profile=None, columns=None):
+def _tables(graph, anchors, profile=None, columns=None, charts=None):
     """Column lineage, profiled table data, tables read here and written nowhere scanned, and names not followed.
     `columns` may be a function that loads columns.json: the document is then held only while this section
     is drawn, not while the rest of a large report is put together."""
@@ -655,7 +607,9 @@ def _tables(graph, anchors, profile=None, columns=None):
         if not edge["to"]:
             by_reason[edge["reason"]].append(f'{_code(edge["spec"])} · {_evidence(edge)}')
     count = len({item["table"] for item in external})
-    data = table_data(graph, profile, lambda node: _file_link(node, anchors), T, lineage and lineage.panel) if has_tables(graph, profile) else ""
+    nulls = replace(charts or report_charts.context(_translate), null_allowed=report_charts.null_selection(matched_datasets(profile)))
+    data = table_data(graph, profile, lambda node: _file_link(node, anchors), T, lineage and lineage.panel,
+                      lambda item: report_charts.safe(nulls, "nulls", lambda: report_charts.null_chart(nulls, item))) if has_tables(graph, profile) else ""
     head = lineage.section(shown_tables(graph, profile) if has_tables(graph, profile) else ()) if lineage else ""
     # The column panels are drawn; release the document before the section's text is put together.
     del lineage, columns
@@ -696,22 +650,26 @@ def _section(section_id, title, body, lead=""):
 
 
 def render(template, graph, commits, readonly_check, *, modules=None, tour=None, changes=None, findings=None, finding_delta=None, lang="en",
-           lazy_file_limit=LAZY_FILE_LIMIT, profile=None, columns=None, gaps=None):
+           lazy_file_limit=LAZY_FILE_LIMIT, profile=None, columns=None, activity=None, chart_warnings=None, gaps=None):
     global _translate
     previous, _translate = _translate, translator(lang)
     try:
-        return _render(template, graph, commits, readonly_check, modules, tour, changes, findings or [], finding_delta, lang, lazy_file_limit, profile, columns, gaps)
+        return _render(template, graph, commits, readonly_check, modules, tour, changes, findings or [], finding_delta, lang, lazy_file_limit, profile, columns,
+                       activity, chart_warnings, gaps)
     finally:
         _translate = previous
 
 
-def _render(template, graph, commits, readonly_check, modules, tour, changes, findings, finding_delta, lang, lazy_file_limit, profile=None, columns=None, gaps=None):
+def _render(template, graph, commits, readonly_check, modules, tour, changes, findings, finding_delta, lang, lazy_file_limit, profile=None, columns=None,
+            activity=None, chart_warnings=None, gaps=None):
     repo = graph["repo"]
     files = [node for node in graph["nodes"] if node["type"] == "file"]
     anchors = {file["id"]: f"file-{index}" for index, file in enumerate(files)}
     edges = graph["edges"]
     connections = graph.get("http_connections", [])
     fan_in, fan_out = _degrees(graph, anchors)
+    charts = report_charts.context(_translate)
+    overview_chart = report_charts.safe(charts, "evidence", lambda: report_charts.evidence_chart(charts, Counter(edge["status"] for edge in edges)))
 
     state = {True: "dirty", False: "clean", None: "unknown"}[repo["dirty"]]
     commit = (f'{T("Commit")} <code title="{escape(repo["commit"], quote=True)}">{escape(repo["commit"][:10])}</code>'
@@ -743,11 +701,13 @@ def _render(template, graph, commits, readonly_check, modules, tour, changes, fi
     sections = [
         ("overview", T("Overview"), None, None),
         ("summary", T("Summary"), None, summary),
-        ("key-files", T("Key files"), None, _section("key-files", T("Key files"), _key_files(files, anchors, fan_in, fan_out),
+        ("key-files", T("Key files"), None, _section("key-files", T("Key files"), report_charts.safe(charts, "risk", lambda: report_charts.risk_chart(
+            charts, files, fan_in, anchors, lambda path: bool(_TEST_PATH.search(path)))) + _key_files(files, anchors, fan_in, fan_out),
                                                      T("Where to start reading. Ranked from the static import graph."))),
         ("dependency-map", T("Dependency map"), None, _section("dependency-map", T("Dependency map"), dependency_map,
             T("An arrow from A to B means A imports B. Select a folder to open it, or a file to jump to its details.")) if len(files) > 1 else ""),
-        ("modules", T("Modules"), len(modules or ()), _section("modules", T("Module map"), _modules(modules),
+        ("modules", T("Modules"), len(modules or ()), _section("modules", T("Module map"), report_charts.safe(
+            charts, "modules", lambda: report_charts.module_chart(charts, files, _module_of)) + _modules(modules),
             T("Select a module to explore its parsed files. Excluded counts include unsupported files."))),
         ("screens", T("Screens and features"), len(tour["screens"]) if screens else None,
          _section("screens", T("Screens and features"), screens, T("Each control is described from source and linked to its evidence.")) if screens else ""),
@@ -763,12 +723,13 @@ def _render(template, graph, commits, readonly_check, modules, tour, changes, fi
          sum(1 for edge in edges if edge.get("kind") == "REFERENCES" and edge["to"] and "via" in edge) or None,
          _config_references(edges, anchors)),
         ("tables", T("Tables"), len({item["table"] for item in graph.get("external_tables", [])}) or None,
-         _tables(graph, anchors, profile, columns)),
+         _tables(graph, anchors, profile, columns, charts)),
         ("files", T("Dependencies"), len(files), _section("files", T("File dependencies"), file_list)),
-        ("changes", T("Changes"), len(changes["files"]) if changes else None, _section("changes", T("Changes and impact"), _changes(changes, anchors))),
+        ("changes", T("Changes"), len(changes["files"]) if changes else None, _section("changes", T("Changes and impact"), _changes(changes, anchors, charts))),
         ("audit", T("Audit"), (len(findings) + cycle_count) or None,
          _section("audit", T("Audit"), audit_cycles + _audit_findings(findings, anchors, finding_delta))),
-        ("history", T("History"), None, _section("history", T("Recent Git history"), _history(commits))),
+        ("history", T("History"), None, _section("history", T("Recent Git history"), report_charts.safe(
+            charts, "activity", lambda: report_charts.activity_chart(charts, activity)) + _history(commits))),
         ("excluded", T("Excluded files"), len(graph["skipped"]) or None, _section("excluded", T("Excluded files"), _excluded(graph["skipped"]))),
     ]
     nav = "".join(
@@ -779,6 +740,8 @@ def _render(template, graph, commits, readonly_check, modules, tour, changes, fi
           "nopackages": "No recorded external packages.",
           "all": "All modules", "module": "Module: ", "close": "Close", "more": "more files", "files": "files",
           "isolated": "No connections", "none": "No resolved imports between these files."}
+    if isinstance(chart_warnings, list):
+        chart_warnings.extend(charts.warnings)
     return Template(template).substitute(
         csp=_csp(template),
         lang=escape(lang, quote=True),
@@ -791,6 +754,7 @@ def _render(template, graph, commits, readonly_check, modules, tour, changes, fi
         nav=nav,
         snapshot=snapshot,
         stats=_stats(graph, files),
+        overview_chart=overview_chart,
         sections="".join(body for _, _, _, body in sections if body),
         ui=" ".join(f'data-t-{key}="{T(text)}"' for key, text in ui.items()),
         graph_data=_graph_data(graph, files, anchors),

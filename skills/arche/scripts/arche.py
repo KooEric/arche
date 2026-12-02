@@ -114,6 +114,7 @@ def main(argv):
         "map_warnings": mapped["warnings"],
         "gaps": {"open": mapped["gaps_open"], "answered": mapped["gaps_answered"], "closed": mapped["gaps_closed"]},
         **({"profile": {key: value for key, value in profiled.items() if key != "step"}} if profiled else {}),
+        **({"chart_warnings": rendered["chart_warnings"]} if rendered.get("chart_warnings") else {}),
     }
 
 

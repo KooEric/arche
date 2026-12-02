@@ -110,3 +110,28 @@ def test_an_empty_profile_shows_the_dbt_model_tables_like_no_profile():
                                           "defined_in": None, "duplicates": []}]}
 
     assert table_data(graph, {}, lambda node: node, translator("en")) == table_data(graph, None, lambda node: node, translator("en"))
+
+
+def _profile(count):
+    datasets = [{"id": f"data/t{n:02}.csv", "status": "profiled", "rows_total": 10, "rows_read": 10,
+                 "columns": [{"name": "id", "type": "int", "null_ratio": 0.0},
+                             {"name": f"c{n}", "type": "str", "null_ratio": (n + 1) / 100}]} for n in range(count)]
+    matches = [{"table": f"t{n:02}", "dataset": item["id"], "status": "inferred", "rule": "name"} for n, item in enumerate(datasets)]
+    return {"datasets": datasets, "matches": matches, "tables_without_data": [], "orphan_datasets": [], "unresolved": []}
+
+
+def test_null_charts_are_capped_at_eight_keeping_the_emptiest_datasets():
+    import re
+    from arche_lib.report_data import table_id
+
+    section = _section(render(TEMPLATE, _graph(), [], "match", profile=_profile(25)))
+
+    blocks = re.findall(r'<details class="group table-data" id="([^"]+)">(.*?)(?=<details class="group table-data"|<h3)',
+                        section, re.S)
+    assert len(blocks) == 25
+    charted = {block_id for block_id, body in blocks if 'data-chart="bars"' in body}
+    assert len(charted) == 8
+    assert charted == {table_id(f"t{n:02}") for n in range(17, 25)}
+    assert section.count('data-chart="bars"') == 8
+    body = dict(blocks)[table_id("t24")]
+    assert body.index('data-chart="bars"') < body.index('class="data-columns"')
