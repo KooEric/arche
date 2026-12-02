@@ -27,8 +27,8 @@ _POINT_R = 4
 _LABEL_CHARS = 22
 _CONTEXT_R = 3
 _LABEL_CELL_W = 6.2  # px per display cell at the 11px label font
-_LABEL_GAP = 12
-_FALLBACK_ROWS = 5  # labels closer than this vertically may collide
+_LABEL_GAP = 12  # labels closer than this vertically may collide
+_FALLBACK_ROWS = 5  # table rows when no point is highlighted
 _STRINGS = {"showing": "Showing {shown} of {total} points", "only_hot": "Only highlighted files are listed"}
 
 
