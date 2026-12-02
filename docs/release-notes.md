@@ -1,5 +1,14 @@
 # Arche 릴리스 노트
 
+## 1.4.0
+
+- 빈칸 목록 `gaps.json`: 스캔이 확신하지 못한 import·참조(`edge`), 매칭하지 못한 HTTP 요청(`http`), 읽지 못한 라우트 줄(`route_line`)을 `imports.py`가 `graph.json` 옆에 씁니다(`gaps_version: 1`). 빈칸마다 안정적인 id(줄 번호를 넣지 않아 줄이 밀려도 같습니다), 위치, 원문, 후보, 이유별 안내(`hint`)를 담고, 연결 수가 많은 파일의 빈칸이 먼저 나오며 상위 20개에 `priority`를 답니다. 200개까지 싣고 넘으면 `truncated: true`입니다. 빈칸이 없어도 파일을 씁니다. 같은 커밋을 두 번 스캔하면 바이트까지 같습니다.
+- `map.json`의 `links`: 에이전트가 빈칸에 파일 단위로 답합니다. 연결 답(`from`, `to`, 근거), 라우트 답(`route`, 근거), 닫기(`outcome`: `runtime_only`, `external`, `not_code`, `not_route`, `unknown`과 `note`) 세 모양이고, `map.py`가 근거 줄과 파일을 검증합니다. 답은 지도에서 `cited` 선(파일 단위 `file_links`)으로만 그려지고 `verified`로 올라가지 않으며 스캔이 낸 연결은 바뀌지 않습니다. `links`가 없는 기존 `map.json`은 그대로 유효합니다.
+- 리포트의 **빈칸** 구역: 열린 것, 답한 것, 닫은 것의 수와 항목을 보여 줍니다. `map.py`와 `arche.py` 요약에도 `gaps_open`, `gaps_answered`, `gaps_closed`와 `gaps` 수가 나옵니다.
+- `brief.txt`의 `GAPS` 구역과 `references/answering-gaps.md`: 상위 15개 빈칸을 에이전트에게 알리고, 답 쓰는 법과 이유별 안내를 적었습니다. `SKILL.md`에 빈칸 답하기 단계를 넣었습니다.
+- 이어받기: 답의 근거 줄은 `map.lock.json`이 해시하고 `carry.py`가 줄이 밀려도 따라갑니다. 이름이 바뀐 파일은 경로를 고치고, 근거가 낡았거나 파일이 사라진 답은 `map.json`에서 빼서 `carry.json`의 `links_dropped`에 남깁니다. `carry.json`에는 `gaps_unmatched`(새 스캔에 없는 빈칸을 가리키는 답), `gaps_new`(이번에 처음 나온 빈칸), `gaps_baseline`(이전 빈칸 목록이 있었는지)이 더해졌고, `map.lock.json`에는 `gaps`(그때의 빈칸 id 정렬 배열)가 더해졌습니다. `schema_version`은 그대로 1이고 `gaps` 키가 없는 이전 잠금도 읽습니다.
+- 이후로 미룬 것: 헤드리스 어댑터, 답한 라우트의 HTTP 매칭, `columns.json` 빈칸, `inferred` 확인, arche-eval 채점.
+
 ## 1.3.2
 
 - 컬럼 lineage 끄기: `arche.py REPO --no-columns`(또는 `imports.py --no-columns`)는 컬럼 lineage를 건너뜁니다. 테이블 lineage와 `graph.json`은 그대로이고, `columns.json`에는 빈 목록과 `disabled: true`만 남습니다. 리포트의 **테이블** 구역은 컬럼 lineage를 껐다고 표시하고, `changes.py`는 `column_impact`를 `available: false`, `reason: columns_disabled`로 둡니다. 합성 3,000 파일 레포에서 전체 실행이 1.8초·45MB로 끝납니다(켜면 약 19~23초·560~595MB). 컬럼 lineage가 없던 버전과 같은 단계만 실행합니다.

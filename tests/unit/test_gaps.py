@@ -1,7 +1,10 @@
 import json
+from pathlib import Path
 
 from arche_lib import gaps
-from arche_lib.gaps import DEFAULT_HINT, build_gaps, load_gaps
+from arche_lib.gaps import DEFAULT_HINT, HINTS, build_gaps, load_gaps
+
+SKILL_DIR = Path(__file__).resolve().parent.parent.parent / "skills" / "arche"
 
 
 def _file(path, lang="python"):
@@ -156,3 +159,14 @@ def test_load_gaps_rejects_missing_broken_and_foreign(tmp_path):
 def test_test_files_get_weight_zero_and_no_priority():
     doc = build_gaps(_graph(edges=[_ok("tests/x_test.ts", "a.ts"), _dyn("tests/x_test.ts", 1, "i(t)")]))
     assert [(g["weight"], g["priority"]) for g in doc["gaps"]] == [(0, False)]
+
+
+def test_every_hint_appears_in_answering_gaps_md():
+    text = (SKILL_DIR / "references" / "answering-gaps.md").read_text(encoding="utf-8")
+    assert all(f"`{reason}`" in text and hint in text for reason, hint in HINTS.items())
+    assert DEFAULT_HINT in text
+
+
+def test_skill_md_names_the_gap_step():
+    text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    assert "gaps.json" in text and "references/answering-gaps.md" in text and "links_dropped" in text
