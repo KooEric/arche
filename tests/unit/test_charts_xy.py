@@ -32,7 +32,7 @@ def test_scatter_shades_the_hot_corner_and_labels_at_most_five():
 def test_scatter_samples_large_inputs_but_keeps_hot_points():
     pts = [{"label": f"f{i:05}", "x": i, "y": 1} for i in range(5000)] + [{"label": "hub", "x": 9999, "y": 900}]
     html = scatter(Ids(), pts, title="t", takeaway="k", x_label="x", y_label="y", hot=(9000, 800), labels=("a", "b"))
-    assert html.count('class="mark') <= 2000 and "hub" in html and "Showing 2,000 of 5,001 points" in html
+    assert html.count('class="mark') <= 600 and "hub" in html and "Showing 600 of 5,001 points" in html
 
 
 def test_degenerate_inputs_draw_without_error():
@@ -44,6 +44,14 @@ def test_degenerate_inputs_draw_without_error():
 
 def test_scatter_uses_log_axis_only_for_wide_ranges_and_escapes_labels():
     pts = [{"label": "<b>", "x": 1, "y": 0}, {"label": "c", "x": 10000, "y": 5}]
-    html = scatter(Ids(), pts, title="t", takeaway="", x_label="x", y_label="y", hot=None, labels=("a", "b"))
+    html = scatter(Ids(), pts, title="t", takeaway="", x_label="x", y_label="y", hot=(0, 0), labels=("a", "b"))
     assert "&lt;b&gt;" in html and "<b>" not in html and "style=" not in html
     assert "inf" not in html.lower()
+
+
+def test_only_highlighted_points_are_interactive_and_listed():
+    pts = [{"label": f"f{i}", "x": i, "y": i} for i in range(1, 51)]
+    html = scatter(Ids(), pts, title="t", takeaway="k", x_label="x", y_label="y", hot=(45, 45), labels=("a", "b"))
+    assert html.count('tabindex="0"') == 6 and html.count("data-tip=") == 6
+    assert '<g aria-hidden="true">' in html and html.count('r="3"') == 44
+    assert "Only highlighted files are listed" in html and "<td>f1</td>" not in html and "<td>f50</td>" in html

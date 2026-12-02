@@ -24,7 +24,8 @@ _LOG_RATIO = 100
 _MAX_LOG_TICKS = 6
 _POINT_R = 4
 _LABEL_CHARS = 22
-_STRINGS = {"showing": "Showing {shown} of {total} points"}
+_CONTEXT_R = 3
+_STRINGS = {"showing": "Showing {shown} of {total} points", "only_hot": "Only highlighted files are listed"}
 
 
 def _worst(row: Sequence[float], side: float) -> float:
@@ -140,7 +141,7 @@ def _pick(points: List[dict], hot_of, max_points: int) -> List[dict]:
 
 
 def scatter(ids: Ids, points: List[dict], *, title: str, takeaway: str, x_label: str, y_label: str,
-            hot: Optional[Tuple[float, float]], label_limit: int = 5, max_points: int = 2000,
+            hot: Optional[Tuple[float, float]], label_limit: int = 5, max_points: int = 600,
             labels: Tuple[str, str], strings: Optional[dict] = None) -> str:
     pts = [p for p in points if all(_finite(p.get(k)) for k in ("x", "y"))]
     if not pts:
@@ -171,13 +172,23 @@ def scatter(ids: Ids, points: List[dict], *, title: str, takeaway: str, x_label:
     labelled = sorted((p for p in drawn if is_hot(p)), key=lambda p: -p["y"])[:label_limit]
     labelled_ids = set(map(id, labelled))
     table: List[Tuple[str, str]] = []
+    context_dots: List[str] = []
+    live: List[str] = []
     for p in drawn:
+        if not is_hot(p):
+            context_dots.append('<circle class="mark" data-tone="accent" cx="%s" cy="%s" r="%d"/>'
+                                % (num(px(p["x"])), num(py(p["y"])), _CONTEXT_R))
+            continue
         label = str(p.get("label", ""))
         pair = "%s · %s" % (num(p["x"]), num(p["y"]))
-        item = {"label": label, "tone": "warn" if is_hot(p) else "accent", "href": p.get("href"),
+        item = {"label": label, "tone": "warn", "href": p.get("href"),
                 "tip": p.get("tip") or "%s: %s" % (label, pair)}
-        body.append(mark("circle", {"cx": num(px(p["x"])), "cy": num(py(p["y"])), "r": _POINT_R}, item))
+        live.append(mark("circle", {"cx": num(px(p["x"])), "cy": num(py(p["y"])), "r": _POINT_R}, item))
         table.append((label, pair))
+    if context_dots:
+        body.append('<g aria-hidden="true">%s</g>' % "".join(context_dots))
+        table.append(((strings or {}).get("only_hot") or _STRINGS["only_hot"], ""))
+    body.extend(live)
     for p in labelled:
         left = px(p["x"]) > (_PX0 + _PX1) / 2
         body.append(_text(px(p["x"]) + (-8 if left else 8), py(p["y"]) + 4,

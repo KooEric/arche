@@ -120,7 +120,7 @@ def _profile(count):
     return {"datasets": datasets, "matches": matches, "tables_without_data": [], "orphan_datasets": [], "unresolved": []}
 
 
-def test_null_charts_are_capped_at_twenty_keeping_the_emptiest_datasets():
+def test_null_charts_are_capped_at_eight_keeping_the_emptiest_datasets():
     import re
     from arche_lib.report_data import table_id
 
@@ -130,8 +130,8 @@ def test_null_charts_are_capped_at_twenty_keeping_the_emptiest_datasets():
                         section, re.S)
     assert len(blocks) == 25
     charted = {block_id for block_id, body in blocks if 'data-chart="bars"' in body}
-    assert len(charted) == 20
-    assert charted == {table_id(f"t{n:02}") for n in range(5, 25)}
-    assert section.count('data-chart="bars"') == 20
+    assert len(charted) == 8
+    assert charted == {table_id(f"t{n:02}") for n in range(17, 25)}
+    assert section.count('data-chart="bars"') == 8
     body = dict(blocks)[table_id("t24")]
     assert body.index('data-chart="bars"') < body.index('class="data-columns"')

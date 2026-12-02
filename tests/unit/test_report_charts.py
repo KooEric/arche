@@ -110,7 +110,7 @@ def test_null_selection_keeps_the_top_datasets_by_max_ratio_with_id_ties():
     datasets = [{"id": f"d{n:02}", "columns": [{"name": "c", "null_ratio": n / 100}]} for n in range(30)]
     datasets.append({"id": "aa", "columns": [{"name": "c", "null_ratio": 0.10}]})
     chosen = null_selection(datasets)
-    assert chosen == {f"d{n:02}" for n in range(11, 30)} | {"aa"}
+    assert chosen == {f"d{n:02}" for n in range(22, 30)}
 
 
 def test_impact_chart_uses_head_paths_and_drops_files_absent_at_the_graph_revision():
@@ -126,3 +126,9 @@ def test_impact_chart_links_files_with_anchors():
     changes = {"impact_available": True, "files": [{"status": "modified", "path": "a.py", "impact": ["x.py", "y.py", "z.py"]}]}
     html = impact_chart(ctx(), changes, {"file:a.py": "f-a"})
     assert 'href="#f-a"' in html and "A change to `a.py` may reach 3 files (static candidates)" in html
+
+
+def test_a_dataset_matched_to_two_tables_is_drawn_once():
+    c = ctx()
+    dataset = {"id": "d", "columns": [{"name": "c", "null_ratio": 0.5}]}
+    assert null_chart(c, dataset) != "" and null_chart(c, dataset) == ""

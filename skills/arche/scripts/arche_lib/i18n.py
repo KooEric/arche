@@ -326,6 +326,7 @@ _KO = {
     # report charts
     "Show data": "데이터 보기",
     "Showing {shown} of {total} points": "점 {total}개 중 {shown}개를 표시합니다",
+    "Only highlighted files are listed": "강조한 파일만 표에 나열합니다",
     "Other": "기타",
     "Links": "연결",
     "Module": "모듈",

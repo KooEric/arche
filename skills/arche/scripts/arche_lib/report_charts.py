@@ -26,11 +26,13 @@ class ChartContext:
     warnings: List[str] = field(default_factory=list)
     strings: Dict[str, str] = field(default_factory=dict)
     null_allowed: Optional[Set[str]] = None  # datasets that get a null chart; None draws every one
+    null_drawn: Set[str] = field(default_factory=set)  # datasets already drawn: a dataset matched to several tables is drawn once
 
 
 def context(translate: Callable[[str], str]) -> ChartContext:
     strings = {key: translate(text) for key, text in (
-        ("show_data", "Show data"), ("more", "+{count} more"), ("showing", "Showing {shown} of {total} points"))}
+        ("show_data", "Show data"), ("more", "+{count} more"), ("showing", "Showing {shown} of {total} points"),
+        ("only_hot", "Only highlighted files are listed"))}
     return ChartContext(ids=Ids(), T=translate, warnings=[], strings=strings)
 
 
@@ -143,8 +145,8 @@ def activity_chart(ctx: ChartContext, activity: Optional[dict]) -> str:
                    labels=(T("Week of"), T("Commits")), note=note, strings=ctx.strings)
 
 
-NULL_CHART_LIMIT = 20
-NULL_COLUMNS = 12
+NULL_CHART_LIMIT = 8
+NULL_COLUMNS = 8
 IMPACT_FILES = 12
 
 
@@ -162,11 +164,14 @@ def null_chart(ctx: ChartContext, dataset: dict) -> str:
     """Null ratio per column of one dataset, emptiest first; sensitive columns show their ratio too."""
     if ctx.null_allowed is not None and dataset.get("id") not in ctx.null_allowed:
         return ""
+    if dataset.get("id") in ctx.null_drawn:
+        return ""
     T = ctx.T
     ranked = sorted((c for c in dataset.get("columns", []) if "null_ratio" in c),
                     key=lambda c: -c["null_ratio"])
     if not ranked or ranked[0]["null_ratio"] <= 0:
         return ""
+    ctx.null_drawn.add(dataset.get("id"))
     items = [{"label": c["name"], "value": round(c["null_ratio"] * 100, 1),
               "tip": "{}: {}%".format(c["name"], num(c["null_ratio"] * 100))} for c in ranked]
     takeaway = T("{ratio}% of `{column}` is empty").format(ratio=num(ranked[0]["null_ratio"] * 100), column=ranked[0]["name"])
