@@ -516,6 +516,62 @@ def _file_references(edges, files, anchors):
                     T("A reference is a SQL file path written as text in a parsed Python or YAML file. Includes inside SQL are not read, so a file listed here may still be used. Open a SQL file under File dependencies to see what names it. Which operator or task runs it is not read."))
 
 
+_GAP_REASONS = {**dict(_UNRESOLVED_REFERENCES),
+                "ambiguous_module": "Modules sharing one name", "module_not_found": "Modules matching no scanned file",
+                "alias_no_match": "Aliases matching no setting", "symbol_not_found": "Names not defined in the file",
+                "no_literal_handler": "Requests with no matching route", "dynamic_request_path": "Request paths built at run time",
+                "multiple_handlers": "Requests matching several routes", "route_line": "Lines that look like routes"}
+_GAP_OUTCOMES = {"runtime_only": "Decided only at run time", "external": "Outside the repository",
+                 "not_code": "Not code (comment, example or document)", "not_route": "Not a route", "unknown": "Read but could not tell"}
+
+
+def _gap_row(item, answer, anchors):
+    """One gap: where it is, what it says, and the answer when there is one."""
+    request = item.get("request")
+    quote = f"{request['method']} {request['path']}" if item["kind"] == "http" and request else item.get("quote", "")
+    row = f'<p>{_file_link("file:" + item["path"], anchors)} · {T("line")} {item["line"]:d} · <code>{escape(quote)}</code> <span class="label">{escape(item["id"])}</span></p>'
+    if not answer:
+        return row
+    note = f' · {escape(answer["note"])}' if answer.get("note") else ""
+    if answer["type"] == "close":
+        return row + f'<p><strong>{T(_GAP_OUTCOMES.get(answer["outcome"], answer["outcome"]))}</strong>{note}</p>'
+    if answer["type"] == "route":
+        route = answer["route"]
+        return row + f'<p><span class="chip">{T("Cited by the agent")}</span> {_code(route["method"] + " " + route["path"])}{note}</p>'
+    targets = ", ".join(_file_link("file:" + target, anchors) for target in answer["to"])
+    evidence = answer.get("evidence") or {}
+    cite = f' · {_code(evidence["path"] + ":" + str(evidence.get("start_line", "")))}' if evidence.get("path") else ""
+    return row + f'<p><span class="chip">{T("Cited by the agent")}</span> {_code(answer["from"])} → {targets}{cite}{note}</p>'
+
+
+def _gaps(gaps, anchors):
+    """The imports, references and requests the scan could not settle, and what an agent answered."""
+    title, lead = T("Gaps"), T("What the scan could not settle")
+    if gaps is None:
+        return _section("gaps", title, f'<p class="empty">{T("No gaps.json for this scan; run imports.py.")}</p>', lead)
+    doc, states = gaps["doc"], gaps["states"] or {"items": []}
+    if not doc["gaps"]:
+        return _section("gaps", title, f'<p class="empty">{T("No gaps: the scan settled every import, reference and request.")}</p>', lead)
+    state_of = {entry["id"]: entry for entry in states["items"]}
+    groups = {"open": defaultdict(list), "answered": [], "closed": []}
+    for item in doc["gaps"]:
+        entry = state_of.get(item["id"], {"state": "open", "answer": None})
+        if entry["state"] == "open":
+            groups["open"][item["kind"], item["reason"]].append(_gap_row(item, None, anchors))
+        else:
+            groups[entry["state"]].append(_gap_row(item, entry["answer"], anchors))
+    counts = " · ".join(f'{T(label)} {n:,}' for label, n in (("Open", sum(map(len, groups["open"].values()))), ("Answered", len(groups["answered"])), ("Closed", len(groups["closed"]))))
+    body = f'<p>{doc["total"]:,} · {counts}</p>' + (f'<p class="callout" data-tone="warn">{T("Only the first 200 are listed.")}</p>' if doc.get("truncated") else "")
+    for (kind, reason), rows in sorted(groups["open"].items()):
+        label = T(_GAP_REASONS[reason]) if reason in _GAP_REASONS else escape(reason)
+        body += (f'<details class="group"><summary>{escape(kind)} · {label} <code>{escape(reason)}</code> <span class="count">{len(rows)}</span></summary>'
+                 + _items(rows, "", "cards") + '</details>')
+    for state, label in (("answered", "Answered"), ("closed", "Closed")):
+        if groups[state]:
+            body += f'<h3>{T(label)} <span class="count">{len(groups[state])}</span></h3>' + _items(groups[state], "", "cards")
+    return _section("gaps", title, body, lead)
+
+
 _UNRESOLVED_CONFIG = (
     ("dynamic", "Paths filled in at run time"),
     ("ambiguous", "Paths matching several files"),
@@ -640,16 +696,16 @@ def _section(section_id, title, body, lead=""):
 
 
 def render(template, graph, commits, readonly_check, *, modules=None, tour=None, changes=None, findings=None, finding_delta=None, lang="en",
-           lazy_file_limit=LAZY_FILE_LIMIT, profile=None, columns=None):
+           lazy_file_limit=LAZY_FILE_LIMIT, profile=None, columns=None, gaps=None):
     global _translate
     previous, _translate = _translate, translator(lang)
     try:
-        return _render(template, graph, commits, readonly_check, modules, tour, changes, findings or [], finding_delta, lang, lazy_file_limit, profile, columns)
+        return _render(template, graph, commits, readonly_check, modules, tour, changes, findings or [], finding_delta, lang, lazy_file_limit, profile, columns, gaps)
     finally:
         _translate = previous
 
 
-def _render(template, graph, commits, readonly_check, modules, tour, changes, findings, finding_delta, lang, lazy_file_limit, profile=None, columns=None):
+def _render(template, graph, commits, readonly_check, modules, tour, changes, findings, finding_delta, lang, lazy_file_limit, profile=None, columns=None, gaps=None):
     repo = graph["repo"]
     files = [node for node in graph["nodes"] if node["type"] == "file"]
     anchors = {file["id"]: f"file-{index}" for index, file in enumerate(files)}
@@ -699,6 +755,7 @@ def _render(template, graph, commits, readonly_check, modules, tour, changes, fi
          _section("tour", T("Evidence tour"), _tour(tour, anchors), T("Follow the steps in order. Each one cites its source location.") if has_tour else "")),
         ("feature-focus", T("Feature focus"), None, _feature_focus(tour, connections, anchors)),
         ("http", T("HTTP connections"), len(connections), _http_section(connections, anchors)),
+        ("gaps", T("Gaps"), gaps["doc"]["total"] or None if gaps else None, _gaps(gaps, anchors)),
         ("file-references", T("SQL file references"),
          sum(1 for edge in edges if edge.get("kind") == "REFERENCES" and edge["to"] and "via" not in edge) or None,
          _file_references(edges, files, anchors)),
