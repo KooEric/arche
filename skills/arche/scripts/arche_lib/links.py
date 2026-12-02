@@ -48,6 +48,8 @@ def _read_one(index: int, raw: dict, inventory_files: dict, parsed: set, gap: Op
         _bad(f"{where}.gap", "is required for a route answer or a close" if is_route else "is required for a close")
     answer["gap"] = _text(raw["gap"], f"{where}.gap") if raw.get("gap") is not None else None
     if is_route:
+        if known and gap.get("kind") != "route_line":
+            _bad(f"{where}.route", "only answers a route_line gap")
         route = raw["route"]
         if not isinstance(route, dict):
             _bad(f"{where}.route", "must be an object with method and path")

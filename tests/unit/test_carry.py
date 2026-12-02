@@ -158,3 +158,49 @@ def test_lock_without_gap_ids_has_no_baseline(make_repo, run_script, tmp_path):
     assert done.returncode == 0, done.stderr
     report = json.loads((second / "carry.json").read_text())
     assert report["gaps_baseline"] is False and report["gaps_new"] == []
+
+
+def test_carry_report_indices_follow_the_links_that_were_kept(make_repo, run_script, tmp_path):
+    cite_b = {"path": "src/p/b.ts", "start_line": 1, "end_line": 1}
+    cite_conf = {"path": "src/conf.ts", "start_line": 1, "end_line": 1}
+    repo, saved, gap = _first_scan(make_repo, run_script, tmp_path, lambda gap: [
+        {"from": "src/loader.ts", "to": ["src/p/b.ts"], "evidence": cite_b},
+        {"from": "src/loader.ts", "to": ["src/p/a.ts"], "evidence": cite_conf},
+        {"gap": gap, "outcome": "runtime_only", "note": "decided at run time", "evidence": cite_conf}])
+    (repo / "src/p/b.ts").write_text("export const b = 2;\n")
+    (repo / "src/conf.ts").write_text("// header\nexport const names = ['a', 'b'];\n")
+    second = tmp_path / "second"
+    done = run_script("arche.py", repo, "--out", second, "--from", saved)
+    assert done.returncode == 0, done.stderr
+    report = json.loads((second / "carry.json").read_text())
+    carried = json.loads((second / "map.json").read_text())["links"]
+    assert len(carried) == 2 and carried[0]["to"] == ["src/p/a.ts"] and carried[1]["outcome"] == "runtime_only"
+    assert [item["where"] for item in report["evidence_moved"]] == ["links[0]", "links[1]"]
+    assert all(carried[int(item["where"][6:-1])]["evidence"]["start_line"] == item["to_line"] for item in report["evidence_moved"])
+    assert not [item for item in report["evidence_stale"] if item["where"].startswith("links[")]
+    assert [item["reason"] for item in report["links_dropped"]] == ["evidence_stale"]
+
+
+def test_a_hand_edited_non_string_target_is_dropped_not_a_crash(make_repo, run_script, tmp_path):
+    repo, saved, _ = _first_scan(make_repo, run_script, tmp_path, lambda gap: [
+        {"from": "src/loader.ts", "to": ["src/p/b.ts"], "evidence": {"path": "src/conf.ts", "start_line": 1, "end_line": 1}}])
+    document = json.loads((saved / "map.json").read_text())
+    document["links"][0]["to"] = [["src/p/b.ts"], {"path": "x"}]
+    (saved / "map.json").write_text(json.dumps(document))
+    second = tmp_path / "second"
+    done = run_script("arche.py", repo, "--out", second, "--from", saved)
+    assert done.returncode == 0, done.stderr
+    report = json.loads((second / "carry.json").read_text())
+    assert [item["reason"] for item in report["links_dropped"]] == ["file_removed"]
+    assert json.loads((second / "map.json").read_text())["links"] == []
+
+
+def test_an_answer_whose_gap_vanished_is_listed_as_unmatched(make_repo, run_script, tmp_path):
+    repo, saved, gap = _first_scan(make_repo, run_script, tmp_path, lambda gap: [
+        {"gap": gap, "from": "src/loader.ts", "to": ["src/p/a.ts"], "evidence": {"path": "src/conf.ts", "start_line": 1, "end_line": 1}}])
+    (repo / "src/loader.ts").write_text("// header\nexport const f = (n: string) => import(`./q/${n}`);\n")
+    second = tmp_path / "second"
+    done = run_script("arche.py", repo, "--out", second, "--from", saved)
+    assert done.returncode == 0, done.stderr
+    report = json.loads((second / "carry.json").read_text())
+    assert report["gaps_unmatched"] == [gap]

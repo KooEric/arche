@@ -82,6 +82,14 @@ def test_not_route_on_an_edge_gap_is_an_error():
     assert atlas["gaps"]["closed"] == 1
 
 
+def test_route_answer_on_a_non_route_gap_is_an_error():
+    with pytest.raises(IntegrityError, match=re.escape("links[0].route")):
+        build_atlas(*_inputs(), _doc([_route("g-1", "GET", "/x")]), gaps=_gaps("g-1"))
+    atlas = build_atlas(*_inputs(), _doc([_route("g-1", "GET", "/x")]), gaps=_gaps("g-1", kinds={"g-1": "route_line"}))
+    assert atlas["gaps"]["answered"] == 1
+    build_atlas(*_inputs(), _doc([_route("g-zzz", "GET", "/x")]), gaps=_gaps("g-1"))
+
+
 def test_default_kind_comes_from_the_gap():
     gaps = _gaps("g-h", kinds={"g-h": "http"})
     atlas = build_atlas(*_inputs(), _doc([_link("g-h", "app/main.py", ["api/server.py"])]), gaps=gaps)

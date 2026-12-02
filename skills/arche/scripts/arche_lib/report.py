@@ -540,7 +540,7 @@ def _gap_row(item, answer, anchors):
         return row + f'<p><span class="chip">{T("Cited by the agent")}</span> {_code(route["method"] + " " + route["path"])}{note}</p>'
     targets = ", ".join(_file_link("file:" + target, anchors) for target in answer["to"])
     evidence = answer.get("evidence") or {}
-    cite = f' · {_code(evidence["path"] + ":" + str(evidence.get("start_line", "")))}' if evidence.get("path") else ""
+    cite = f' · {_file_link("file:" + evidence["path"], anchors)}:{evidence.get("start_line", "")}' if evidence.get("path") else ""
     return row + f'<p><span class="chip">{T("Cited by the agent")}</span> {_code(answer["from"])} → {targets}{cite}{note}</p>'
 
 

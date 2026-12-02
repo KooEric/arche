@@ -1,3 +1,4 @@
+import re
 import json
 
 LOADER = "export const f = (n: string) => import(`./p/${n}`);\n"
@@ -42,6 +43,7 @@ def test_report_shows_open_answered_closed_and_escapes(make_repo, run_script, tm
     assert "실행 시에만 정해짐" in html
     assert "<script>alert" not in html and "&lt;script&gt;" in html
     assert "<b>real</b>" not in html
+    assert re.search(r'<a href="#[^"]+"><code>src/loader\.ts</code></a>:1\b', html.split('id="gaps"', 1)[1])
 
 
 def test_report_without_gaps_says_none(make_repo, run_script, tmp_path):

@@ -24,7 +24,7 @@ Any other reason: Read the line and decide what it connects to, or that it conne
 
 ## Three shapes
 
-A link says where a gap leads. `from` and `to` are files the scan parsed; `kind` is `IMPORTS`, `REFERENCES`, `READS`, `HTTP` or `CALLS` and defaults to the gap's own kind. Leave out `gap` for a connection the scan missed entirely.
+A link says where a gap leads. `from` and `to` are files the scan parsed; `kind` is `IMPORTS`, `REFERENCES`, `READS`, `HTTP` or `CALLS` and defaults to the gap's `edge_kind`, `HTTP` for an `http` gap, and `IMPORTS` for an answer without a gap. Leave out `gap` for a connection the scan missed entirely.
 
 ```json
 {"gap": "g-3f9a1c0b2e7d", "from": "src/loader.ts",
@@ -53,4 +53,4 @@ A close ends a gap that cannot be answered from the repository. `outcome` is `ru
 - An answer is drawn as a cited line: a claim with a location `map.py` checked exists, not a verified connection. Say so when you describe it.
 - `note` is at most 500 characters and appears in the report as written. Do not put source excerpts, credentials or secret values in it.
 - After `map.py` reports an error, fix the answer it names rather than dropping it. A gap id this scan did not report is a warning, not an error.
-- When a carried-over run lists `links_dropped`, the evidence or a file behind that answer is gone: read again and re-answer. Answer `gaps_new`. Delete or re-key the answers listed in `gaps_unmatched`.
+- When a carried-over run lists `links_dropped`, the evidence or a file behind that answer is gone: read again and re-answer. Answer `gaps_new`. Delete or re-key the answers listed in `gaps_unmatched`; when `gaps.json` has `truncated: true`, an unmatched gap may only have dropped below the listing cap, so check that before deleting the answer (an answer is still drawn from its own evidence).
