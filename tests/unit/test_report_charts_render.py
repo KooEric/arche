@@ -161,3 +161,13 @@ def _style_hash_matches():
 def test_linked_marks_show_a_focus_ring_through_their_link():
     assert re.search(r"\.chart a:focus-visible > \.mark \{[^}]*outline: 2px solid var\(--accent\)", _style_block())
     assert _style_hash_matches()
+
+
+def test_chart_layout_rules_cap_width_keep_text_readable_on_phones_and_halo_cell_labels():
+    style = _style_block()
+    assert re.search(r"\.chart-svg \{[^}]*max-width: 720px", style)
+    assert re.search(r'\.chart\[data-chart="stacked"\] \.chart-svg \{[^}]*max-width: 640px', style)
+    assert re.search(r"@media \(max-width: 600px\) \{ \.chart \{ overflow-x: auto; \} \.chart-svg \{ min-width: 520px; \} \}", style)
+    assert "@media (max-width: 420px)" not in style  # the axis-hiding rule is gone with the min-width floor
+    assert re.search(r"\.cell-label \{[^}]*fill: var\(--ink\);[^}]*paint-order: stroke;[^}]*stroke: var\(--surface\)", style)
+    assert _style_hash_matches()

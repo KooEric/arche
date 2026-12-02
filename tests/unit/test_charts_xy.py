@@ -70,3 +70,19 @@ def test_scatter_labels_keep_the_path_tail_and_skip_overlaps():
     shown = re.findall(r'<text class="point-label"[^>]*>([^<]*)</text>', html)
     assert len(shown) == 2 and len(set(shown)) == 2  # the two same-height neighbours would overlap
     assert all(s.startswith("…/") or "/" not in s for s in shown)
+
+
+def test_scatter_y_title_has_its_own_band_above_the_top_tick():
+    import re
+    pts = [{"label": f"f{i}", "x": i, "y": i} for i in range(1, 30)]
+    html = scatter(Ids(), pts, title="t", takeaway="k", x_label="X", y_label="Importers", hot=None, labels=("a", "b"))
+    title = re.search(r'<text class="chart-axis" x="([\d.]+)" y="([\d.]+)"[^>]*>Importers</text>', html)
+    assert title and float(title[1]) == 0 and float(title[2]) == 12 and 'text-anchor' not in title[0]
+    tick_ys = [float(y) for y in re.findall(r'<text class="chart-axis" x="42" y="([\d.]+)" text-anchor="end">', html)]
+    assert tick_ys and min(tick_ys) - 11 >= float(title[2])  # the top tick label starts below the title's baseline
+
+
+def test_treemap_cell_labels_use_their_own_halo_class():
+    html = treemap(Ids(), [{"label": "core", "value": 10}, {"label": "web", "value": 8}], title="t", takeaway="",
+                   unit="", other_label="Other", labels=("a", "b"))
+    assert html.count('class="cell-label"') == 2 and 'class="chart-label"' not in html

@@ -18,8 +18,9 @@ _CHAR_W = 7
 _OTHER_TONE = "c5"
 # scatter layout
 _PX0, _PX1 = 48, WIDTH - 12
-_PY0, _PY1 = 12, 232
+_PY0, _PY1 = 28, 232  # the band above _PY0 holds the y-axis title
 _SCATTER_H = 276
+_Y_TITLE = 12
 _LOG_RATIO = 100
 _MAX_LOG_TICKS = 6
 _POINT_R = 4
@@ -91,7 +92,7 @@ def treemap(ids: Ids, items: List[dict], *, title: str, takeaway: str, unit: str
                     tip=item.get("tip") or _tip(label, item["value"], unit))
         body.append(mark("rect", {"x": num(rx), "y": num(ry), "width": num(rw), "height": num(rh)}, item))
         if rw >= _MIN_LABEL_W and rh >= _MIN_LABEL_H:
-            body.append(_text(rx + 6, ry + 14, fit_label(label, max(int(rw // _CHAR_W) - 1, 2))))
+            body.append(_text(rx + 6, ry + 14, fit_label(label, max(int(rw // _CHAR_W) - 1, 2)), "cell-label"))
         table.append((label, _tip("", item["value"], unit)[2:]))
     return figure(ids, "treemap", title, takeaway, "".join(body), _TREE_H, _desc(table, strings), table,
                   labels, strings=strings)
@@ -188,7 +189,7 @@ def scatter(ids: Ids, points: List[dict], *, title: str, takeaway: str, x_label:
         body.append('<rect class="chart-hot" x="%s" y="%s" width="%s" height="%s"/>'
                     % (num(hx), num(_PY0), num(_PX1 - hx), num(hy - _PY0)))
     body.append(_text(_PX1, _PY1 + 28, x_label, "chart-axis", "end"))
-    body.append(_text(_PX0, _PY0 - 2, y_label, "chart-axis"))
+    body.append(_text(0, _Y_TITLE, y_label, "chart-axis"))
     labelled = sorted((p for p in drawn if is_hot(p)), key=lambda p: -p["y"])[:label_limit]
     labelled_ids = set(map(id, labelled))
     table: List[Tuple[str, str]] = []
