@@ -323,6 +323,26 @@ _KO = {
     "Affected tables": "영향받는 테이블",
     "Column impact stopped at its limit; more columns may be affected.":
         "컬럼 영향 계산이 상한에서 멈췄습니다. 영향받는 컬럼이 더 있을 수 있습니다.",
+    # report charts
+    "Show data": "데이터 보기",
+    "Showing {shown} of {total} points": "점 {total}개 중 {shown}개를 표시합니다",
+    "Other": "기타",
+    "Links": "연결",
+    "Module": "모듈",
+    "File": "파일",
+    "Evidence status of dependencies": "의존성 근거 상태",
+    "{share}% of {total} links were verified statically": "연결 {total}개 중 {share}%를 정적으로 확인했습니다",
+    "; {unresolved}% are unresolved": ". {unresolved}%는 해석하지 못했습니다",
+    "Code lines by module": "모듈별 코드 줄 수",
+    "The top {count} modules hold {share}% of the code": "상위 {count}개 모듈이 코드의 {share}%를 차지합니다",
+    "File size and importers": "파일 크기와 의존하는 파일 수",
+    "Imported by (files)": "의존하는 파일 수",
+    "Lines · importers": "줄 수 · 의존하는 파일 수",
+    "{path}: {lines} lines, imported by {count} files": "{path}: {lines}줄, 의존하는 파일 {count}개",
+    "1 large file is imported by many others; changes there reach the most files":
+        "크고 많이 의존되는 파일이 1개 있습니다. 바꿀 때 영향이 큽니다",
+    "{n} large files are imported by many others; changes there reach the most files":
+        "크고 많이 의존되는 파일이 {n}개 있습니다. 바꿀 때 영향이 큽니다",
 }
 
 _TABLES = {"ko": _KO}

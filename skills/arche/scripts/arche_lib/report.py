@@ -11,7 +11,7 @@ from string import Template
 
 from .focus import select_steps
 from .i18n import translator
-from . import report_columns
+from . import report_charts, report_columns
 from .report_data import has_tables, shown_tables, table_data
 
 KEY_FILE_LIMIT = 8
@@ -640,22 +640,26 @@ def _section(section_id, title, body, lead=""):
 
 
 def render(template, graph, commits, readonly_check, *, modules=None, tour=None, changes=None, findings=None, finding_delta=None, lang="en",
-           lazy_file_limit=LAZY_FILE_LIMIT, profile=None, columns=None):
+           lazy_file_limit=LAZY_FILE_LIMIT, profile=None, columns=None, activity=None, chart_warnings=None):
     global _translate
     previous, _translate = _translate, translator(lang)
     try:
-        return _render(template, graph, commits, readonly_check, modules, tour, changes, findings or [], finding_delta, lang, lazy_file_limit, profile, columns)
+        return _render(template, graph, commits, readonly_check, modules, tour, changes, findings or [], finding_delta, lang, lazy_file_limit, profile, columns,
+                       activity, chart_warnings)
     finally:
         _translate = previous
 
 
-def _render(template, graph, commits, readonly_check, modules, tour, changes, findings, finding_delta, lang, lazy_file_limit, profile=None, columns=None):
+def _render(template, graph, commits, readonly_check, modules, tour, changes, findings, finding_delta, lang, lazy_file_limit, profile=None, columns=None,
+            activity=None, chart_warnings=None):
     repo = graph["repo"]
     files = [node for node in graph["nodes"] if node["type"] == "file"]
     anchors = {file["id"]: f"file-{index}" for index, file in enumerate(files)}
     edges = graph["edges"]
     connections = graph.get("http_connections", [])
     fan_in, fan_out = _degrees(graph, anchors)
+    charts = report_charts.context(_translate)
+    overview_chart = report_charts.safe(charts, "evidence", lambda: report_charts.evidence_chart(charts, Counter(edge["status"] for edge in edges)))
 
     state = {True: "dirty", False: "clean", None: "unknown"}[repo["dirty"]]
     commit = (f'{T("Commit")} <code title="{escape(repo["commit"], quote=True)}">{escape(repo["commit"][:10])}</code>'
@@ -687,11 +691,13 @@ def _render(template, graph, commits, readonly_check, modules, tour, changes, fi
     sections = [
         ("overview", T("Overview"), None, None),
         ("summary", T("Summary"), None, summary),
-        ("key-files", T("Key files"), None, _section("key-files", T("Key files"), _key_files(files, anchors, fan_in, fan_out),
+        ("key-files", T("Key files"), None, _section("key-files", T("Key files"), report_charts.safe(charts, "risk", lambda: report_charts.risk_chart(
+            charts, files, fan_in, anchors, lambda path: bool(_TEST_PATH.search(path)))) + _key_files(files, anchors, fan_in, fan_out),
                                                      T("Where to start reading. Ranked from the static import graph."))),
         ("dependency-map", T("Dependency map"), None, _section("dependency-map", T("Dependency map"), dependency_map,
             T("An arrow from A to B means A imports B. Select a folder to open it, or a file to jump to its details.")) if len(files) > 1 else ""),
-        ("modules", T("Modules"), len(modules or ()), _section("modules", T("Module map"), _modules(modules),
+        ("modules", T("Modules"), len(modules or ()), _section("modules", T("Module map"), report_charts.safe(
+            charts, "modules", lambda: report_charts.module_chart(charts, files, _module_of)) + _modules(modules),
             T("Select a module to explore its parsed files. Excluded counts include unsupported files."))),
         ("screens", T("Screens and features"), len(tour["screens"]) if screens else None,
          _section("screens", T("Screens and features"), screens, T("Each control is described from source and linked to its evidence.")) if screens else ""),
@@ -722,6 +728,8 @@ def _render(template, graph, commits, readonly_check, modules, tour, changes, fi
           "nopackages": "No recorded external packages.",
           "all": "All modules", "module": "Module: ", "close": "Close", "more": "more files", "files": "files",
           "isolated": "No connections", "none": "No resolved imports between these files."}
+    if isinstance(chart_warnings, list):
+        chart_warnings.extend(charts.warnings)
     return Template(template).substitute(
         csp=_csp(template),
         lang=escape(lang, quote=True),
@@ -734,6 +742,7 @@ def _render(template, graph, commits, readonly_check, modules, tour, changes, fi
         nav=nav,
         snapshot=snapshot,
         stats=_stats(graph, files),
+        overview_chart=overview_chart,
         sections="".join(body for _, _, _, body in sections if body),
         ui=" ".join(f'data-t-{key}="{T(text)}"' for key, text in ui.items()),
         graph_data=_graph_data(graph, files, anchors),
