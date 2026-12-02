@@ -59,7 +59,7 @@ def build(out: Path, count: int, seed: int) -> None:
     for n, (rel, lang) in enumerate(files):
         target = out / f"{rel}.{lang}"
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(body(rel, lang, targets(rng, n), files, rng), encoding="utf-8", newline="\n")
+        target.write_bytes(body(rel, lang, targets(rng, n), files, rng).encode("utf-8"))
 
 
 def commit(out: Path) -> None:
