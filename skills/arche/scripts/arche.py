@@ -113,6 +113,7 @@ def main(argv):
         **({"carried": {key: value for key, value in carried.items() if key != "step"}} if carried else {}),
         "map_warnings": mapped["warnings"],
         **({"profile": {key: value for key, value in profiled.items() if key != "step"}} if profiled else {}),
+        **({"chart_warnings": rendered["chart_warnings"]} if rendered.get("chart_warnings") else {}),
     }
 
 

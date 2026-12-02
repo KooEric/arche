@@ -32,6 +32,8 @@ Pass `--lang ko` when the user writes Korean and `--lang en` otherwise. For a re
 
 ## Draw the map
 
+Chart takeaways in the report are rule-based summaries; say that an impact count is a static candidate, and read `chart_warnings` in the render summary when a chart is missing.
+
 `render.py` also writes `map.html` next to the report: parts of the system as cards, the connections between them, and a way into each part down to its files. Without further input the parts are folders marked "Not named yet". Name them whenever you explain a repository:
 
 1. Run `python3 -B "$scripts/brief.py" --out "$out"` and read `brief.txt`, the README, the manifests and the entry points.

@@ -262,7 +262,7 @@ def test_render_puts_panels_in_table_blocks_or_the_section_with_and_without_a_pr
     assert without.count("column-lineage") == 2 and "Column lineage" in without
 
     with_model = _tables(render(TEMPLATE, _graph(models=["mart.revenue"]), [], "match", columns=doc))
-    block = with_model.split('<details class="group table-data">')[1]
+    block = with_model.split('<details class="group table-data"')[1]
     assert "Column lineage" in block and SUMMARY.format("mart.revenue") not in with_model.split("dbt model tables")[0]
 
     profile = {"profile_version": 1, "datasets": [{"id": "d", "status": "profiled", "columns": []}],
