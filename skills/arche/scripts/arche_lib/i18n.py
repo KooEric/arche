@@ -95,6 +95,7 @@ _KO = {
     "no schema": "스키마 없음",
     "+{count} more": "외 {count}곳",
     "+{count} more items": "외 {count}개",
+    "No empty values in the sampled columns": "샘플링한 컬럼에 빈 값이 없습니다",
     "Table names built at run time": "실행 시점에 만들어지는 테이블 이름",
     "Table names matching several tables": "여러 테이블과 일치하는 테이블 이름",
     "dbt refs matching no model": "일치하는 모델이 없는 dbt ref",

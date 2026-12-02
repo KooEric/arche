@@ -26,7 +26,8 @@ _POINT_R = 4
 _LABEL_CHARS = 22
 _CONTEXT_R = 3
 _LABEL_CELL_W = 6.2  # px per display cell at the 11px label font
-_LABEL_GAP = 12  # labels closer than this vertically may collide
+_LABEL_GAP = 12
+_FALLBACK_ROWS = 5  # labels closer than this vertically may collide
 _STRINGS = {"showing": "Showing {shown} of {total} points", "only_hot": "Only highlighted files are listed"}
 
 
@@ -206,7 +207,11 @@ def scatter(ids: Ids, points: List[dict], *, title: str, takeaway: str, x_label:
         table.append((label, pair))
     if context_dots:
         body.append('<g aria-hidden="true">%s</g>' % "".join(context_dots))
-        table.append(((strings or {}).get("only_hot") or _STRINGS["only_hot"], ""))
+        if table:
+            table.append(((strings or {}).get("only_hot") or _STRINGS["only_hot"], ""))
+        else:  # nothing highlighted: list the points highest on the y axis so the table is not empty
+            top = sorted(drawn, key=lambda p: (-p["y"], -p["x"], str(p.get("label", ""))))[:_FALLBACK_ROWS]
+            table = [(str(p.get("label", "")), "%s · %s" % (num(p["x"]), num(p["y"]))) for p in top]
     body.extend(live)
     body.extend(_point_labels(labelled, px, py))
     note = ""

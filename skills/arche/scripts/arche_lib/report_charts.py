@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from typing import Callable, Dict, Iterable, List, Optional, Set
 
-from .charts import Ids, bars, columns, num, stacked
+from .charts import Ids, _esc, bars, columns, num, stacked
 from .gitinfo import COMMIT_LIMIT as ACTIVITY_COMMIT_LIMIT
 from .charts_xy import scatter, treemap
 
@@ -113,8 +113,9 @@ def risk_chart(ctx: ChartContext, files: List[dict], fan_in: Counter, anchors: d
         takeaway = T("1 large file is imported by many others; changes there reach the most files")
     elif count > 1:
         takeaway = T("{n} large files are imported by many others; changes there reach the most files").format(n=count)
+    # No file qualifies: draw no attention zone, since an empty shaded "risk" corner misleads.
     return scatter(ctx.ids, points, title=T("File size and importers"), takeaway=takeaway, x_label=T("Lines"),
-                   y_label=T("Imported by (files)"), hot=hot, labels=(T("File"), T("Lines · importers")),
+                   y_label=T("Imported by (files)"), hot=hot if count else None, labels=(T("File"), T("Lines · importers")),
                    strings=ctx.strings)
 
 
@@ -160,21 +161,34 @@ def null_selection(datasets: Iterable[dict]) -> Set[str]:
     return {dataset["id"] for dataset in ranked[:NULL_CHART_LIMIT]}
 
 
+def _percent_text(ratio: float) -> str:
+    """A null ratio as percent text; a ratio that rounds to 0 but is not 0 reads "<0.1"."""
+    percent = ratio * 100
+    return "<0.1" if 0 < percent < 0.05 else num(percent)
+
+
 def null_chart(ctx: ChartContext, dataset: dict) -> str:
-    """Null ratio per column of one dataset, emptiest first; sensitive columns show their ratio too."""
-    if ctx.null_allowed is not None and dataset.get("id") not in ctx.null_allowed:
-        return ""
+    """Null ratio per column of one dataset, emptiest first; sensitive columns show their ratio too.
+
+    When every sampled column is 0% the dataset gets one line of text instead of a chart.
+    """
     if dataset.get("id") in ctx.null_drawn:
         return ""
     T = ctx.T
     ranked = sorted((c for c in dataset.get("columns", []) if "null_ratio" in c),
                     key=lambda c: -c["null_ratio"])
-    if not ranked or ranked[0]["null_ratio"] <= 0:
+    if not ranked:
+        return ""
+    if ranked[0]["null_ratio"] <= 0:  # decided on the raw ratio, before rounding
+        ctx.null_drawn.add(dataset.get("id"))
+        return '<p class="chart-note">%s</p>' % _esc(T("No empty values in the sampled columns"))
+    if ctx.null_allowed is not None and dataset.get("id") not in ctx.null_allowed:
         return ""
     ctx.null_drawn.add(dataset.get("id"))
-    items = [{"label": c["name"], "value": round(c["null_ratio"] * 100, 1),
-              "tip": "{}: {}%".format(c["name"], num(c["null_ratio"] * 100))} for c in ranked]
-    takeaway = T("{ratio}% of `{column}` is empty").format(ratio=num(ranked[0]["null_ratio"] * 100), column=ranked[0]["name"])
+    items = [{"label": c["name"], "value": c["null_ratio"] * 100, "shown": _percent_text(c["null_ratio"]),
+              "tip": "{}: {}%".format(c["name"], _percent_text(c["null_ratio"]))} for c in ranked]
+    takeaway = T("{ratio}% of `{column}` is empty").format(ratio=_percent_text(ranked[0]["null_ratio"]),
+                                                          column=ranked[0]["name"])
     return bars(ctx.ids, items, title=T("Empty values by column"), takeaway=takeaway, unit="%", limit=NULL_COLUMNS,
                 labels=(T("Column"), T("Null")), strings=ctx.strings)
 
