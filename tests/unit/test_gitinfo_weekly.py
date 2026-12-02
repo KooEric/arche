@@ -42,3 +42,22 @@ def test_weekly_commits_marks_truncation_at_the_limit(git_repo_with_dates):
 
 def test_weekly_commits_returns_none_outside_git(tmp_path):
     assert weekly_commits(tmp_path, "0" * 40) is None
+
+
+def _commit(root, rel, date):
+    (root / rel).parent.mkdir(parents=True, exist_ok=True)
+    (root / rel).write_text(date + "\n")
+    env = {**os.environ, "GIT_COMMITTER_DATE": date, "GIT_AUTHOR_DATE": date}
+    for args in (["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false",
+                                 "commit", "-q", "-m", date]):
+        subprocess.run(["git", "-C", str(root), *args], check=True, env=env, capture_output=True)
+
+
+def test_weekly_window_ends_at_the_scanned_commit_even_when_the_folder_was_last_touched_earlier(make_repo, git_cmd):
+    root = make_repo({}, commit=False)
+    _commit(root, "sub/a.txt", "2025-03-05T10:00:00+00:00")
+    _commit(root, "other/b.txt", "2026-11-30T10:00:00+00:00")
+    head = git_cmd(root, "rev-parse", "HEAD").strip()
+    result = weekly_commits(root / "sub", head)
+    assert result["weeks"][-1]["start"] == "2026-11-30"  # the scanned commit's week, not March 2025
+    assert sum(w["count"] for w in result["weeks"]) == 0

@@ -91,20 +91,32 @@ def recent_commits(root: Path, commit: str) -> Optional[List[dict]]:
     return commits
 
 
+def _commit_date(root: Path, commit: str) -> Optional[str]:
+    out = _git(root, "show", "-s", "--no-show-signature", "--format=%cI", commit)
+    stamp = out.decode("ascii", errors="replace").strip() if out else ""
+    return stamp or None
+
+
 def weekly_commits(root: Path, commit: str, weeks: int = 26, limit: int = COMMIT_LIMIT) -> Optional[dict]:
     """Commits per ISO week (Monday start) for `weeks` weeks ending with the scanned commit's own week.
 
-    The window hangs off the scanned commit's committer date (the first line of one log call), not the wall clock, so a report is reproducible.
+    The window hangs off the scanned commit's committer date, not the wall clock, so a report is reproducible.
+    One log call gives it when the scanned commit touched this folder; otherwise (a subfolder, an empty or
+    TREESAME commit) one extra `git show` reads that date.
     """
-    out = _git(root, "log", "--no-show-signature", "--no-notes", "--no-decorate", "--format=%cI",
+    out = _git(root, "log", "--no-show-signature", "--no-notes", "--no-decorate", "--format=%H %cI",
                f"--max-count={limit}", commit, "--", ".")
     if out is None:
         return None
-    lines = out.decode("ascii", errors="replace").split()
+    rows = out.decode("ascii", errors="replace").split()
+    hashes, lines = rows[0::2], rows[1::2]
     if not lines:
         return None
+    head_stamp = lines[0] if hashes[0] == commit else _commit_date(root, commit)
+    if head_stamp is None:
+        return None
     try:
-        head_day = date.fromisoformat(lines[0][:10])
+        head_day = date.fromisoformat(head_stamp[:10])
     except ValueError:
         return None
     last = head_day - timedelta(days=head_day.weekday())
