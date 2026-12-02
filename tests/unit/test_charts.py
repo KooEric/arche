@@ -56,7 +56,7 @@ def test_nice_ticks():
 def test_links_and_module_selection():
     html = bars(Ids(), [{"label": "a", "value": 1, "href": "#file-3"}, {"label": "m", "value": 2, "select": "skills"}],
                 title="t", takeaway="k", unit="", labels=LABELS)
-    assert '<a href="#file-3">' in html
+    assert '<a class="mark-link" href="#file-3"' in html
     assert 'data-select-module="skills"' in html and 'role="button"' in html
 
 
@@ -98,3 +98,18 @@ def test_desc_is_limited_and_escaped_once():
     assert "&amp;amp;" not in html and "x&lt;y" in html and "t&amp;t" in html
     desc = re.search(r"<desc[^>]*>(.*?)</desc>", html).group(1)
     assert "+3 more" in desc
+
+
+def test_linked_mark_has_one_tab_stop_with_the_tip_on_the_link():
+    html = bars(Ids(), [{"label": "a.py", "value": 3, "href": "#file-a", "tip": "a.py: 3"}],
+                title="t", takeaway="k", unit="", labels=LABELS)
+    link = re.search(r"<a [^>]*>", html)[0]
+    assert 'href="#file-a"' in link and 'data-tip="a.py: 3"' in link and 'class="mark-link"' in link
+    assert html.count('tabindex="0"') == 0  # the <a href> itself is the only tab stop
+    shape = re.search(r"<a [^>]*>(<rect [^>]*/>)</a>", html)[1]
+    assert "data-tip" not in shape and "tabindex" not in shape
+
+
+def test_unlinked_mark_keeps_its_own_tab_stop():
+    html = bars(Ids(), [{"label": "a", "value": 3}], title="t", takeaway="k", unit="", labels=LABELS)
+    assert html.count('tabindex="0"') == 1 and "<a " not in html

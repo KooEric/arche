@@ -115,17 +115,22 @@ def fit_label(text: str, width: int) -> str:
 
 
 def mark(shape: str, attrs: dict, item: dict) -> str:
-    """One interactive data mark; shape is the SVG element name, attrs its geometry."""
+    """One interactive data mark; shape is the SVG element name, attrs its geometry.
+
+    A linked mark is one tab stop: the <a href> carries the tip, and the shape inside has no tabindex.
+    """
     parts = ['class="mark"', 'data-tone="%s"' % _esc(item.get("tone") or "accent")]
     parts += ['%s="%s"' % (k, _esc(v)) for k, v in attrs.items()]
-    tip = item.get("tip") or "%s: %s" % (item.get("label", ""), num(item.get("value", 0)))
-    parts += ['tabindex="0"', 'data-tip="%s"' % _esc(tip)]
+    tip = 'data-tip="%s"' % _esc(item.get("tip") or "%s: %s" % (item.get("label", ""), num(item.get("value", 0))))
+    href = item.get("href")
+    linked = isinstance(href, str) and href.startswith("#")
+    if not linked:
+        parts += ['tabindex="0"', tip]
     if item.get("select"):
         parts += ['data-select-module="%s"' % _esc(item["select"]), 'role="button"']
     element = "<%s %s/>" % (shape, " ".join(parts))
-    href = item.get("href")
-    if isinstance(href, str) and href.startswith("#"):
-        return '<a href="%s">%s</a>' % (_esc(href), element)
+    if linked:
+        return '<a class="mark-link" href="%s" %s>%s</a>' % (_esc(href), tip, element)
     return element
 
 

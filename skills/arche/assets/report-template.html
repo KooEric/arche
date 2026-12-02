@@ -242,6 +242,8 @@ footer { margin-top: 4rem; color: var(--muted); font-size: .78rem; }
 .mark:hover { opacity: .82; }
 .mark[data-select-module] { cursor: pointer; }
 .mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chart a:focus-visible { outline: none; }
+.chart a:focus-visible > .mark { outline: 2px solid var(--accent); outline-offset: 2px; }
 .mark[data-origin] { transform-box: fill-box; }
 .mark[data-origin="left"] { transform-origin: left center; }
 .mark[data-origin="bottom"] { transform-origin: center bottom; }

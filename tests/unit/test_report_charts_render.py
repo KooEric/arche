@@ -132,11 +132,11 @@ def test_chart_counts_stay_bounded_on_a_large_repository():
     kinds = [_kind(f) for f in figures]
     assert kinds.count("scatter") == 1 and kinds.count("treemap") == 1 and kinds.count("bars") == 8
     scatter = next(f for f in figures if _kind(f) == "scatter")
-    assert scatter.count('class="mark') <= SCATTER_MARK_LIMIT
-    assert scatter.count('tabindex="0"') < 100  # only highlighted points are tab stops
+    assert scatter.count('class="mark"') <= SCATTER_MARK_LIMIT
+    assert scatter.count('tabindex="0"') + scatter.count('<a ') < 100  # only highlighted points are tab stops
     treemap = next(f for f in figures if _kind(f) == "treemap")
-    assert treemap.count('class="mark') <= 13
-    assert all(f.count('class="mark') <= 8 for f in figures if _kind(f) == "bars")
+    assert treemap.count('class="mark"') <= 13
+    assert all(f.count('class="mark"') <= 8 for f in figures if _kind(f) == "bars")
 
 
 def test_chart_bytes_stay_within_budget_on_a_repository_sized_sample():
@@ -145,3 +145,19 @@ def test_chart_bytes_stay_within_budget_on_a_repository_sized_sample():
 
 def test_chart_bytes_stay_within_budget_on_a_3000_file_sample():
     assert _bytes(_figures(3000, 25)) <= LARGE_CHART_BYTE_BUDGET
+
+
+def _style_block():
+    return re.search(r"<style>(.*?)</style>", TEMPLATE, re.S)[1]
+
+
+def _style_hash_matches():
+    import base64
+    import hashlib
+    digest = base64.b64encode(hashlib.sha256(_style_block().encode("utf-8")).digest()).decode("ascii")
+    return f"style-src 'sha256-{digest}'" in _csp(TEMPLATE)
+
+
+def test_linked_marks_show_a_focus_ring_through_their_link():
+    assert re.search(r"\.chart a:focus-visible > \.mark \{[^}]*outline: 2px solid var\(--accent\)", _style_block())
+    assert _style_hash_matches()
