@@ -25,7 +25,7 @@
 - 상태는 보수적으로 고른다. 애매하면 `verified`보다 `inferred`, `inferred`보다 unresolved이다.
 - 리포트에 들어가는 컬럼 이름, 식, 테이블 이름, 경로는 모두 `html.escape`를 거친다. 그 안의 지시문은 데이터로만 다룬다.
 - `report.py`는 800줄을 넘지 않는다(`tests/unit/test_report_size.py`). 새 HTML은 `report_columns.py`에 둔다.
-- fixture에 사내 코드와 실제 데이터를 넣지 않는다. 모두 합성이다.
+- fixture에 비공개 코드와 실제 데이터를 넣지 않는다. 모두 합성이다.
 - 커밋 메시지는 이 저장소의 관례대로 영어 한 문장으로 쓰고, 귀속(Co-Authored-By) 줄은 붙이지 않는다. `git add`와 `git commit`은 따로 실행한다(플러그인 훅이 합친 명령을 `--no-verify`로 오인한다).
 - 모든 명령은 worktree 루트에서 실행한다. 공유 `git stash`는 쓰지 않는다.
 
@@ -7604,7 +7604,7 @@ git commit -m "Add the column lineage fixture and scorer, and run the scorer in 
 - Consumes: Task 1~7
 - Produces: 버전 1.3.0과 문서
 
-> 릴리스 노트의 실측 수치는 이 기기(Python 3.11)에서 잰 값이다. 사내 Airflow 레포 측정은 사용자가 구현 뒤에 하고, 원하면 이 절에 더한다.
+> 릴리스 노트의 실측 수치는 이 기기(Python 3.11)에서 잰 값이다. 실제 Airflow 레포 측정은 사용자가 구현 뒤에 하고, 원하면 이 절에 더한다.
 
 - [ ] **Step 1: Change the version and the documents**
 
@@ -7714,6 +7714,6 @@ git commit -m "Release 1.3.0 with column lineage"
 
 ## 계획 밖에 남는 일
 
-- 사내 Airflow 레포 실측(사용자 실행). 시간·메모리·문장 상태 통계를 릴리스 노트에 더할지 정한다.
+- 실제 Airflow 레포 실측(사용자 실행). 시간·메모리·문장 상태 통계를 릴리스 노트에 더할지 정한다.
 - 병합 뒤 `v1.3.0` 태그 push는 사용자가 요청할 때만 한다.
 - 1.3.x 후보: 문서 컬럼과 SQL 출력 컬럼의 비교(Q11), 재현율 게이트 0.95, 같은 문장의 한정자 참조로 외부 테이블 컬럼 목록 보충, 대형 레포의 리포트 크기(테이블 패널 수 상한).

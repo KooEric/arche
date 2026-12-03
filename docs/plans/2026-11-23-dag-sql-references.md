@@ -20,7 +20,7 @@
 - edge 상태 이름은 기존과 같다: `verified`, `inferred`, `unresolved`.
 - `rule` 값은 `relative`, `root`, `suffix`다. `reason` 값은 `dynamic`, `ambiguous`, `not_found`다.
 - 기존 `IMPORTS` edge의 필드와 `evals/score.py`의 정밀도·재현율 계산은 바꾸지 않는다. `REFERENCES`는 그 계산에 들어가지 않는다.
-- fixture에 사내 코드를 넣지 않는다. 모두 합성이다.
+- fixture에 비공개 코드를 넣지 않는다. 모두 합성이다.
 - 커밋 메시지는 이 저장소의 관례대로 영어 한 문장으로 쓰고, 귀속(Co-Authored-By) 줄은 붙이지 않는다.
 - 모든 명령은 worktree 루트에서 실행한다.
 
@@ -1329,6 +1329,6 @@ git commit -m "Document SQL file references"
 
 ## 계획 밖에 남는 일
 
-- 사내 팀 폴더 재실행과 설계 문서의 성공 기준 확인은 사용자가 한다. 해석된 edge 30개를 손으로 확인해 오탐이 3개를 넘으면, 수집 규칙을 좁히기 전에 오탐의 형태를 먼저 분류한다.
+- 실제 레포 폴더 재실행과 설계 문서의 성공 기준 확인은 사용자가 한다. 해석된 edge 30개를 손으로 확인해 오탐이 3개를 넘으면, 수집 규칙을 좁히기 전에 오탐의 형태를 먼저 분류한다.
 - 지도에서 참조 선을 import 선과 다른 모양으로 그리는 일은 하지 않는다. 지금은 같은 선으로 그린다.
 - 리포트의 파일 상세는 SQL 참조도 "Imports"·"Imported by" 제목 아래에 보여 준다. 제목을 바꾸는 일은 하지 않는다.
