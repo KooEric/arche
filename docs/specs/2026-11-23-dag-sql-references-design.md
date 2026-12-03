@@ -4,14 +4,7 @@
 
 ## 왜 바꾸는가
 
-Arche를 사내 Airflow DAG 레포의 팀 폴더 하나에 실행한 결과는 다음과 같다.
-
-| 항목 | 결과 |
-|---|---|
-| 실행 시간 | 5.5초 |
-| 분석된 파일 | Python 131개 |
-| 건너뛴 파일 | SQL 514개와 HQL 51개가 `unsupported_lang` |
-| 의존성 edge | 0개 |
+Arche를 실제 Airflow DAG 레포 일부에 실행하면 Python 파일만 분석되고 SQL·HQL 파일은 모두 `unsupported_lang`으로 건너뛴다. 의존성 edge는 하나도 나오지 않는다.
 
 edge가 0개인 이유는 구조에 있다. 어댑터 계약은 "파일이 다른 파일을 import한다"만 표현하고 edge 종류는 `IMPORTS` 하나다. DAG 레포의 Python 파일은 서로 거의 import하지 않는다. 실제 연결은 `sql="x.sql"`처럼 문자열 속 경로에 있다.
 
