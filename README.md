@@ -19,7 +19,17 @@
 
 Python 3.9 이상이 필요합니다. 분석할 레포에서 새 세션을 열고 `/arche:arche 레포 분석`을 입력하거나 "arche로 이 레포 분석해 줘"라고 말하면 됩니다. 답변에 있는 로컬 HTML을 열면 대표 기능과 소스 근거를 볼 수 있습니다. 최신 Claude Code에서는 `/plugin install arche --marketplace KooEric/arche` 한 줄로도 설치됩니다.
 
-### Codex·Cursor·직접 설치: ZIP
+### Codex: 한 줄
+
+Codex 대화창에 아래 한 줄을 입력하면 기본 제공 `skill-installer`가 `main`의 `skills/arche`를 설치합니다.
+
+```text
+$skill-installer https://github.com/KooEric/arche/tree/main/skills/arche 설치해 줘
+```
+
+설치가 끝나면 분석할 레포에서 새 세션을 열고 `$arche 레포 분석`을 입력합니다. 특정 릴리스 버전으로 고정하려면 아래 ZIP 설치를 쓰세요.
+
+### Cursor·직접 설치·버전 고정: ZIP
 
 1. Python 3.9 이상을 준비하고 [GitHub Releases](https://github.com/KooEric/arche/releases)에서 선택한 버전의 분석 스킬 ZIP을 내려받아 압축을 풉니다.
 2. `skills/arche/SKILL.md`가 있는 폴더에서 사용하는 클라이언트에 맞게 설치합니다. 다음 명령은 Codex의 사용자 설치 예시입니다. 기존 설치가 있으면 위치를 출력합니다.
