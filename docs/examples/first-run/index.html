@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arche example reports</title>
+<meta name="description" content="Offline reports that arche generated for two small sample repositories. Open one to see what arche produces before installing it.">
+<style>
+  :root { --bg: #ffffff; --fg: #1d1d1f; --muted: #5f6368; --card: #f5f5f7; --line: #d9d9de; --link: #0a58ca; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111214; --fg: #ececf0; --muted: #a3a6ad; --card: #1c1d21; --line: #33353b; --link: #7cb2ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 48px 16px 64px; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  p { margin: 0 0 16px; color: var(--muted); }
+  a { color: var(--link); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 24px; }
+  .card { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; color: inherit; text-decoration: none; }
+  .card img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--line); }
+  .card div { padding: 14px 16px; }
+  .card strong { display: block; font-size: 17px; margin-bottom: 4px; }
+  .card span { color: var(--muted); font-size: 14px; }
+  footer { margin-top: 32px; font-size: 14px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Arche example reports</h1>
+  <p>Arche maps a codebase you didn't write, with every claim pinned to a source line. These two reports were generated from small sample repositories; open one to see what you get before installing.</p>
+  <p lang="ko">처음 보는 코드, AI가 고친 코드를 소스 줄 근거와 함께 보여 주는 지도입니다. 설치하기 전에 아래 예제 리포트로 결과물을 먼저 확인해 보세요.</p>
+  <div class="grid">
+    <a class="card" href="ui.html">
+      <img src="ui.png" alt="Report for a pickup-confirmation UI: each screen state and button linked to the app.js lines that cause it">
+      <div><strong>From screen to code</strong><span>A pickup-confirmation app. Each button and state change links to the lines in app.js that cause it.</span></div>
+    </a>
+    <a class="card" href="cli.html">
+      <img src="cli.png" alt="Report for a tag-counting CLI: key files ranked and the import from count_tags.py to tally.py">
+      <div><strong>From command to output</strong><span>A tag-counting CLI. Key files, the dependency map, and the import that does the counting.</span></div>
+    </a>
+  </div>
+  <footer>Sources: <a href="https://github.com/KooEric/arche/tree/main/evals/walkthrough-fixtures">evals/walkthrough-fixtures</a> · Install and docs: <a href="https://github.com/KooEric/arche">github.com/KooEric/arche</a></footer>
+</main>
+</body>
+</html>

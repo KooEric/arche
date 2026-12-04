@@ -1,12 +1,25 @@
 # Arche
 
-Arche은 AI와 함께 변경한 코드베이스의 구조를 파악하고, 설명과 감사 결과를 소스 위치까지 거슬러 확인하는 [Agent Skill](https://agentskills.io/specification)입니다. 스킬 식별자는 **`arche`**입니다.
+**처음 보는 코드, AI가 고친 코드를 어디서부터 읽어야 할지 알려 주는 지도.** Arche는 레포를 스캔해 핵심 파일, 의존성, 화면·명령에서 코드까지의 흐름을 오프라인 HTML로 그리고, 모든 설명에 소스 줄을 붙이는 [Agent Skill](https://agentskills.io/specification)입니다. 스킬 식별자는 **`arche`**입니다.
 
-[공개 로드맵](docs/ROADMAP.md) · [에이전트 평가](docs/evaluation.md) · [릴리스](https://github.com/KooEric/arche/releases)
+**A map of a codebase you didn't write, with every claim pinned to a source line.** Arche scans a repository and builds an offline report of key files, dependencies, feature flows and column lineage that an agent explains from.
 
-Arche helps developers understand codebases through source-backed walkthroughs, offline reports, change audits, and reproducible synthetic agent evaluations.
+**[예제 리포트 바로 보기](https://kooeric.github.io/arche/)** · [공개 로드맵](docs/ROADMAP.md) · [에이전트 평가](docs/evaluation.md) · [릴리스](https://github.com/KooEric/arche/releases)
 
-## 스킬 설치와 실행
+> arche는 [de-arsenal](https://github.com/KooEric/de-arsenal)과 함께 **AI가 바꾼 코드와 데이터를, 믿기 전에 확인한다**는 생각으로 묶여 있습니다. arche가 코드 변경이 어디까지 닿는지 짚고, de-arsenal의 `libra diff`가 그 SQL 변경으로 결과 데이터가 얼마나 달라졌는지 웨어하우스 안에서 잽니다. arche의 변경 스냅샷을 넘기면 데이터 차이마다 원인일 가능성이 높은 코드 줄이 붙습니다.
+
+## 설치와 실행
+
+### Claude Code: 두 줄
+
+```text
+/plugin marketplace add KooEric/arche
+/plugin install arche@arche
+```
+
+Python 3.9 이상이 필요합니다. 분석할 레포에서 새 세션을 열고 `/arche:arche 레포 분석`을 입력하거나 "arche로 이 레포 분석해 줘"라고 말하면 됩니다. 답변에 있는 로컬 HTML을 열면 대표 기능과 소스 근거를 볼 수 있습니다. 최신 Claude Code에서는 `/plugin install arche --marketplace KooEric/arche` 한 줄로도 설치됩니다.
+
+### Codex·Cursor·직접 설치: ZIP
 
 1. Python 3.9 이상을 준비하고 [GitHub Releases](https://github.com/KooEric/arche/releases)에서 선택한 버전의 분석 스킬 ZIP을 내려받아 압축을 풉니다.
 2. `skills/arche/SKILL.md`가 있는 폴더에서 사용하는 클라이언트에 맞게 설치합니다. 다음 명령은 Codex의 사용자 설치 예시입니다. 기존 설치가 있으면 위치를 출력합니다.
@@ -20,12 +33,12 @@ else
 fi
 ```
 
-3. 분석할 레포에서 새 세션을 열고 아래처럼 호출합니다. 답변에 있는 로컬 HTML을 열면 대표 기능과 소스 근거를 볼 수 있습니다.
+3. 분석할 레포에서 새 세션을 열고 아래처럼 호출합니다.
 
 | 클라이언트 | 사용자 설치 위치 | 호출 예 |
 |---|---|---|
 | Codex | `~/.agents/skills/arche` | `$arche 레포 분석` |
-| Claude Code | `~/.claude/skills/arche` | `/arche 레포 분석` |
+| Claude Code (ZIP 설치) | `~/.claude/skills/arche` | `/arche 레포 분석` |
 | Cursor Agent | `~/.cursor/skills/arche` | `arche 스킬로 레포 분석해 줘` |
 
 [프로젝트별 설치, 수동 실행 및 실제 검증 기록](docs/installation-and-reuse.md)
@@ -36,15 +49,15 @@ fi
 
 ![수령 확인 화면의 상태와 버튼을 app.js의 근거 줄에 연결한 리포트](docs/examples/first-run/ui.png)
 
-[UI 소스](evals/walkthrough-fixtures/ui) · [오프라인 UI 리포트](docs/examples/first-run/ui.html) · [리포트에 쓴 투어](docs/examples/first-run/ui-tour.json)
+[UI 소스](evals/walkthrough-fixtures/ui) · [UI 리포트 열기](https://kooeric.github.io/arche/ui.html) · [리포트에 쓴 투어](docs/examples/first-run/ui-tour.json)
 
 **명령에서 출력으로.** 합성 CLI에서 `python3 count_tags.py red red blue`의 예상 출력은 순서대로 `blue 1`, `red 2`입니다. **파일 의존성**에서 `count_tags.py`를 펼치면 집계를 담당하는 `tally.py`로 이어지는 import를 확인할 수 있습니다.
 
 ![count_tags.py와 tally.py의 핵심 파일 순위와 의존성 맵을 보여 주는 리포트](docs/examples/first-run/cli.png)
 
-[CLI 소스](evals/walkthrough-fixtures/cli) · [오프라인 CLI 리포트](docs/examples/first-run/cli.html)
+[CLI 소스](evals/walkthrough-fixtures/cli) · [CLI 리포트 열기](https://kooeric.github.io/arche/cli.html)
 
-GitHub에서 HTML 예제를 보려면 파일 페이지에서 **Download raw file**을 선택하고 내려받은 파일을 브라우저로 여세요. 직접 설치를 시험해 볼 수 있는 [첫 사용자 과제](docs/first-use.md)도 있습니다.
+HTML 예제는 [웹에서 바로](https://kooeric.github.io/arche/) 열어 볼 수 있습니다. 직접 설치를 시험해 볼 수 있는 [첫 사용자 과제](docs/first-use.md)도 있습니다.
 
 스킬은 결과를 레포 밖의 새 디렉터리에 씁니다. HTML은 브라우저에서 오프라인으로 열 수 있고 라이트·다크 테마와 한국어·영어 화면을 지원합니다. 리포트는 다음 순서로 읽습니다.
 
