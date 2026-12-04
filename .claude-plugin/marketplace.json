@@ -1,0 +1,22 @@
+{
+  "name": "arche",
+  "owner": {
+    "name": "KooEric"
+  },
+  "metadata": {
+    "description": "arche: a source-backed map of any repository for coding agents."
+  },
+  "plugins": [
+    {
+      "name": "arche",
+      "source": "./",
+      "description": "Map an unfamiliar or AI-changed repository: key files, dependencies, feature flows and column lineage, every claim linked to a source line, in an offline HTML report.",
+      "homepage": "https://github.com/KooEric/arche",
+      "repository": "https://github.com/KooEric/arche",
+      "license": "MIT",
+      "skills": [
+        "./skills/arche"
+      ]
+    }
+  ]
+}
