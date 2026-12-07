@@ -4,7 +4,7 @@
 
 **A map of a codebase you didn't write, with every claim pinned to a source line.** Arche scans a repository and builds an offline report of key files, dependencies, feature flows and column lineage that an agent explains from.
 
-**[예제 리포트 바로 보기](https://kooeric.github.io/arche/)** · [공개 로드맵](docs/ROADMAP.md) · [에이전트 평가](docs/evaluation.md) · [릴리스](https://github.com/KooEric/arche/releases)
+**[예제 리포트 바로 보기](https://kooeric.github.io/arche/)** · [PR 댓글 Action](#pr-댓글-github-action) · [공개 로드맵](docs/ROADMAP.md) · [에이전트 평가](docs/evaluation.md) · [릴리스](https://github.com/KooEric/arche/releases)
 
 > arche는 [de-arsenal](https://github.com/KooEric/de-arsenal)과 함께 **AI가 바꾼 코드와 데이터를, 믿기 전에 확인한다**는 생각으로 묶여 있습니다. arche가 코드 변경이 어디까지 닿는지 짚고, de-arsenal의 `libra diff`가 그 SQL 변경으로 결과 데이터가 얼마나 달라졌는지 웨어하우스 안에서 잽니다. arche의 변경 스냅샷을 넘기면 데이터 차이마다 원인일 가능성이 높은 코드 줄이 붙습니다.
 
@@ -56,6 +56,10 @@ fi
 ## PR 댓글: GitHub Action
 
 PR이 바꾼 컬럼과 파일이 어디까지 닿는지 PR 댓글로 받습니다. 컬럼 영향(SQL)이 먼저, 파일 영향이 그다음에 나오고, 같은 PR에서는 push마다 댓글 하나를 고칩니다. 분석이 실패해도 PR은 막지 않고 경고만 남깁니다.
+
+![dags/sql/stage.sql에서 stage.orders.amount 계산식을 바꾼 PR에 달린 Arche 댓글. 바뀐 컬럼 1개가 닿는 하류 컬럼 8개를 검증됨과 추론됨으로 나누고, 의존 후보 파일 7개를 보여 준다](docs/examples/pr-comment/ko.png)
+
+<sub>컬럼 lineage 평가용 예제 레포(`evals/fixtures/column-lineage`)에서 `stage.orders.amount`를 `o.amt / 100`으로 바꾼 커밋에 `action/pr_impact.py --lang ko`를 돌린 실제 출력입니다. 보기 좋게 접힌 목록을 펼쳤습니다.</sub>
 
 ```yaml
 name: arche
