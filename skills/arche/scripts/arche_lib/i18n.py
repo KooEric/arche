@@ -394,8 +394,8 @@ _KO = {
     "Full report": "전체 리포트",
     "Column impact": "컬럼 영향",
     "File impact": "파일 영향",
-    "Changed columns ({c}) may reach {d} downstream columns, {t} tables ({u} used only as filter or join keys) and {f} files.":
-        "바뀐 컬럼 {c}개가 하류 컬럼 {d}개, 테이블 {t}개(그중 필터·조인 키로만 쓰는 테이블 {u}개), 파일 {f}개에 닿습니다.",
+    "Changed columns ({c}) may reach {d} downstream columns, {t} tables ({u} using them as keys) and {f} files.":
+        "바뀐 컬럼 {c}개가 하류 컬럼 {d}개, 테이블 {t}개(그중 키로 쓰는 테이블 {u}개), 파일 {f}개에 닿습니다.",
     "Changed columns ({c}) may reach {d} downstream columns, {t} tables and {f} files.":
         "바뀐 컬럼 {c}개가 하류 컬럼 {d}개, 테이블 {t}개, 파일 {f}개에 닿습니다.",
     "Changed column": "바뀐 컬럼",
@@ -412,14 +412,19 @@ _KO = {
     "inferred · needs review": "추론됨 · 확인 필요",
     "unresolved · needs review": "해석 못 함 · 확인 필요",
     "Affected downstream columns: {n}": "영향받는 하류 컬럼 {n}개",
-    "Tables used only as filter or join keys: {tables}": "필터·조인 키로만 쓰는 테이블: {tables}",
+    "Tables using them as keys (filter, join, group, order): {tables}": "키(필터·조인·그룹·정렬)로 쓰는 테이블: {tables}",
+    "filter": "필터",
+    "join key": "조인 키",
+    "group key": "그룹 키",
+    "order key": "정렬 키",
+    "`{template}` stands for a name part set at run time (a template).": "`{template}`는 실행 때 정해지는 이름(템플릿)입니다.",
     "Changed file": "바뀐 파일",
     "Status": "상태",
     "Dependent candidates": "의존 후보",
     "Not analyzed": "분석 대상 아님",
     "and {n} more": "외 {n}개",
     "No dependent candidates.": "의존 후보가 없습니다.",
-    "{files} changed files have {n} dependent file candidates.": "바뀐 파일 {files}개에 의존하는 파일 후보가 {n}개 있습니다.",
+    "Changed files ({files}) have {n} dependent file candidates.": "바뀐 파일 {files}개에 의존하는 파일 후보가 {n}개 있습니다.",
     "All dependent candidates": "의존 후보 전체",
     "The list is long, so only part of it is shown. See the full report.":
         "목록이 길어 일부만 보입니다. 전체는 리포트에서 보세요.",

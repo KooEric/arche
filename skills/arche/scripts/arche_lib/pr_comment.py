@@ -47,10 +47,19 @@ _REASON_NOTE = {
     "base_without_columns": "The base commit has no column data, so column changes could not be compared.",
     "graph_mismatch": "The two column graphs were built differently, so column changes could not be compared.",
 }
+_KIND_LABEL = {"filter": "filter", "join_key": "join key", "group_key": "group key", "order_key": "order key"}
 
 
 def _strip(value, prefix):
     return value[len(prefix):] if value.startswith(prefix) else value
+
+
+_TEMPLATE = "{{…}}"
+
+
+def _shown(value, prefix):
+    """A name for display: Arche writes a run-time name part as `{}`; show it as a template."""
+    return _strip(value, prefix).replace("{}", _TEMPLATE)
 
 
 def _named(items, key, prefix):
@@ -125,7 +134,7 @@ def _column_summary(column, t):
                 t=len(column.get("affected_tables", [])), u=used,
                 f=len(column.get("affected_files", [])))
     key = ("Changed columns ({c}) may reach {d} downstream columns, {t} tables "
-           "({u} used only as filter or join keys) and {f} files.") if used else \
+           "({u} using them as keys) and {f} files.") if used else \
           "Changed columns ({c}) may reach {d} downstream columns, {t} tables and {f} files."
     return t(key).format(**args)
 
@@ -136,14 +145,19 @@ def _seed_rows(column, t):
     for seed in seeds[:TOP]:
         path = cell(seed["path"]) if seed.get("path") else "—"
         label = t(_SEED_LABEL.get(seed.get("change"), "Redefined"))
-        rows.append("| " + cell(_strip(seed["column"], "col:")) + " | " + label + " | " + path + " |")
+        rows.append("| " + cell(_shown(seed["column"], "col:")) + " | " + label + " | " + path + " |")
     return rows + [""] + _more(len(seeds), t)
 
 
 def _downstream_lines(column, t):
     ordered = sorted(column.get("affected", []), key=lambda a: (a.get("depth", 0), a["column"]))
-    return ["- " + code(_strip(a["column"], "col:")) + " (" + t(_STATUS_LABEL.get(a.get("status"), "unresolved · needs review")) + ")"
+    return ["- " + code(_shown(a["column"], "col:")) + " (" + t(_STATUS_LABEL.get(a.get("status"), "unresolved · needs review")) + ")"
             for a in ordered]
+
+
+def _used_table(used, t):
+    kinds = [t(_KIND_LABEL[k]) for k in used.get("kinds", []) if k in _KIND_LABEL]
+    return code(_shown(used["table"], "table:")) + (" (" + ", ".join(kinds) + ")" if kinds else "")
 
 
 def _column_section(column, t, cap, unnamed=""):
@@ -151,15 +165,19 @@ def _column_section(column, t, cap, unnamed=""):
     out += _seed_rows(column, t)
     out += [unnamed, ""] if unnamed else []
     lines = _downstream_lines(column, t)
-    tables = [code(_strip(u["table"], "table:")) for u in column.get("used_by", [])]
+    tables = [_used_table(u, t) for u in column.get("used_by", [])]
     shown, cut = _capped(lines, cap)
     if tables:
         shown_t, cut_t = _capped(tables, cap)
-        shown = (shown + [""] if shown else []) + [t("Tables used only as filter or join keys: {tables}").format(tables=", ".join(shown_t))]
+        shown = (shown + [""] if shown else []) + [t("Tables using them as keys (filter, join, group, order): {tables}").format(tables=", ".join(shown_t))]
         cut = cut or cut_t
     if shown:
         summary = t("Affected downstream columns: {n}").format(n=len(lines))
         out += ["<details><summary>" + summary + "</summary>", ""] + shown + ["", "</details>", ""]
+    names = [s["column"] for s in column["seeds"]] + [a["column"] for a in column.get("affected", [])] \
+        + [u["table"] for u in column.get("used_by", [])]
+    if any("{}" in name for name in names):
+        out += [t("`{template}` stands for a name part set at run time (a template).").format(template=_TEMPLATE), ""]
     return out, cut
 
 
@@ -203,7 +221,7 @@ def _file_section(changes, t, cap):
     union = {path for _, found in entries for path in (found or [])}
     if not union and all(found is not None for _, found in entries):
         return out + [t("No dependent candidates."), ""], False
-    out += [t("{files} changed files have {n} dependent file candidates.").format(
+    out += [t("Changed files ({files}) have {n} dependent file candidates.").format(
         files=len(entries), n=len(union)), ""]
     out += _file_rows(entries, t)
     block, cut = _details(t("All dependent candidates"), _file_detail_lines(entries), cap)
