@@ -47,6 +47,7 @@ _REASON_NOTE = {
     "base_without_columns": "The base commit has no column data, so column changes could not be compared.",
     "graph_mismatch": "The two column graphs were built differently, so column changes could not be compared.",
 }
+_KIND_LABEL = {"filter": "filter", "join_key": "join key", "group_key": "group key", "order_key": "order key"}
 
 
 def _strip(value, prefix):
@@ -125,7 +126,7 @@ def _column_summary(column, t):
                 t=len(column.get("affected_tables", [])), u=used,
                 f=len(column.get("affected_files", [])))
     key = ("Changed columns ({c}) may reach {d} downstream columns, {t} tables "
-           "({u} used only as filter or join keys) and {f} files.") if used else \
+           "({u} using them as keys) and {f} files.") if used else \
           "Changed columns ({c}) may reach {d} downstream columns, {t} tables and {f} files."
     return t(key).format(**args)
 
@@ -146,16 +147,21 @@ def _downstream_lines(column, t):
             for a in ordered]
 
 
+def _used_table(used, t):
+    kinds = [t(_KIND_LABEL[k]) for k in used.get("kinds", []) if k in _KIND_LABEL]
+    return code(_strip(used["table"], "table:")) + (" (" + ", ".join(kinds) + ")" if kinds else "")
+
+
 def _column_section(column, t, cap, unnamed=""):
     out = ["#### " + t("Column impact"), _column_summary(column, t), ""]
     out += _seed_rows(column, t)
     out += [unnamed, ""] if unnamed else []
     lines = _downstream_lines(column, t)
-    tables = [code(_strip(u["table"], "table:")) for u in column.get("used_by", [])]
+    tables = [_used_table(u, t) for u in column.get("used_by", [])]
     shown, cut = _capped(lines, cap)
     if tables:
         shown_t, cut_t = _capped(tables, cap)
-        shown = (shown + [""] if shown else []) + [t("Tables used only as filter or join keys: {tables}").format(tables=", ".join(shown_t))]
+        shown = (shown + [""] if shown else []) + [t("Tables using them as keys (filter, join, group, order): {tables}").format(tables=", ".join(shown_t))]
         cut = cut or cut_t
     if shown:
         summary = t("Affected downstream columns: {n}").format(n=len(lines))

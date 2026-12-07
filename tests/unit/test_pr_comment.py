@@ -171,14 +171,27 @@ def test_downstream_sorted_by_depth_then_name():
 
 def test_used_by_tables_counted_and_listed():
     ci = _column_impact(
-        used_by=[{"table": "table:report.alerts", "kinds": [], "status": "verified", "files": []}],
+        used_by=[{"table": "table:report.alerts", "kinds": ["filter", "order_key"], "status": "verified", "files": []}],
         affected_tables=["mart.ltv", "report.alerts"],
     )
     out = _build(_changes(column_impact=ci), "ko")
-    assert "테이블 2개(그중 필터·조인 키로만 쓰는 테이블 1개)" in out
-    assert "필터·조인 키로만 쓰는 테이블: `report.alerts`" in out
+    assert "테이블 2개(그중 키로 쓰는 테이블 1개)" in out
+    assert "키(필터·조인·그룹·정렬)로 쓰는 테이블: `report.alerts` (필터, 정렬 키)" in out
+    assert "로만" not in out
     assert out.index("</details>") > out.index("`report.alerts`")
     assert "table:" not in out and "col:" not in out
+
+
+def test_used_by_table_with_affected_columns_is_not_called_key_only():
+    ci = _column_impact(
+        affected=[_affected("mart.revenue.net_amount")],
+        used_by=[{"table": "table:mart.revenue", "kinds": ["order_key"], "status": "verified", "files": []}],
+        affected_tables=["mart.revenue"],
+    )
+    out = _build(_changes(column_impact=ci))
+    assert "only" not in out
+    assert "Tables using them as keys (filter, join, group, order): `mart.revenue` (order key)" in out
+    assert "1 tables (1 using them as keys)" in out
 
 
 def test_deleted_file_uses_base_side():
@@ -279,7 +292,7 @@ def test_query_ids_are_not_listed_but_counted():
     out = _build(_query_changes())
     assert "query:" not in out
     assert "2 unnamed query outputs changed (not listed)." in out
-    assert "Changed columns (1) may reach 1 downstream columns, 1 tables (1 used only" in out
+    assert "Changed columns (1) may reach 1 downstream columns, 1 tables (1 using them as keys)" in out
     assert out.index("unnamed query") < out.index("File impact")
 
 
