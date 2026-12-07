@@ -329,3 +329,8 @@ def test_english_and_korean():
     assert "### Arche impact" in en
     assert "### Arche 영향 분석" in ko and "Arche impact" not in ko
     assert "컬럼 영향" in ko and "파일 영향" in ko
+
+
+def test_file_count_sentence_reads_for_one_file():
+    out = _build(_changes())
+    assert "Changed files (" in out and " changed files have " not in out

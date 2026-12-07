@@ -203,7 +203,7 @@ def _file_section(changes, t, cap):
     union = {path for _, found in entries for path in (found or [])}
     if not union and all(found is not None for _, found in entries):
         return out + [t("No dependent candidates."), ""], False
-    out += [t("{files} changed files have {n} dependent file candidates.").format(
+    out += [t("Changed files ({files}) have {n} dependent file candidates.").format(
         files=len(entries), n=len(union)), ""]
     out += _file_rows(entries, t)
     block, cut = _details(t("All dependent candidates"), _file_detail_lines(entries), cap)

@@ -419,7 +419,7 @@ _KO = {
     "Not analyzed": "분석 대상 아님",
     "and {n} more": "외 {n}개",
     "No dependent candidates.": "의존 후보가 없습니다.",
-    "{files} changed files have {n} dependent file candidates.": "바뀐 파일 {files}개에 의존하는 파일 후보가 {n}개 있습니다.",
+    "Changed files ({files}) have {n} dependent file candidates.": "바뀐 파일 {files}개에 의존하는 파일 후보가 {n}개 있습니다.",
     "All dependent candidates": "의존 후보 전체",
     "The list is long, so only part of it is shown. See the full report.":
         "목록이 길어 일부만 보입니다. 전체는 리포트에서 보세요.",
