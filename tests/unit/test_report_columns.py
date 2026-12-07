@@ -329,3 +329,41 @@ def test_report_budget_stops_further_walks(monkeypatch):
     monkeypatch.setattr(report_columns, "REPORT_IMPACT_BUDGET", 1)
     panel = ColumnLineage(_chain()).panel("stage.orders")
     assert "Not computed: the report reached its impact limit." in panel
+
+
+def _templated():
+    """stage.orders.amount -> {}.ledger.amount, with {}.ledger also filtered by stage.orders.status."""
+    columns = [_column("stage.orders", "amount"), _column("stage.orders", "status"), _column("{}.ledger", "amount")]
+    edges = [_edge("col:stage.orders.amount", "col:{}.ledger.amount"),
+             _edge("col:stage.orders.status", "table:{}.ledger", "filter")]
+    return _doc(columns, edges, statements=[{"path": "q/build.sql", "index": 0, "line": 1, "target": "{}.ledger",
+                                             "status": "parsed", "reason": None}])
+
+
+def test_run_time_name_parts_show_as_templates_in_the_report():
+    column_impact = {"available": True,
+                     "seeds": [{"column": "col:{}.ledger.amount", "change": "redefined", "seed": "file", "path": "q/build.sql"}],
+                     "affected": [{"column": "col:{}_marts.orders.total", "depth": 1, "kinds": ["direct"],
+                                   "status": "verified", "files": ["q/{}.sql"]}],
+                     "used_by": [{"table": "table:{}.audit", "kinds": ["filter"], "status": "verified", "files": []}],
+                     "affected_files": ["q/{}.sql"], "affected_tables": ["{}.ledger", "{}.audit"], "truncated": False}
+    changes = {"base": "a", "head": "b", "graph_commit": None, "impact_available": True, "files": [],
+               "column_impact": column_impact}
+    html = render(TEMPLATE, _graph(), [], "match", columns=_templated(), changes=changes)
+    shown = re.findall(r"<code>[^<]*</code>", html)
+    names = [c for c in shown if "ledger" in c or "marts" in c or "audit" in c]
+    assert names and all("{}" not in c for c in names), names
+    assert "<code>{{…}}.ledger.amount</code>" in html and "<code>{{…}}_marts.orders.total</code>" in html
+    assert "<code>{{…}}.audit</code>" in html and "<code>{{…}}.ledger</code>" in html
+    assert "<code>q/{}.sql</code>" in html  # file paths are shown as they are
+    assert "a name part set at run time" in html
+
+
+def test_template_note_only_when_a_run_time_name_is_shown():
+    html = render(TEMPLATE, _graph(), [], "match", columns=_chain())
+    assert "a name part set at run time" not in html
+
+
+def test_dbt_model_tables_show_the_target_schema_as_a_template():
+    html = render(TEMPLATE, _graph(models=["{}.pay_totals"]), [], "match")
+    assert "<code>{{…}}.pay_totals</code>" in html and "<code>{}.pay_totals</code>" not in html

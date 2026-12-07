@@ -57,7 +57,7 @@ def _section(html):
 def test_a_model_table_without_data_shows_its_docs():
     section = _section(render(TEMPLATE, _graph(_model()), [], "match"))
 
-    assert "dbt model tables" in section and "<code>{}_marts.orders</code>" in section
+    assert "dbt model tables" in section and "<code>{{…}}_marts.orders</code>" in section
     assert ">dbt</span> <span class=\"label\">One row per order.</span>" in section
     assert 'Model file: <a href="#file-0"><code>models/marts/orders.sql</code></a>' in section
     assert 'Documented in: <a href="#file-1"><code>models/marts/schema.yml</code></a>:3' in section
