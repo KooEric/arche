@@ -82,10 +82,35 @@ def test_repo_untouched(pr_repo, git_cmd, tmp_path):
     assert (git_cmd(repo, "status", "--porcelain"), git_cmd(repo, "rev-parse", "HEAD")) == before
 
 
-def test_rerun_replaces_stale_worktree(pr_repo, tmp_path):
+def test_rerun_replaces_stale_worktree(pr_repo, git_cmd, tmp_path):
     repo, base, head = pr_repo
     work = tmp_path / "work"
-    _run(repo, base, head, work)
-    (work / "src").mkdir(exist_ok=True)
+    stale = work / "src" / repo.name
+    git_cmd(repo, "worktree", "add", "--detach", str(stale), base)
+    (stale / "leftover.txt").write_text("stale", encoding="utf-8")
     _, summary = _run(repo, base, head, work)
     assert summary["status"] == "ok", summary
+    assert not stale.exists()
+
+
+def test_unplanned_error_is_still_a_failed_summary(pr_repo, tmp_path):
+    repo, base, head = pr_repo
+    blocker = tmp_path / "blocker"
+    blocker.write_text("a file, not a directory", encoding="utf-8")
+    done, summary = _run(repo, base, head, blocker / "work")
+    assert done.returncode == 0, done.stderr
+    assert summary["status"] == "failed"
+    assert summary["reason"]
+
+
+def test_scan_without_report_or_map_is_a_failure():
+    sys.path.insert(0, str(RUNNER.parent))
+    try:
+        import pr_impact
+    finally:
+        sys.path.remove(str(RUNNER.parent))
+    for bad in ({}, {"report": "r.html"}, {"map": "m.html"}, [], None):
+        with pytest.raises(pr_impact.StepFailed) as raised:
+            pr_impact.require_outputs("scan_head", bad)
+        assert raised.value.reason == "scan_head"
+    assert pr_impact.require_outputs("scan_head", {"report": "r", "map": "m"})["report"] == "r"

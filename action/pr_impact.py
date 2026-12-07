@@ -2,6 +2,8 @@
 """Compare the base and head of a pull request with the arche skill and write a comment.
 
 Always exits 0 (argument errors exit 2); the last stdout line is a JSON summary.
+Failure reasons: missing_commit, worktree, scan_base, scan_head, changes, render, comment,
+internal (an unexpected error outside the named steps).
 """
 import argparse
 import json
@@ -22,21 +24,32 @@ class StepFailed(Exception):
 
 
 def _log(log_path, step, text):
-    with open(log_path, "a", encoding="utf-8") as handle:
-        handle.write(f"== {step}\n{text}")
-        if text and not text.endswith("\n"):
-            handle.write("\n")
+    try:
+        with open(log_path, "a", encoding="utf-8") as handle:
+            handle.write(f"== {step}\n{text}")
+            if text and not text.endswith("\n"):
+                handle.write("\n")
+    except OSError:
+        pass  # a broken log must not hide the real result
 
 
 def _git(repo, *args):
     """Run git on the target repo or worktree with hooks disabled."""
-    return subprocess.run([*GIT_SAFE, "-C", str(repo), *args], capture_output=True, text=True)
+    try:
+        return subprocess.run([*GIT_SAFE, "-C", str(repo), *args], capture_output=True, text=True,
+                              encoding="utf-8", errors="replace")
+    except OSError as error:
+        return subprocess.CompletedProcess(args, 127, "", str(error))
 
 
 def _script(step, log_path, name, *args):
     """Run a skill script; return its parsed JSON line, or raise StepFailed(step)."""
     command = [sys.executable, "-B", "-E", "-s", str(SCRIPTS_DIR / name), *[str(arg) for arg in args]]
-    done = subprocess.run(command, capture_output=True, text=True)
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    except OSError as error:
+        _log(log_path, step, str(error))
+        raise StepFailed(step)
     _log(log_path, step, done.stderr)
     if done.returncode != 0:
         raise StepFailed(step)
@@ -45,6 +58,13 @@ def _script(step, log_path, name, *args):
         return json.loads(lines[-1]) if lines else {}
     except ValueError:
         return {}
+
+
+def require_outputs(step, result):
+    """A scan must report its report and map paths; otherwise raise StepFailed(step)."""
+    if not isinstance(result, dict) or not result.get("report") or not result.get("map"):
+        raise StepFailed(step)
+    return result
 
 
 def check_commits(repo, base_sha, head_sha):
@@ -77,9 +97,9 @@ def add_worktree(repo, path, commit, log_path):
 
 def scan(step, worktree, out, args, log_path):
     if out.exists():
-        shutil.rmtree(out)
+        shutil.rmtree(out, ignore_errors=True)
     options = ["--out", out, "--lang", args.lang] + (["--no-columns"] if args.no_columns else [])
-    return _script(step, log_path, "arche.py", worktree, *options)
+    return require_outputs(step, _script(step, log_path, "arche.py", worktree, *options))
 
 
 def checkout_head(worktree, head_sha, log_path):
@@ -124,23 +144,36 @@ def analyze(args, work, log_path):
     return head.get("report"), head.get("map")
 
 
+def _write_failure(args, work, comment, log_path):
+    try:
+        write_comment(args, work / "head", comment, log_path, failed=True)
+    except Exception:
+        try:
+            _fallback_comment(comment)
+        except OSError:
+            pass
+
+
 def run(args):
+    repo = Path(args.repo).resolve()
     work = Path(args.work).resolve()
-    work.mkdir(parents=True, exist_ok=True)
     log_path = work / "arche.log"
     comment = work / "comment.md"
     summary = {"status": "ok", "comment": str(comment), "report": None, "map": None,
                "reason": None, "log": str(log_path)}
     try:
+        work.mkdir(parents=True, exist_ok=True)
         summary["report"], summary["map"] = analyze(args, work, log_path)
-    except StepFailed as failure:
-        summary.update(status="failed", reason=failure.reason)
-        try:
-            write_comment(args, work / "head", comment, log_path, failed=True)
-        except StepFailed:
-            _fallback_comment(comment)
+    except Exception as failure:
+        reason = failure.reason if isinstance(failure, StepFailed) else "internal"
+        summary.update(status="failed", reason=reason, report=None, map=None)
+        _log(log_path, "error", repr(failure))
+        _write_failure(args, work, comment, log_path)
     finally:
-        remove_worktree(Path(args.repo).resolve(), work / "src" / Path(args.repo).resolve().name)
+        try:
+            remove_worktree(repo, work / "src" / repo.name)
+        except Exception:
+            pass
     return summary
 
 
