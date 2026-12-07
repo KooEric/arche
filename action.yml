@@ -24,14 +24,22 @@ runs:
       shell: bash
       env:
         EVENT_NAME: ${{ github.event_name }}
+        ARCHE_LANG: ${{ inputs.lang }}
       run: |
         if [ "$EVENT_NAME" != "pull_request" ]; then
           echo "::warning::Arche PR impact runs on pull_request events only."
           echo "run=false" >> "$GITHUB_OUTPUT"
           exit 0
         fi
+        if [ "$ARCHE_LANG" != "en" ] && [ "$ARCHE_LANG" != "ko" ]; then
+          echo "::warning::Arche PR impact: lang must be en or ko."
+          echo "Arche PR impact skipped: lang must be en or ko." >> "$GITHUB_STEP_SUMMARY"
+          echo "run=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
         if ! python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)'; then
           echo "::warning::Arche PR impact needs python3 3.9 or newer on the runner."
+          echo "Arche PR impact skipped: python3 3.9+ not found." >> "$GITHUB_STEP_SUMMARY"
           echo "run=false" >> "$GITHUB_OUTPUT"
           exit 0
         fi
@@ -44,12 +52,14 @@ runs:
       env:
         ARCHE_LANG: ${{ inputs.lang }}
         ARCHE_COLUMNS: ${{ inputs.columns }}
+        ARCHE_UPLOAD: ${{ inputs.upload-report }}
         BASE_SHA: ${{ github.event.pull_request.base.sha }}
         HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       run: |
         work="$RUNNER_TEMP/arche"
         mkdir -p "$work"
-        args=(--repo "$GITHUB_WORKSPACE" --base-sha "$BASE_SHA" --head-sha "$HEAD_SHA" --work "$work" --lang "$ARCHE_LANG" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
+        args=(--repo "$GITHUB_WORKSPACE" --base-sha "$BASE_SHA" --head-sha "$HEAD_SHA" --work "$work" --lang "$ARCHE_LANG")
+        if [ "$ARCHE_UPLOAD" = "true" ]; then args+=(--run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"); fi
         if [ "$ARCHE_COLUMNS" = "false" ]; then args+=(--no-columns); fi
         python3 -B -E -s "$GITHUB_ACTION_PATH/action/pr_impact.py" "${args[@]}" > "$work/summary.out" || true
         python3 - "$work/summary.out" <<'PY' >> "$GITHUB_OUTPUT"
@@ -124,6 +134,7 @@ runs:
 
     - name: Upload the report
       if: steps.gate.outputs.run == 'true' && steps.analyze.outputs.report != '' && inputs.upload-report == 'true'
+      continue-on-error: true
       uses: actions/upload-artifact@v4
       with:
         name: arche-report

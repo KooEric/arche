@@ -56,3 +56,50 @@ def test_release_moves_v1_only_for_stable_tags():
 
 def test_version_is_1_5_0():
     assert '__version__ = "1.5.0"' in INIT
+
+
+ARCHE_PR = (REPO_ROOT / ".github" / "workflows" / "arche-pr.yml").read_text(encoding="utf-8")
+README = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+NOTES = (REPO_ROOT / "docs" / "release-notes.md").read_text(encoding="utf-8")
+CONCURRENCY = ("concurrency:\n  group: arche-${{ github.event.pull_request.number }}\n"
+               "  cancel-in-progress: true\n")
+
+
+def _step(name):
+    block = ACTION.split("    - name: " + name, 1)[1]
+    return block.split("\n    - name:", 1)[0]
+
+
+def test_pr_workflow_and_readme_cancel_overlapping_runs():
+    assert CONCURRENCY in ARCHE_PR
+    assert CONCURRENCY in README
+
+
+def test_upload_step_cannot_fail_the_job():
+    assert "continue-on-error: true" in _step("Upload the report")
+
+
+def test_release_v1_move_is_non_fatal():
+    assert "::warning::Could not move the v1 tag; create it by hand: git tag -f v1 $RELEASE_TAG && git push -f origin refs/tags/v1" in RELEASE
+    assert "exit 0" in RELEASE.split("Move the v1 tag", 1)[1]
+
+
+def test_run_url_only_passed_when_report_is_uploaded():
+    step = _step("Analyze the pull request")
+    assert "ARCHE_UPLOAD: ${{ inputs.upload-report }}" in step
+    assert '[ "$ARCHE_UPLOAD" = "true" ]' in step
+    assert "args+=(--run-url" in step
+    assert "--run-url" not in step.split("args+=(--run-url")[0]
+
+
+def test_gate_summarises_skips_and_validates_lang():
+    gate = _step("Check the event and Python")
+    assert "Arche PR impact skipped: python3 3.9+ not found." in gate
+    assert '"$ARCHE_LANG" != "en"' in gate and '"$ARCHE_LANG" != "ko"' in gate
+    assert "ARCHE_LANG: ${{ inputs.lang }}" in gate
+    assert gate.count("$GITHUB_STEP_SUMMARY") >= 2
+
+
+def test_release_notes_mention_failure_notice():
+    section = NOTES.split("## 1.5.0", 1)[1].split("## 1.4.2", 1)[0]
+    assert "분석하지 못했다" in section or "분석하지 못했습니다" in section

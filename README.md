@@ -61,6 +61,9 @@ PR이 바꾼 컬럼과 파일이 어디까지 닿는지 PR 댓글로 받습니�
 name: arche
 on:
   pull_request:
+concurrency:
+  group: arche-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 permissions:
   contents: read
   pull-requests: write

@@ -58,8 +58,10 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           if [[ "$RELEASE_TAG" =~ ^v1\.[0-9]+\.[0-9]+$ ]]; then
-            git tag -f v1 "$RELEASE_TAG^{commit}"
-            git push -f origin refs/tags/v1
+            if ! { git tag -f v1 "$RELEASE_TAG^{commit}" && git push -f origin refs/tags/v1; }; then
+              echo "::warning::Could not move the v1 tag; create it by hand: git tag -f v1 $RELEASE_TAG && git push -f origin refs/tags/v1"
+            fi
+            exit 0
           else
             echo "Not a stable v1 tag; leaving v1 where it is."
           fi

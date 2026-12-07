@@ -1,3 +1,5 @@
+import pytest
+
 from arche_lib import pr_comment as pc
 
 
@@ -17,6 +19,40 @@ def test_hostile_names_stay_inert():
         assert out.startswith("`") and out.endswith("`")
         assert "\n" not in out and "\x07" not in out and "\r" not in out and "\t" not in out
     assert pc.cell("a|b") == "`a\\|b`"
+    assert pc.code("<img src=x>") == "`<img src=x>`"
+    assert pc.code("@team") == "`@team`"
+    assert pc.code("[x](http://e)") == "`[x](http://e)`"
+    assert pc.code("a\nb\x07c") == "`a?b?c`"
+
+
+def test_code_neutralises_bidi_and_zero_width():
+    for ch in ["\u200b", "\u200f", "\u202a", "\u202e", "\u2066", "\u2069", "\ufeff"]:
+        assert pc.code("a" + ch + "b") == "`a?b`"
+
+
+def _gfm_split(row):
+    """Split a table row on unescaped pipes, treating backslash pairs as escapes."""
+    cells, current, i = [], "", 0
+    body = row.strip()[1:-1]
+    while i < len(body):
+        if body[i] == "\\" and i + 1 < len(body) and body[i + 1] in "\\|":
+            current += body[i:i + 2]
+            i += 2
+        elif body[i] == "|":
+            cells.append(current)
+            current, i = "", i + 1
+        else:
+            current += body[i]
+            i += 1
+    return cells + [current]
+
+
+@pytest.mark.parametrize("name", ["models/x\\|@team <img src=x>.sql", "a\\\\|b", "a\\\\\\|b", "a|b", "a\\"])
+def test_cell_never_splits_a_table_row(name):
+    row = "| " + pc.cell(name) + " | Modified | 1 |"
+    cells = _gfm_split(row)
+    assert len(cells) == 3
+    assert cells[0].strip().startswith("`") and cells[0].strip().endswith("`")
 
 
 def test_long_names_are_cut():
@@ -227,6 +263,45 @@ def test_hostile_names_are_inert_in_output():
     assert "`<img src=x>\\|@team.py`" in out
     stripped = out.replace("`<img src=x>\\|@team.py`", "").replace("`<img src=x>|@team.py`", "")
     assert "<img" not in stripped
+
+
+def _query_changes():
+    column = _column_impact(
+        seeds=[_seed("mart.rev.net"), _seed("query:dags/sql/more.sql#1.entry_id", path="dags/sql/more.sql"),
+               _seed("query:dags/sql/more.sql#2.x", change="removed")],
+        affected=[_affected("mart.ltv.total"), _affected("query:dags/sql/more.sql#3.y")],
+        used_by=[{"table": "table:query:dags/sql/more.sql#6"}, {"table": "table:mart.dim"}],
+        affected_tables=["table:mart.ltv", "table:query:dags/sql/more.sql#6"])
+    return _changes(column_impact=column)
+
+
+def test_query_ids_are_not_listed_but_counted():
+    out = _build(_query_changes())
+    assert "query:" not in out
+    assert "2 unnamed query outputs changed (not listed)." in out
+    assert "Changed columns (1) may reach 1 downstream columns, 1 tables (1 used only" in out
+    assert out.index("unnamed query") < out.index("File impact")
+
+
+def test_all_query_seeds_drop_column_table_but_keep_line_under_files():
+    column = _column_impact(seeds=[_seed("query:a.sql#1.x"), _seed("query:a.sql#2.y")], affected=[])
+    out = _build(_changes(column_impact=column))
+    assert "Column impact" not in out and "query:" not in out
+    assert out.index("File impact") < out.index("2 unnamed query outputs changed")
+
+
+def test_unnamed_line_in_korean():
+    assert "이름 없는 쿼리 출력 2개가 바뀌었습니다(목록에서 제외)." in _build(_query_changes(), "ko")
+
+
+def test_footer_mentions_static_references():
+    assert "static references (imports and table use)" in _build(_changes())
+    assert "정적 참조" in _build(_changes(), "ko")
+
+
+def test_long_list_note_wording():
+    assert "전체는 리포트에서 보세요." in pc.translator("ko")(
+        "The list is long, so only part of it is shown. See the full report.")
 
 
 def test_first_line_is_marker_and_footer_has_version():

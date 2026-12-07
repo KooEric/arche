@@ -9,7 +9,8 @@ MAX_CHARS = 60000
 TOP = 10
 NAME_LIMIT = 200
 
-_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f  ]")
+_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]")
+_PIPE_SLASHES = re.compile(r"\\+(?=\|)")
 _TICKS = re.compile(r"`+")
 
 
@@ -26,7 +27,10 @@ def code(text):
 
 def cell(text):
     """`code` for use inside a Markdown table cell."""
-    return code(text).replace("|", "\\|")
+    # A backslash run before a pipe could pair up with our escape and expose the pipe,
+    # so those backslashes become U+2216 (a look-alike) before the pipe is escaped.
+    text = _PIPE_SLASHES.sub(lambda m: "\u2216" * len(m.group()), code(text))
+    return text.replace("|", "\\|")
 
 
 REPO_URL = "https://github.com/KooEric/arche"
@@ -47,6 +51,29 @@ _REASON_NOTE = {
 
 def _strip(value, prefix):
     return value[len(prefix):] if value.startswith(prefix) else value
+
+
+def _named(items, key, prefix):
+    """Items whose id (after the prefix) is not a path-keyed `query:` output."""
+    return [i for i in items if not _strip(_id(i, key), prefix).startswith("query:")]
+
+
+def _id(item, key):
+    return item[key] if isinstance(item, dict) else item
+
+
+def _named_column(column):
+    """Copy of the column impact without unnamed `query:` seeds, columns and tables."""
+    return dict(column,
+                seeds=_named(column.get("seeds", []), "column", "col:"),
+                affected=_named(column.get("affected", []), "column", "col:"),
+                used_by=_named(column.get("used_by", []), "table", "table:"),
+                affected_tables=_named(column.get("affected_tables", []), "table", "table:"))
+
+
+def _unnamed_line(column, t):
+    count = len(column.get("seeds", [])) - len(_named(column.get("seeds", []), "column", "col:"))
+    return t("{n} unnamed query outputs changed (not listed).").format(n=count) if count else ""
 
 
 def _capped(lines, cap):
@@ -72,7 +99,7 @@ def _head_line(changes, t, run_url):
 
 
 def _footer(t, version):
-    note = t("Dependent candidates are possible impacts found from static imports; they do not guarantee an execution path.")
+    note = t("Dependent candidates are possible impacts found from static references (imports and table use); they do not guarantee an execution path.")
     return "<sub>" + note + " · arche v" + str(version) + " · [Arche](" + REPO_URL + ")</sub>"
 
 
@@ -119,9 +146,10 @@ def _downstream_lines(column, t):
             for a in ordered]
 
 
-def _column_section(column, t, cap):
+def _column_section(column, t, cap, unnamed=""):
     out = ["#### " + t("Column impact"), _column_summary(column, t), ""]
     out += _seed_rows(column, t)
+    out += [unnamed, ""] if unnamed else []
     lines = _downstream_lines(column, t)
     tables = [code(_strip(u["table"], "table:")) for u in column.get("used_by", [])]
     shown, cut = _capped(lines, cap)
@@ -188,13 +216,15 @@ def _render(changes, t, version, run_url, cap):
     notes = _notes(changes, t)
     out += notes + [""] if notes else []
     cut = False
-    if column.get("seeds"):
-        lines, cut = _column_section(column, t, cap)
+    named, unnamed = _named_column(column), _unnamed_line(column, t)
+    if named["seeds"]:
+        lines, cut = _column_section(named, t, cap, unnamed)
         out += lines
+        unnamed = ""
     lines, cut_files = _file_section(changes, t, cap)
-    out += lines
+    out += lines[:1] + ([unnamed, ""] if unnamed else []) + lines[1:]
     if cut or cut_files:
-        out += [t("The list is long, so only part of it is shown. See the full report for all of it."), ""]
+        out += [t("The list is long, so only part of it is shown. See the full report."), ""]
     return "\n".join(out + [_footer(t, version)]) + "\n"
 
 

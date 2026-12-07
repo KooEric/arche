@@ -421,8 +421,9 @@ _KO = {
     "No dependent candidates.": "의존 후보가 없습니다.",
     "{files} changed files have {n} dependent file candidates.": "바뀐 파일 {files}개에 의존하는 파일 후보가 {n}개 있습니다.",
     "All dependent candidates": "의존 후보 전체",
-    "The list is long, so only part of it is shown. See the full report for all of it.":
-        "목록이 길어 일부만 보입니다. 전체는 리포트에서",
+    "The list is long, so only part of it is shown. See the full report.":
+        "목록이 길어 일부만 보입니다. 전체는 리포트에서 보세요.",
+    "{n} unnamed query outputs changed (not listed).": "이름 없는 쿼리 출력 {n}개가 바뀌었습니다(목록에서 제외).",
     "The dependency graph could not be built for this commit, so dependent candidates were not calculated.":
         "이 커밋의 의존 그래프를 만들지 못해 의존 후보를 계산하지 않았습니다.",
     "Downstream search hit its limit, so only part of the result is shown.": "하류 탐색이 상한에 닿아 일부만 보입니다.",
@@ -431,8 +432,8 @@ _KO = {
         "기준 커밋에 컬럼 데이터가 없어 컬럼 변경을 비교하지 못했습니다.",
     "The two column graphs were built differently, so column changes could not be compared.":
         "두 커밋의 컬럼 그래프가 서로 다르게 만들어져 컬럼 변경을 비교하지 못했습니다.",
-    "Dependent candidates are possible impacts found from static imports; they do not guarantee an execution path.":
-        "의존 후보는 정적 import로 찾은 가능한 영향이며 실행 경로를 보장하지 않습니다.",
+    "Dependent candidates are possible impacts found from static references (imports and table use); they do not guarantee an execution path.":
+        "의존 후보는 정적 참조(import와 테이블 사용)로 찾은 가능한 영향이며 실행 경로를 보장하지 않습니다.",
     "This commit could not be analyzed.": "이번 커밋은 분석하지 못했습니다.",
     "See the run log": "실행 로그 보기",
 }
