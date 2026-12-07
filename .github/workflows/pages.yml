@@ -1,6 +1,7 @@
 name: pages
 
-# Publishes the example reports in docs/examples/first-run to GitHub Pages.
+# Publishes the example reports in docs/examples/first-run and the posts in
+# docs/blog (under /blog) to GitHub Pages.
 # One-time setup: Settings → Pages → Build and deployment → Source: GitHub Actions.
 
 on:
@@ -8,6 +9,8 @@ on:
     branches: [main]
     paths:
       - docs/examples/first-run/**
+      - docs/examples/pr-comment/**
+      - docs/blog/**
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -29,8 +32,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/blog
+          cp -R docs/examples/first-run/. _site/
+          cp -R docs/blog/. _site/blog/
+          cp docs/examples/pr-comment/en.png docs/examples/pr-comment/ko.png _site/blog/pr-impact/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: docs/examples/first-run
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
