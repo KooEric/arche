@@ -2,6 +2,7 @@
 import re
 from typing import Optional
 
+from arche_lib import names
 from arche_lib.i18n import translator
 
 MARKER = "<!-- arche:pr-impact -->"
@@ -54,12 +55,8 @@ def _strip(value, prefix):
     return value[len(prefix):] if value.startswith(prefix) else value
 
 
-_TEMPLATE = "{{…}}"
-
-
 def _shown(value, prefix):
-    """A name for display: Arche writes a run-time name part as `{}`; show it as a template."""
-    return _strip(value, prefix).replace("{}", _TEMPLATE)
+    return names.display(_strip(value, prefix))
 
 
 def _named(items, key, prefix):
@@ -174,10 +171,10 @@ def _column_section(column, t, cap, unnamed=""):
     if shown:
         summary = t("Affected downstream columns: {n}").format(n=len(lines))
         out += ["<details><summary>" + summary + "</summary>", ""] + shown + ["", "</details>", ""]
-    names = [s["column"] for s in column["seeds"]] + [a["column"] for a in column.get("affected", [])] \
+    shown_names = [s["column"] for s in column["seeds"]] + [a["column"] for a in column.get("affected", [])] \
         + [u["table"] for u in column.get("used_by", [])]
-    if any("{}" in name for name in names):
-        out += [t("`{template}` stands for a name part set at run time (a template).").format(template=_TEMPLATE), ""]
+    if any(names.has_run_time_part(name) for name in shown_names):
+        out += [t("`{template}` stands for a name part set at run time (a template).").format(template=names.TEMPLATE), ""]
     return out, cut
 
 

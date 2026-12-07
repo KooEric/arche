@@ -418,6 +418,7 @@ _KO = {
     "group key": "그룹 키",
     "order key": "정렬 키",
     "`{template}` stands for a name part set at run time (a template).": "`{template}`는 실행 때 정해지는 이름(템플릿)입니다.",
+    "{template} stands for a name part set at run time (a template).": "{template}는 실행 때 정해지는 이름(템플릿)입니다.",
     "Changed file": "바뀐 파일",
     "Status": "상태",
     "Dependent candidates": "의존 후보",

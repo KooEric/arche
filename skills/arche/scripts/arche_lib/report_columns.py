@@ -6,6 +6,8 @@ from collections import Counter, deque
 from html import escape
 from typing import Callable, Dict, Iterable, List, Optional, Set, Tuple
 
+from arche_lib import names
+
 Translate = Callable[[str], str]
 PathLink = Callable[[str], str]  # repository path -> HTML for it, a link to its file card when it has one
 MAX_COLUMNS_SHOWN = 200
@@ -44,6 +46,17 @@ def _plain(text: str) -> str:
 
 def _code(text) -> str:
     return f"<code>{escape(str(text))}</code>"
+
+
+def _name_code(name) -> str:
+    """A table or column name in code, with a run-time name part shown as a template."""
+    return _code(names.display(str(name)))
+
+
+def _template_note(shown: Iterable[str], T: Translate) -> str:
+    if not any(names.has_run_time_part(name) for name in shown):
+        return ""
+    return f'<p class="empty">{T("{template} stands for a name part set at run time (a template).").format(template=_code(names.TEMPLATE))}</p>'
 
 
 def _status(status: str) -> str:
@@ -145,7 +158,7 @@ class ColumnLineage:
 
     def _link(self, node: Optional[str]) -> str:
         column = self.columns.get(node or "")
-        label = _code(f'{column["table"]}.{column["display"]}' if column else _name(node))
+        label = _name_code(f'{column["table"]}.{column["display"]}' if column else _name(node))
         return f'<a href="#{self.anchors[node]}">{label}</a>' if node in self.anchors else label
 
     def panel(self, table: str) -> str:
@@ -248,13 +261,13 @@ class ColumnLineage:
         groups: Dict[int, List[str]] = {}
         for depth, target, kind, rank in found[:MAX_LIST_SHOWN]:
             used = target.startswith("table:")
-            label = f'{T("used by")} {_code(_name(target))}' if used else self._link(target)
+            label = f'{T("used by")} {_name_code(_name(target))}' if used else self._link(target)
             groups.setdefault(depth, []).append(f'<li>{label} {_badge(kind)} {_status(STATUS_ORDER[rank])}</li>')
         body = "".join(f'<p class="label">{T("Depth {depth}").format(depth=depth)}</p><ul>{"".join(items)}</ul>'
                        for depth, items in groups.items())
         body += _more(len(found) - MAX_LIST_SHOWN, T, cut)
         body += f'<p>{T("Files")}: {_capped_keys(sorted(files), lambda path: _path(path, self.path_link), MAX_LIST_SHOWN, T)}</p>'
-        return body + f'<p>{T("Tables")}: {_capped_keys(sorted(tables), _code, MAX_LIST_SHOWN, T)}</p>'
+        return body + f'<p>{T("Tables")}: {_capped_keys(sorted(tables), _name_code, MAX_LIST_SHOWN, T)}</p>'
 
     def section(self, shown_tables: Iterable[str] = ()) -> str:
         """Head of the Tables section: statement counts, caveats, blocks for tables not drawn elsewhere, and
@@ -270,10 +283,10 @@ class ColumnLineage:
         cut = (f'<p class="callout" data-tone="warn">{T(TRUNCATED)} {T(TRUNCATED_HINT)}</p>'
                if self.doc.get("truncated") else "")
         rest = [table for table in self.tables() if table not in shown]
-        blocks = "".join(self._block(table, f'{_code(table)} <span class="count">{len(self.by_table[table])}</span>')
+        blocks = "".join(self._block(table, f'{_name_code(table)} <span class="count">{len(self.by_table[table])}</span>')
                          for table in rest)
         return (f'<h3>{T("Column lineage")} <span class="count">{len(self.by_table)}</span></h3>'
-                f'{lead}{caveats}{cut}{blocks}{self._not_followed()}')
+                f'{lead}{caveats}{_template_note(self.columns, T)}{cut}{blocks}{self._not_followed()}')
 
     def _not_followed(self) -> str:
         T, groups = self.T, []
@@ -291,11 +304,11 @@ class ColumnLineage:
     def _missed(self, item: dict) -> str:
         parts = [_code(item.get("spec", ""))]
         if item.get("to"):
-            parts.append(_code(_name(item["to"])))
+            parts.append(_name_code(_name(item["to"])))
         if item.get("source"):
             parts.append(f'{self.T("source")} {_code(item["source"])}')
         if item.get("candidates"):
-            parts.append(f'{self.T("candidates")} ' + _capped([_code(name) for name in item["candidates"]], MAX_LIST_SHOWN, self.T))
+            parts.append(f'{self.T("candidates")} ' + _capped([_name_code(name) for name in item["candidates"]], MAX_LIST_SHOWN, self.T))
         return " · ".join(parts + [_where(item.get("evidence", {}), self.path_link)])
 
 
@@ -305,13 +318,13 @@ def _listed(items: List[str], T: Translate) -> str:
 
 
 def _impact_rows(column_impact: dict, T: Translate, link: Optional[PathLink]) -> Tuple[List[str], List[str], List[str]]:
-    seeds = [f'{_code(_name(item["column"]))} · {_badge(item["change"])} · {_path(item["path"], link)}'
+    seeds = [f'{_name_code(_name(item["column"]))} · {_badge(item["change"])} · {_path(item["path"], link)}'
              for item in column_impact.get("seeds", [])]
-    affected = [f'{_code(_name(item["column"]))} · {T("Depth {depth}").format(depth=int(item["depth"]))} · '
+    affected = [f'{_name_code(_name(item["column"]))} · {T("Depth {depth}").format(depth=int(item["depth"]))} · '
                 + " ".join(_badge(kind) for kind in item.get("kinds", []))
                 + f' {_status(item["status"])} · ' + _capped([_path(path, link) for path in item.get("files", [])], MAX_LIST_SHOWN, T)
                 for item in column_impact.get("affected", [])]
-    used = [f'{_code(_name(item["table"]))} · ' + " ".join(_badge(kind) for kind in item.get("kinds", []))
+    used = [f'{_name_code(_name(item["table"]))} · ' + " ".join(_badge(kind) for kind in item.get("kinds", []))
             + f' {_status(item["status"])} · ' + _capped([_path(path, link) for path in item.get("files", [])], MAX_LIST_SHOWN, T)
             for item in column_impact.get("used_by", [])]
     return seeds, affected, used
@@ -343,8 +356,12 @@ def impact(column_impact: dict, T: Translate = _plain, link: Optional[PathLink] 
             f'<p class="label">{T("Affected columns")} <span class="count">{len(affected)}</span></p>{_listed(affected, T)}'
             f'<p class="label">{T("Used by tables")} <span class="count">{len(used)}</span></p>{_listed(used, T)}')
     for title, key in (("Affected files", "affected_files"), ("Affected tables", "affected_tables")):
-        names = [_code(name) for name in column_impact.get(key, [])]
-        body += f'<p class="label">{T(title)} <span class="count">{len(names)}</span></p>{_listed(names, T)}'
+        show = _name_code if key == "affected_tables" else _code
+        listed = [show(name) for name in column_impact.get(key, [])]
+        body += f'<p class="label">{T(title)} <span class="count">{len(listed)}</span></p>{_listed(listed, T)}'
+    body += _template_note([item["column"] for item in column_impact.get("seeds", []) + column_impact.get("affected", [])]
+                           + [item["table"] for item in column_impact.get("used_by", [])]
+                           + list(column_impact.get("affected_tables", [])), T)
     if column_impact.get("truncated"):
         body += f'<p class="callout" data-tone="warn">{T("Column impact stopped at its limit; more columns may be affected.")}</p>'
     return body

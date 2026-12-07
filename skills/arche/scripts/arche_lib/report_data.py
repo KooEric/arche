@@ -8,7 +8,7 @@ from functools import partial
 from html import escape
 from typing import Callable, Dict, List, Optional
 
-from . import report_docs
+from . import names, report_docs
 from .data import MAX_COLUMNS
 
 Link = Callable[[str], str]
@@ -105,11 +105,11 @@ def _rows(dataset: dict) -> str:
 def _summary(table: str, found: List[tuple], model: Optional[dict], T: Translate) -> str:
     docs = f" {report_docs.summary(model)}" if model else ""
     if not found:
-        return f"{_code(table)}{docs}"
+        return f"{_code(names.display(table))}{docs}"
     match, dataset = found[0]
     status = escape(match["status"], quote=True)
     keys = [column["name"] for column in dataset.get("columns", []) if column.get("candidate_key")]
-    return (f'{_code(table)}{docs} <span class="badge" data-status="{status}">{escape(T(match["status"]))}</span> '
+    return (f'{_code(names.display(table))}{docs} <span class="badge" data-status="{status}">{escape(T(match["status"]))}</span> '
             f'· {T("rows")} {_rows(dataset)} · {T("columns")} {len(dataset.get("columns", []))}'
             + (f' · {T("key")} {", ".join(_code(key) for key in keys[:3])}' if keys else ""))
 
@@ -201,7 +201,7 @@ def _profiled(graph: dict, profile: dict, models: Dict[str, dict], link: Link, T
             f'{T("datasets the code does not name")} {len(profile["orphan_datasets"]) + len(profile["unresolved"])}</p>')
     blocks = "".join(_table_block(table, by_table.get(table, []), writers, readers, link, T, models.get(table), extra, chart)
                      for table in sorted(set(by_table) | set(models)))
-    missing = "".join(f"<li>{_code(table)}</li>" for table in profile["tables_without_data"])
+    missing = "".join(f"<li>{_code(names.display(table))}</li>" for table in profile["tables_without_data"])
     loose = [f"<li>{_code(item)}</li>" for item in profile["orphan_datasets"]]
     loose += [f'<li>{_code(item["dataset"])} · {_code(item["reason"])} · {", ".join(_code(c) for c in item["candidates"])}</li>'
               for item in profile["unresolved"]]
