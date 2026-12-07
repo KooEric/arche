@@ -93,7 +93,8 @@ def _python_links(python: Iterable[str], read_path, index: pathref.Index):
                     links[result["to"]].add(ref["via"] + " (same folder)")
                 else:
                     pattern_only.add(result["to"])
-            if not results and not ref.get("dynamic") and ref["target"] in ("file", "name"):
+            if (not results and not ref.get("dynamic") and not ref.get("local_only")
+                    and ref["target"] in ("file", "name")):
                 unresolved[posixpath.basename(ref["spec"])].add(posixpath.dirname(path) or ".")
     return links, pattern_only - set(links), unresolved
 

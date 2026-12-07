@@ -15,7 +15,12 @@ The YAML holds parameters, not paths, so the link lives in the Python file:
   - a bare YAML file name (`CONF = "dag.yaml"`), or one attached to a folder chosen at
     run time (`dag_dir / "dag.yaml"`, `os.path.join(d, "dag.yaml")`, `d + "/dag.yaml"`,
     `f"{d}/dag.yaml"`), is the convention of a shared loader: it links to the file next to the Python file when
-    there is one, else to every parsed file of that name (`python:yaml_name`, inferred);
+    there is one, else to every parsed file of that name (`python:yaml_name`, inferred).
+    The second step needs evidence that the name is read as a path: it is attached to a
+    folder, passed to `open`/`Path`/a YAML loader, or assigned to a name used that way
+    (`d / CONF`). A name kept only in a tuple, a dict key, a comparison or another call
+    (`_ACTION_FILES = ("action.yml",)`, `{"dbt_project.yml": ...}`) recognises files;
+    it is marked `local_only` and links only to the file next to it;
   - any other f-string naming a YAML file is built at run time: it is recorded as dynamic
     and not followed.
 """
@@ -30,6 +35,7 @@ MAX_SPEC_CHARS = 200
 MAX_QUOTE_CHARS = 200
 _GLOB_CHARS = "*?["
 _JOIN_NAMES = ("join", "joinpath")
+_OPEN_NAMES = ("open", "Path", "PurePath", "PosixPath")
 
 
 def _quote(lines: Sequence[str], line: int) -> str:
@@ -72,6 +78,41 @@ def _attached_names(tree: ast.AST) -> Set[int]:
     return found
 
 
+def _call_name(node: ast.Call) -> str:
+    func = node.func
+    return func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+
+
+def _path_positions(tree: ast.AST, attached: Set[int]) -> Set[int]:
+    """Ids of string constants read as a path: attached to a folder (see `_attached_names`),
+    passed first to `open`/`Path`/a YAML loader, or assigned to a name used in one of
+    those places (`CONF = "x.yaml"` ... `d / CONF`)."""
+    found = set(attached)
+    names: Set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+            names.update(side.id for side in (node.left, node.right) if isinstance(side, ast.Name))
+        elif (isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add) and isinstance(node.right, ast.Name)
+              and not isinstance(node.left, ast.Constant)):  # `d + CONF`, not the suffix `"/" + CONF`
+            names.add(node.right.id)
+        elif isinstance(node, ast.Call) and node.args:
+            name = _call_name(node)
+            if name in _JOIN_NAMES:
+                names.update(arg.id for arg in node.args if isinstance(arg, ast.Name))
+            elif name in _OPEN_NAMES or _loads_yaml(node):
+                first = node.args[0]
+                if isinstance(first, ast.Name):
+                    names.add(first.id)
+                elif isinstance(first, ast.Constant):
+                    found.add(id(first))
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Assign, ast.AnnAssign)) and isinstance(node.value, ast.Constant):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            if any(isinstance(target, ast.Name) and target.id in names for target in targets):
+                found.add(id(node.value))
+    return found
+
+
 def _fstring_name(node: ast.JoinedStr) -> Optional[str]:
     """`f"{d}/dag.yaml"` -> "dag.yaml": the last path component when no field touches it."""
     last = node.values[-1] if node.values else None
@@ -97,6 +138,7 @@ def yaml_refs(path: str, text: str, tree: Optional[ast.AST] = None) -> List[dict
         if isinstance(node, ast.JoinedStr):
             inside_fstrings.update(id(value) for value in node.values)
     attached = _attached_names(tree)
+    read_as_path = _path_positions(tree, attached)
     refs: List[dict] = []
     seen = set()
     load_line = 0
@@ -130,8 +172,10 @@ def yaml_refs(path: str, text: str, tree: Optional[ast.AST] = None) -> List[dict
             if any(char in spec for char in _GLOB_CHARS):
                 refs.append(_ref(path, spec, node.lineno, lines, "python:yaml_glob", "glob", quiet=True))
             elif id(node) in attached or "/" not in spec:
-                # A bare name such as `CONF = "tasks.yaml"` is joined to a folder later.
-                refs.append(_ref(path, spec, node.lineno, lines, "python:yaml_name", "name", rule="same_name"))
+                # A bare name such as `CONF = "tasks.yaml"` is joined to a folder later;
+                # without a path use it only recognises files, so it stays in its folder.
+                extra = {} if id(node) in read_as_path else {"local_only": True}
+                refs.append(_ref(path, spec, node.lineno, lines, "python:yaml_name", "name", rule="same_name", **extra))
             else:
                 refs.append(_ref(path, spec, node.lineno, lines, "python:yaml_path", "file",
                                  fallback=True, rule="python_yaml"))
