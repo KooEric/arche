@@ -1,8 +1,54 @@
 # Arche
 
-**처음 보는 코드, AI가 고친 코드를 어디서부터 읽어야 할지 알려 주는 지도.** Arche는 레포를 스캔해 핵심 파일, 의존성, 화면·명령에서 코드까지의 흐름을 오프라인 HTML로 그리고, 모든 설명에 소스 줄을 붙이는 [Agent Skill](https://agentskills.io/specification)입니다. 스킬 식별자는 **`arche`**입니다.
+**See how far a pull request reaches before you merge it.** Arche comments on every pull request with the downstream SQL columns, tables and files its changes can reach, from a static scan of the base and head commits. Each downstream column says whether the link was verified or inferred, so a reviewer knows what to check.
 
-**A map of a codebase you didn't write, with every claim pinned to a source line.** Arche scans a repository and builds an offline report of key files, dependencies, feature flows and column lineage that an agent explains from.
+**[GitHub Marketplace](https://github.com/marketplace/actions/arche-pr-impact)** · [Example reports](https://kooeric.github.io/arche/) · [Releases](https://github.com/KooEric/arche/releases) · [한국어](#한국어)
+
+## PR impact comment
+
+```yaml
+name: arche
+on:
+  pull_request:
+concurrency:
+  group: arche-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  impact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: KooEric/arche@v1
+```
+
+![Arche comment on a pull request that changes how stage.orders.amount is computed: one changed column reaches eight downstream columns, each marked verified or inferred, and seven dependent files](docs/examples/pr-comment/en.png)
+
+- Column impact (SQL, dbt) comes first, then changed files and the files that depend on them.
+- One comment per pull request, updated on every push. A failed analysis leaves a warning and never blocks the pull request.
+- Inputs: `lang` (`en` or `ko`), `columns` (`false` turns column lineage off), `upload-report` (the full HTML report as the `arche-report` artifact).
+- `fetch-depth: 0` is required. Pull requests from forks get a read-only token, so the result goes to the Job Summary only.
+
+## Map a codebase as an Agent Skill
+
+Arche is also an [Agent Skill](https://agentskills.io/specification) (`arche`): it scans a repository and builds an offline report of key files, dependencies, feature flows and column lineage, with every claim pinned to a source line. In Claude Code:
+
+```text
+/plugin marketplace add KooEric/arche
+/plugin install arche@arche
+```
+
+Then open the repository and run `/arche:arche`. Python 3.9 or later is required. Codex and ZIP installs are described below (in Korean).
+
+---
+
+## 한국어
+
+**처음 보는 코드, AI가 고친 코드를 어디서부터 읽어야 할지 알려 주는 지도.** Arche는 레포를 스캔해 핵심 파일, 의존성, 화면·명령에서 코드까지의 흐름을 오프라인 HTML로 그리고, 모든 설명에 소스 줄을 붙이는 [Agent Skill](https://agentskills.io/specification)입니다. 스킬 식별자는 **`arche`**입니다.
 
 **[예제 리포트 바로 보기](https://kooeric.github.io/arche/)** · [PR 댓글 Action](#pr-댓글-github-action) · [공개 로드맵](docs/ROADMAP.md) · [에이전트 평가](docs/evaluation.md) · [릴리스](https://github.com/KooEric/arche/releases)
 
