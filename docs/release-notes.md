@@ -2,7 +2,7 @@
 
 ## 1.5.0
 
-- PR 댓글 GitHub Action(`KooEric/arche@v1`): `pull_request`에서 base와 head 두 커밋을 비교해 PR 댓글 하나를 달고 push마다 고칩니다. 댓글은 SQL 컬럼 영향(바뀐 컬럼, 하류 컬럼·테이블·파일)을 먼저, 바뀐 파일과 의존 후보를 그다음에 보여 주고, 하류 컬럼마다 검증됨·추론됨·해석 못 함을 밝힙니다. 이름은 모두 인라인 코드로 감싸고 댓글은 60,000자를 넘지 않습니다. 같은 내용이 Job Summary에도 남고, 전체 리포트와 지도는 `arche-report` artifact로 올라갑니다.
+- PR 댓글 GitHub Action(`KooEric/arche@v1`): `pull_request`에서 base와 head 두 커밋을 비교해 PR 댓글 하나를 달고 push마다 고칩니다. 댓글은 SQL 컬럼 영향(바뀐 컬럼, 하류 컬럼·테이블·파일)을 먼저, 바뀐 파일과 의존 후보를 그다음에 보여 주고, 하류 컬럼마다 검증됨·추론됨·해석 못 함을 밝힙니다. 이름은 모두 인라인 코드로 감싸고 댓글은 60,000자를 넘지 않습니다. 실행 때 정해지는 이름 부분(산출물의 `{}`)은 `{{…}}`로 보이고 뜻을 한 줄로 밝힙니다. 키로 쓰는 테이블(`used_by`)에는 필터·조인·그룹·정렬 중 어떤 키인지 붙습니다. 같은 내용이 Job Summary에도 남고, 전체 리포트와 지도는 `arche-report` artifact로 올라갑니다.
 - 입력은 `lang`(`en`|`ko`), `columns`(`false`면 컬럼 lineage 끔), `upload-report` 셋입니다. `actions/checkout`에 `fetch-depth: 0`이 필요합니다.
 - 분석이 실패해도 PR을 막지 않고 경고와 Job Summary 한 줄만 남기며, PR 댓글은 "이번 커밋은 분석하지 못했습니다" 안내로 바뀝니다. 포크 PR은 토큰이 읽기 전용이라 Job Summary에만 결과가 남습니다.
 - `release.yml`이 정식 릴리스(`v1.X.Y`)에서 `v1` 이동 태그를 옮깁니다. 이 레포의 PR에도 같은 Action을 돌립니다(`.github/workflows/arche-pr.yml`).

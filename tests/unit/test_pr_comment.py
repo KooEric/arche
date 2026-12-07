@@ -347,3 +347,23 @@ def test_english_and_korean():
 def test_file_count_sentence_reads_for_one_file():
     out = _build(_changes())
     assert "Changed files (" in out and " changed files have " not in out
+
+
+def test_run_time_name_parts_read_as_templates():
+    ci = _column_impact(
+        seeds=[_seed("{}_marts.orders.total")],
+        affected=[_affected("{}.ledger.amount")],
+        used_by=[{"table": "table:{}.audit", "kinds": ["filter"], "status": "verified", "files": []}],
+        affected_tables=["{}.ledger", "{}.audit"],
+    )
+    out = _build(_changes(column_impact=ci))
+    assert "{}" not in out
+    assert "`{{…}}_marts.orders.total`" in out
+    assert "`{{…}}.ledger.amount`" in out and "`{{…}}.audit` (filter)" in out
+    assert "`{{…}}` stands for a name part set at run time (a template)." in out
+    assert "실행 때 정해지는 이름(템플릿)" in _build(_changes(column_impact=ci), "ko")
+
+
+def test_no_template_note_without_run_time_names():
+    assert "stands for a name part" not in _build(_changes(column_impact=_column_impact(
+        affected=[_affected("mart.ltv.total")])))

@@ -54,6 +54,14 @@ def _strip(value, prefix):
     return value[len(prefix):] if value.startswith(prefix) else value
 
 
+_TEMPLATE = "{{…}}"
+
+
+def _shown(value, prefix):
+    """A name for display: Arche writes a run-time name part as `{}`; show it as a template."""
+    return _strip(value, prefix).replace("{}", _TEMPLATE)
+
+
 def _named(items, key, prefix):
     """Items whose id (after the prefix) is not a path-keyed `query:` output."""
     return [i for i in items if not _strip(_id(i, key), prefix).startswith("query:")]
@@ -137,19 +145,19 @@ def _seed_rows(column, t):
     for seed in seeds[:TOP]:
         path = cell(seed["path"]) if seed.get("path") else "—"
         label = t(_SEED_LABEL.get(seed.get("change"), "Redefined"))
-        rows.append("| " + cell(_strip(seed["column"], "col:")) + " | " + label + " | " + path + " |")
+        rows.append("| " + cell(_shown(seed["column"], "col:")) + " | " + label + " | " + path + " |")
     return rows + [""] + _more(len(seeds), t)
 
 
 def _downstream_lines(column, t):
     ordered = sorted(column.get("affected", []), key=lambda a: (a.get("depth", 0), a["column"]))
-    return ["- " + code(_strip(a["column"], "col:")) + " (" + t(_STATUS_LABEL.get(a.get("status"), "unresolved · needs review")) + ")"
+    return ["- " + code(_shown(a["column"], "col:")) + " (" + t(_STATUS_LABEL.get(a.get("status"), "unresolved · needs review")) + ")"
             for a in ordered]
 
 
 def _used_table(used, t):
     kinds = [t(_KIND_LABEL[k]) for k in used.get("kinds", []) if k in _KIND_LABEL]
-    return code(_strip(used["table"], "table:")) + (" (" + ", ".join(kinds) + ")" if kinds else "")
+    return code(_shown(used["table"], "table:")) + (" (" + ", ".join(kinds) + ")" if kinds else "")
 
 
 def _column_section(column, t, cap, unnamed=""):
@@ -166,6 +174,10 @@ def _column_section(column, t, cap, unnamed=""):
     if shown:
         summary = t("Affected downstream columns: {n}").format(n=len(lines))
         out += ["<details><summary>" + summary + "</summary>", ""] + shown + ["", "</details>", ""]
+    names = [s["column"] for s in column["seeds"]] + [a["column"] for a in column.get("affected", [])] \
+        + [u["table"] for u in column.get("used_by", [])]
+    if any("{}" in name for name in names):
+        out += [t("`{template}` stands for a name part set at run time (a template).").format(template=_TEMPLATE), ""]
     return out, cut
 
 
