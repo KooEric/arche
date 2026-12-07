@@ -53,3 +53,13 @@ jobs:
           flags=()
           if [[ "$RELEASE_TAG" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "$RELEASE_TAG" "$RUNNER_TEMP/arche-release/arche.zip" "$RUNNER_TEMP/arche-release/arche-eval.zip" "$RUNNER_TEMP/arche-release/SHA256SUMS" --verify-tag --generate-notes "${flags[@]}"
+      - name: Move the v1 tag for stable v1 releases
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          if [[ "$RELEASE_TAG" =~ ^v1\.[0-9]+\.[0-9]+$ ]]; then
+            git tag -f v1 "$RELEASE_TAG^{commit}"
+            git push -f origin refs/tags/v1
+          else
+            echo "Not a stable v1 tag; leaving v1 where it is."
+          fi

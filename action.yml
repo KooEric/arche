@@ -1,0 +1,133 @@
+name: Arche PR impact
+description: Comment on a pull request with the downstream columns and files its changes can reach, from a static scan of base and head.
+branding:
+  icon: map
+  color: blue
+inputs:
+  lang:
+    description: Comment language, en or ko.
+    required: false
+    default: en
+  columns:
+    description: Set to false to turn off column lineage (faster on repositories with very many SQL files).
+    required: false
+    default: 'true'
+  upload-report:
+    description: Upload the full report and map as the arche-report artifact.
+    required: false
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - name: Check the event and Python
+      id: gate
+      shell: bash
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+      run: |
+        if [ "$EVENT_NAME" != "pull_request" ]; then
+          echo "::warning::Arche PR impact runs on pull_request events only."
+          echo "run=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        if ! python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)'; then
+          echo "::warning::Arche PR impact needs python3 3.9 or newer on the runner."
+          echo "run=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        echo "run=true" >> "$GITHUB_OUTPUT"
+
+    - name: Analyze the pull request
+      id: analyze
+      if: steps.gate.outputs.run == 'true'
+      shell: bash
+      env:
+        ARCHE_LANG: ${{ inputs.lang }}
+        ARCHE_COLUMNS: ${{ inputs.columns }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      run: |
+        work="$RUNNER_TEMP/arche"
+        mkdir -p "$work"
+        args=(--repo "$GITHUB_WORKSPACE" --base-sha "$BASE_SHA" --head-sha "$HEAD_SHA" --work "$work" --lang "$ARCHE_LANG" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
+        if [ "$ARCHE_COLUMNS" = "false" ]; then args+=(--no-columns); fi
+        python3 -B -E -s "$GITHUB_ACTION_PATH/action/pr_impact.py" "${args[@]}" > "$work/summary.out" || true
+        python3 - "$work/summary.out" <<'PY' >> "$GITHUB_OUTPUT"
+        import json
+        import sys
+
+        summary = {}
+        try:
+            with open(sys.argv[1], encoding="utf-8") as handle:
+                lines = [line for line in handle.read().splitlines() if line.strip()]
+            summary = json.loads(lines[-1])
+        except (OSError, ValueError, IndexError):
+            summary = {}
+        if not isinstance(summary, dict):
+            summary = {}
+
+        def clean(value):
+            return str(value or "").replace("\r", " ").replace("\n", " ")
+
+        failed = summary.get("status") != "ok"
+        print("status=" + ("failed" if failed else "ok"))
+        print("report=" + clean(summary.get("report")))
+        print("map=" + clean(summary.get("map")))
+        print("reason=" + clean(summary.get("reason") or ("internal" if failed else "")))
+        print("log=" + clean(summary.get("log")))
+        PY
+
+    - name: Report a failed analysis
+      if: steps.gate.outputs.run == 'true' && steps.analyze.outputs.status == 'failed'
+      shell: bash
+      env:
+        REASON: ${{ steps.analyze.outputs.reason }}
+        LOG_FILE: ${{ steps.analyze.outputs.log }}
+      run: |
+        if [ "$REASON" = "missing_commit" ]; then
+          echo "::warning::Arche could not find the base or head commit. Add 'fetch-depth: 0' to actions/checkout."
+        else
+          echo "::warning::Arche could not analyze this pull request (reason: ${REASON:-internal}). The pull request is not blocked."
+        fi
+        {
+          echo "Arche PR impact: analysis failed (reason: ${REASON:-internal})."
+          echo
+          echo "<details><summary>arche.log (last 20 lines)</summary>"
+          echo
+          echo '```text'
+          if [ -n "$LOG_FILE" ] && [ -f "$LOG_FILE" ]; then tail -n 20 "$LOG_FILE"; fi
+          echo '```'
+          echo
+          echo "</details>"
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Write the Job Summary
+      if: steps.gate.outputs.run == 'true' && steps.analyze.outputs.status == 'ok'
+      shell: bash
+      run: |
+        comment="$RUNNER_TEMP/arche/comment.md"
+        if [ -f "$comment" ]; then cat "$comment" >> "$GITHUB_STEP_SUMMARY"; fi
+
+    - name: Post the pull request comment
+      if: steps.gate.outputs.run == 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        comment="$RUNNER_TEMP/arche/comment.md"
+        if [ -f "$comment" ]; then
+          bash "$GITHUB_ACTION_PATH/action/post_comment.sh" "$comment" || true
+        else
+          echo "::warning::Arche wrote no comment file, so nothing was posted."
+        fi
+
+    - name: Upload the report
+      if: steps.gate.outputs.run == 'true' && steps.analyze.outputs.report != '' && inputs.upload-report == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: arche-report
+        path: |
+          ${{ steps.analyze.outputs.report }}
+          ${{ steps.analyze.outputs.map }}
+        if-no-files-found: warn

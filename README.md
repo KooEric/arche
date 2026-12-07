@@ -53,6 +53,40 @@ fi
 
 [프로젝트별 설치, 수동 실행 및 실제 검증 기록](docs/installation-and-reuse.md)
 
+## PR 댓글: GitHub Action
+
+PR이 바꾼 컬럼과 파일이 어디까지 닿는지 PR 댓글로 받습니다. 컬럼 영향(SQL)이 먼저, 파일 영향이 그다음에 나오고, 같은 PR에서는 push마다 댓글 하나를 고칩니다. 분석이 실패해도 PR은 막지 않고 경고만 남깁니다.
+
+```yaml
+name: arche
+on:
+  pull_request:
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  impact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: KooEric/arche@v1
+```
+
+`fetch-depth: 0`이 있어야 base 커밋과 merge-base를 찾습니다. 없으면 Action이 이를 알리는 경고를 남기고 성공으로 끝납니다. 정확한 버전을 고정하려면 `@v1.5.0`처럼 태그를 씁니다.
+
+| 입력 | 기본값 | 뜻 |
+|---|---|---|
+| `lang` | `en` | 댓글 언어. `en` 또는 `ko`. |
+| `columns` | `true` | `false`면 컬럼 lineage를 끕니다. SQL이 아주 많은 레포에서 시간을 줄입니다. |
+| `upload-report` | `true` | 전체 리포트와 지도를 `arche-report` artifact로 올립니다. |
+
+- 댓글은 `github-actions[bot]`이 쓴 것만 찾아 고칩니다. 기본 `GITHUB_TOKEN`을 쓰세요. PAT나 앱 토큰을 쓰면 실행마다 새 댓글이 달립니다.
+- 포크에서 온 PR은 토큰이 읽기 전용이라 댓글을 달 수 없습니다. 이때는 Job Summary에만 결과가 남습니다.
+- `v1` 태그는 `release.yml`이 정식 릴리스(`v1.X.Y`)마다 옮깁니다. 손으로 옮기거나 push하지 마세요. 릴리스 워크플로가 실패합니다.
+- GitHub Marketplace 게시는 자동이 아닙니다. 릴리스 화면에서 사람이 "Publish this Action to the GitHub Marketplace"를 체크합니다.
+
 ## 어떤 결과가 나오나요?
 
 **화면에서 코드로.** 합성 수령 확인 앱에서 ‘수령 처리’를 누르면 상태가 ‘수령 완료’로 바뀌고 ‘처리 취소’가 나타납니다. 리포트의 **화면과 기능**에서 이 전환을 설명하는 `app.js` 줄을 찾을 수 있습니다.

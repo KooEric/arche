@@ -1,4 +1,4 @@
 """Standard-library-only support code for the Arche skill scripts."""
 
-__version__ = "1.4.2"
+__version__ = "1.5.0"
 SCHEMA_VERSION = "1.0"
