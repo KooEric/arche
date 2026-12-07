@@ -1,5 +1,8 @@
 """PR impact comment: safe rendering of untrusted names."""
 import re
+from typing import Optional
+
+from arche_lib.i18n import translator
 
 MARKER = "<!-- arche:pr-impact -->"
 MAX_CHARS = 60000
@@ -24,3 +27,192 @@ def code(text):
 def cell(text):
     """`code` for use inside a Markdown table cell."""
     return code(text).replace("|", "\\|")
+
+
+REPO_URL = "https://github.com/KooEric/arche"
+_DETAIL_CAPS = (None, 2000, 500, 100, 20, 0)
+_SEED_ORDER = {"removed": 0, "redefined": 1, "added": 2, "file": 3}
+_SEED_LABEL = {"removed": "Removed", "redefined": "Redefined", "added": "Added",
+               "file": "Written by this file"}
+_FILE_LABEL = {"added": "Added", "modified": "Modified", "deleted": "Deleted",
+               "renamed": "Renamed"}
+_STATUS_LABEL = {"verified": "verified", "inferred": "inferred · needs review",
+                 "unresolved": "unresolved · needs review"}
+_REASON_NOTE = {
+    "columns_disabled": "Column lineage is off (`columns: false`).",
+    "base_without_columns": "The base commit has no column data, so column changes could not be compared.",
+    "graph_mismatch": "The two column graphs were built differently, so column changes could not be compared.",
+}
+
+
+def _strip(value, prefix):
+    return value[len(prefix):] if value.startswith(prefix) else value
+
+
+def _capped(lines, cap):
+    """Return (lines to show, whether some were cut)."""
+    if cap is None or len(lines) <= cap:
+        return list(lines), False
+    return lines[:cap] + (["- …"] if cap else []), True
+
+
+def _details(summary, lines, cap):
+    shown, cut = _capped(lines, cap)
+    if not shown:
+        return [], cut
+    return ["<details><summary>" + summary + "</summary>", ""] + shown + ["", "</details>", ""], cut
+
+
+def _head_line(changes, t, run_url):
+    parts = [code(str(changes.get("base", ""))[:7]) + " → " + code(str(changes.get("head", ""))[:7]),
+             t("Changed files: {n}").format(n=len(changes.get("files", [])))]
+    if run_url:
+        parts.append("[" + t("Full report") + "](" + run_url + ")")
+    return " · ".join(parts)
+
+
+def _footer(t, version):
+    note = t("Dependent candidates are possible impacts found from static imports; they do not guarantee an execution path.")
+    return "<sub>" + note + " · arche v" + str(version) + " · [Arche](" + REPO_URL + ")</sub>"
+
+
+def _notes(changes, t):
+    notes = []
+    if not changes.get("impact_available", True):
+        notes.append(t("The dependency graph could not be built for this commit, so dependent candidates were not calculated."))
+    column = changes.get("column_impact") or {}
+    if column.get("truncated"):
+        notes.append(t("Downstream search hit its limit, so only part of the result is shown."))
+    if column.get("reason") in _REASON_NOTE:
+        notes.append(t(_REASON_NOTE[column["reason"]]))
+    return ["> " + note for note in notes]
+
+
+def _more(count, t):
+    return [t("and {n} more").format(n=count - TOP), ""] if count > TOP else []
+
+
+def _column_summary(column, t):
+    used = len(column.get("used_by", []))
+    args = dict(c=len(column["seeds"]), d=len(column.get("affected", [])),
+                t=len(column.get("affected_tables", [])), u=used,
+                f=len(column.get("affected_files", [])))
+    key = ("Changed columns ({c}) may reach {d} downstream columns, {t} tables "
+           "({u} used only as filter or join keys) and {f} files.") if used else \
+          "Changed columns ({c}) may reach {d} downstream columns, {t} tables and {f} files."
+    return t(key).format(**args)
+
+
+def _seed_rows(column, t):
+    seeds = sorted(column["seeds"], key=lambda s: (_SEED_ORDER.get(s.get("change"), 9), s["column"]))
+    rows = ["| " + " | ".join([t("Changed column"), t("Change"), t("Defining file")]) + " |", "|---|---|---|"]
+    for seed in seeds[:TOP]:
+        path = cell(seed["path"]) if seed.get("path") else "—"
+        label = t(_SEED_LABEL.get(seed.get("change"), "Redefined"))
+        rows.append("| " + cell(_strip(seed["column"], "col:")) + " | " + label + " | " + path + " |")
+    return rows + [""] + _more(len(seeds), t)
+
+
+def _downstream_lines(column, t):
+    ordered = sorted(column.get("affected", []), key=lambda a: (a.get("depth", 0), a["column"]))
+    return ["- " + code(_strip(a["column"], "col:")) + " (" + t(_STATUS_LABEL.get(a.get("status"), "unresolved · needs review")) + ")"
+            for a in ordered]
+
+
+def _column_section(column, t, cap):
+    out = ["#### " + t("Column impact"), _column_summary(column, t), ""]
+    out += _seed_rows(column, t)
+    lines = _downstream_lines(column, t)
+    tables = [code(_strip(u["table"], "table:")) for u in column.get("used_by", [])]
+    shown, cut = _capped(lines, cap)
+    if tables:
+        shown_t, cut_t = _capped(tables, cap)
+        shown = (shown + [""] if shown else []) + [t("Tables used only as filter or join keys: {tables}").format(tables=", ".join(shown_t))]
+        cut = cut or cut_t
+    if shown:
+        summary = t("Affected downstream columns: {n}").format(n=len(lines))
+        out += ["<details><summary>" + summary + "</summary>", ""] + shown + ["", "</details>", ""]
+    return out, cut
+
+
+def _candidates(item):
+    comparison = item.get("comparison")
+    if not comparison:
+        return list(item.get("impact", []))
+    side = comparison["base" if item.get("status") == "deleted" else "head"]
+    return None if side.get("state") == "unknown" else list(side.get("paths", []))
+
+
+def _file_cell(item, render=cell):
+    if item.get("old_path"):
+        return render(item["old_path"]) + " → " + render(item["path"])
+    return render(item["path"])
+
+
+def _file_rows(entries, t):
+    rows = ["| " + " | ".join([t("Changed file"), t("Status"), t("Dependent candidates")]) + " |", "|---|---|---|"]
+    for item, found in entries[:TOP]:
+        count = t("Not analyzed") if found is None else str(len(found))
+        rows.append("| " + _file_cell(item) + " | " + t(_FILE_LABEL.get(item.get("status"), "Modified")) + " | " + count + " |")
+    return rows + [""] + _more(len(entries), t)
+
+
+def _file_detail_lines(entries):
+    lines = []
+    for item, found in entries:
+        if found:
+            lines.append("- " + _file_cell(item, code) + " (" + str(len(found)) + ")")
+            lines += ["  - " + code(path) for path in found]
+    return lines
+
+
+def _file_section(changes, t, cap):
+    out = ["#### " + t("File impact")]
+    if not changes.get("impact_available", True):
+        return out + [""], False
+    entries = [(item, _candidates(item)) for item in changes.get("files", [])]
+    entries.sort(key=lambda e: (-(len(e[1]) if e[1] else 0), e[0]["path"]))
+    union = {path for _, found in entries for path in (found or [])}
+    if not union and all(found is not None for _, found in entries):
+        return out + [t("No dependent candidates."), ""], False
+    out += [t("{files} changed files have {n} dependent file candidates.").format(
+        files=len(entries), n=len(union)), ""]
+    out += _file_rows(entries, t)
+    block, cut = _details(t("All dependent candidates"), _file_detail_lines(entries), cap)
+    return out + block, cut
+
+
+def _render(changes, t, version, run_url, cap):
+    column = changes.get("column_impact") or {}
+    out = [MARKER, "### " + t("Arche impact"), "", _head_line(changes, t, run_url), ""]
+    notes = _notes(changes, t)
+    out += notes + [""] if notes else []
+    cut = False
+    if column.get("seeds"):
+        lines, cut = _column_section(column, t, cap)
+        out += lines
+    lines, cut_files = _file_section(changes, t, cap)
+    out += lines
+    if cut or cut_files:
+        out += [t("The list is long, so only part of it is shown. See the full report for all of it."), ""]
+    return "\n".join(out + [_footer(t, version)]) + "\n"
+
+
+def build(changes: dict, lang: str, version: str, run_url: Optional[str] = None) -> str:
+    """Render changes.json as the PR comment body (<= MAX_CHARS)."""
+    t = translator(lang)
+    out = ""
+    for cap in _DETAIL_CAPS:
+        out = _render(changes, t, version, run_url, cap)
+        if len(out) <= MAX_CHARS:
+            break
+    return out
+
+
+def failure(lang: str, version: str, run_url: Optional[str] = None) -> str:
+    """Comment body for a commit that could not be analyzed."""
+    t = translator(lang)
+    lines = [MARKER, "### " + t("Arche impact"), "", t("This commit could not be analyzed."), ""]
+    if run_url:
+        lines += ["[" + t("See the run log") + "](" + run_url + ")", ""]
+    return "\n".join(lines + [_footer(t, version)]) + "\n"

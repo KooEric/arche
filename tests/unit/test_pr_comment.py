@@ -28,3 +28,229 @@ def test_long_names_are_cut():
 def test_constants():
     assert pc.MARKER == "<!-- arche:pr-impact -->"
     assert (pc.MAX_CHARS, pc.TOP, pc.NAME_LIMIT) == (60000, 10, 200)
+
+
+# --- renderer -------------------------------------------------------------
+
+import pytest
+
+
+def _side(*paths, state="analyzed"):
+    return {"state": state, "paths": list(paths)}
+
+
+def _file(path, status="modified", head=(), base=(), head_state="analyzed",
+          base_state="analyzed", old_path=None):
+    item = {
+        "status": status,
+        "path": path,
+        "impact": list(head),
+        "comparison": {"base": _side(*base, state=base_state),
+                       "head": _side(*head, state=head_state)},
+    }
+    if old_path:
+        item["old_path"] = old_path
+    return item
+
+
+def _seed(column, change="redefined", path="models/a.sql"):
+    return {"column": "col:" + column, "change": change,
+            "seed": "file" if change == "file" else "column_diff", "path": path}
+
+
+def _affected(column, status="verified", depth=1):
+    return {"column": "col:" + column, "depth": depth, "kinds": ["direct"],
+            "status": status, "files": []}
+
+
+def _changes(**over):
+    data = {
+        "base": "a1b2c3d" + "0" * 33,
+        "head": "e4f5a6b" + "0" * 33,
+        "impact_available": True,
+        "files": [_file("src/a.py", head=["src/b.py", "src/c.py"])],
+    }
+    data.update(over)
+    return data
+
+
+def _column_impact(**over):
+    data = {
+        "available": True,
+        "seeds": [_seed("mart.revenue.net_amount")],
+        "affected": [_affected("mart.ltv.total_net")],
+        "used_by": [],
+        "affected_files": ["models/x.sql"],
+        "affected_tables": ["mart.ltv"],
+        "truncated": False,
+    }
+    data.update(over)
+    return data
+
+
+def _build(changes, lang="en"):
+    return pc.build(changes, lang, "1.5.0", "https://example.com/run/1")
+
+
+def test_columns_come_before_files():
+    out = _build(_changes(column_impact=_column_impact()))
+    assert out.index("Column impact") < out.index("File impact")
+
+
+def test_no_columns_section_without_seeds():
+    assert "Column impact" not in _build(_changes())
+    out = _build(_changes(column_impact=_column_impact(seeds=[])))
+    assert "Column impact" not in out
+
+
+def test_seed_order_removed_redefined_added():
+    seeds = [_seed("z.added", "added"), _seed("y.redefined", "redefined"),
+             _seed("x.removed", "removed"), _seed("a.file", "file")]
+    out = _build(_changes(column_impact=_column_impact(seeds=seeds)))
+    order = [out.index(n) for n in ("x.removed", "y.redefined", "z.added", "a.file")]
+    assert order == sorted(order)
+    assert "Written by this file" in out
+
+
+def test_seed_without_path_shows_dash():
+    seeds = [_seed("a.b.c", "removed", path=None)]
+    out = _build(_changes(column_impact=_column_impact(seeds=seeds)))
+    assert "| `a.b.c` | Removed | — |" in out
+
+
+def test_downstream_status_labels():
+    affected = [_affected("a.v", "verified"), _affected("a.i", "inferred"),
+                _affected("a.u", "unresolved")]
+    out = _build(_changes(column_impact=_column_impact(affected=affected)), "ko")
+    assert "검증됨" in out
+    assert "추론됨 · 확인 필요" in out
+    assert "해석 못 함 · 확인 필요" in out
+
+
+def test_downstream_sorted_by_depth_then_name():
+    affected = [_affected("b.x", depth=2), _affected("z.x", depth=1), _affected("a.x", depth=2)]
+    out = _build(_changes(column_impact=_column_impact(affected=affected)))
+    assert out.index("z.x") < out.index("a.x") < out.index("b.x")
+
+
+def test_used_by_tables_counted_and_listed():
+    ci = _column_impact(
+        used_by=[{"table": "table:report.alerts", "kinds": [], "status": "verified", "files": []}],
+        affected_tables=["mart.ltv", "report.alerts"],
+    )
+    out = _build(_changes(column_impact=ci), "ko")
+    assert "테이블 2개(그중 필터·조인 키로만 쓰는 테이블 1개)" in out
+    assert "필터·조인 키로만 쓰는 테이블: `report.alerts`" in out
+    assert out.index("</details>") > out.index("`report.alerts`")
+    assert "table:" not in out and "col:" not in out
+
+
+def test_deleted_file_uses_base_side():
+    item = _file("old.py", "deleted", head=["h1.py"], base=["b1.py", "b2.py", "b3.py"])
+    out = _build(_changes(files=[item]))
+    assert "| `old.py` | Deleted | 3 |" in out
+
+
+def test_unknown_state_reads_not_analyzed():
+    item = _file("docs/x.md", head_state="unknown")
+    assert "Not analyzed" in _build(_changes(files=[item]))
+    assert "분석 대상 아님" in _build(_changes(files=[item]), "ko")
+
+
+def test_rename_shows_old_and_new():
+    item = _file("new.py", "renamed", head=["u.py"], old_path="old.py")
+    assert "`old.py` → `new.py`" in _build(_changes(files=[item]))
+
+
+def test_file_without_comparison_falls_back_to_impact():
+    item = {"status": "modified", "path": "a.py", "impact": ["b.py", "c.py"]}
+    assert "| `a.py` | Modified | 2 |" in _build(_changes(files=[item]))
+
+
+def test_files_sorted_by_candidates_then_path():
+    files = [_file("b.py", head=["x"]), _file("a.py", head=["x"]),
+             _file("c.py", head=["x", "y", "z"])]
+    out = _build(_changes(files=files))
+    assert out.index("| `c.py`") < out.index("| `a.py`") < out.index("| `b.py`")
+
+
+def test_more_than_top_rows_says_and_n_more():
+    files = [_file("f%02d.py" % i, head=["x"]) for i in range(14)]
+    out = _build(_changes(files=files))
+    table_rows = [ln for ln in out.splitlines() if ln.startswith("| `f")]
+    assert len(table_rows) == pc.TOP
+    assert "and 4 more" in out
+    assert "외 4개" in _build(_changes(files=files), "ko")
+
+
+def test_impact_unavailable_message():
+    out = _build(_changes(impact_available=False))
+    assert "dependency graph could not be built" in out
+
+
+@pytest.mark.parametrize("reason,needle", [
+    ("columns_disabled", "Column lineage is off"),
+    ("base_without_columns", "base commit has no column data"),
+    ("graph_mismatch", "built differently"),
+])
+def test_each_column_reason_message(reason, needle):
+    ci = _column_impact(available=False, reason=reason, seeds=[], affected=[],
+                        affected_files=[], affected_tables=[])
+    assert needle in _build(_changes(column_impact=ci))
+
+
+def test_truncated_message():
+    out = _build(_changes(column_impact=_column_impact(truncated=True)))
+    assert "hit its limit" in out
+
+
+def test_no_impact_still_renders_short_comment():
+    files = [_file("a.py"), _file("b.py")]
+    out = _build(_changes(files=files))
+    assert "No dependent candidates" in out
+    assert out.splitlines()[0] == pc.MARKER
+
+
+def test_huge_change_stays_under_limit():
+    files = [_file("src/f%04d.py" % i, head=["dep/%04d_%02d.py" % (i, j) for j in range(50)])
+             for i in range(3000)]
+    out = _build(_changes(files=files))
+    assert len(out) <= pc.MAX_CHARS
+    assert "only part of it is shown" in out
+    assert len([ln for ln in out.splitlines() if ln.startswith("| `src/")]) == pc.TOP
+    assert "only part" not in pc.build(_changes(), "en", "1.5.0")
+
+
+def test_hostile_names_are_inert_in_output():
+    item = _file("<img src=x>|@team.py", head=["#12", "[x](http://e)"])
+    out = _build(_changes(files=[item]))
+    assert "`<img src=x>\\|@team.py`" in out
+    stripped = out.replace("`<img src=x>\\|@team.py`", "").replace("`<img src=x>|@team.py`", "")
+    assert "<img" not in stripped
+
+
+def test_first_line_is_marker_and_footer_has_version():
+    out = _build(_changes())
+    assert out.splitlines()[0] == pc.MARKER
+    assert "arche v1.5.0" in out
+    assert "https://github.com/KooEric/arche" in out
+    assert "[Full report](https://example.com/run/1)" in out
+    assert "Full report" not in pc.build(_changes(), "en", "1.5.0")
+
+
+def test_failure_comment():
+    out = pc.failure("en", "1.5.0", "https://example.com/run/1")
+    assert out.splitlines()[0] == pc.MARKER
+    assert "could not be analyzed" in out
+    assert "https://example.com/run/1" in out
+    assert "arche v1.5.0" in out
+    assert "분석하지 못했습니다" in pc.failure("ko", "1.5.0")
+
+
+def test_english_and_korean():
+    changes = _changes(column_impact=_column_impact())
+    en, ko = _build(changes, "en"), _build(changes, "ko")
+    assert en != ko
+    assert "### Arche impact" in en
+    assert "### Arche 영향 분석" in ko and "Arche impact" not in ko
+    assert "컬럼 영향" in ko and "파일 영향" in ko
