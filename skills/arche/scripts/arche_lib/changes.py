@@ -42,7 +42,7 @@ _DEPENDENCY_KINDS = ("IMPORTS", "REFERENCES", "READS")
 
 
 def _reverse_imports(graph: dict) -> dict:
-    """File -> files that depend on it directly.
+    """File -> (file that depends on it directly, edge kind, edge status) triples.
 
     A Terraform module edge points at one representative file of the module
     directory (`module_dir`); every .tf file in that directory is part of the same
@@ -61,26 +61,37 @@ def _reverse_imports(graph: dict) -> dict:
         if (edge.get("kind") in _DEPENDENCY_KINDS and edge.get("status") in ("verified", "inferred")
                 and isinstance(source, str) and source.startswith("file:")
                 and isinstance(target, str) and target.startswith("file:")):
-            reverse[target[5:]].add(source[5:])
+            dependent = (source[5:], edge["kind"], edge["status"])
+            reverse[target[5:]].add(dependent)
             for member in module_files.get(edge.get("module_dir"), ()):
-                reverse[member].add(source[5:])
+                reverse[member].add(dependent)
             if edge.get("glob"):
                 regex = pathref.glob_pattern(edge["glob"])
                 for path in files:
                     if regex.match(path):
-                        reverse[path].add(source[5:])
+                        reverse[path].add(dependent)
     return reverse
 
 
 def _dependents(reverse, seed):
-    seen = {seed}
+    """Files that depend on `seed`, directly or through other dependents.
+
+    Imports are followed transitively, also inferred ones: an import statement is
+    there, only its target was matched by name. A file reached through an inferred
+    REFERENCES or READS edge (a file or table name matched in text) is listed but
+    not walked past: one such guess pulled every importer of the file it reached
+    into the impact (51 files for Arche's action.yml). A verified or import path to
+    the same file still walks past it."""
+    listed = set()
+    walked = {seed}
     queue = deque([seed])
     while queue:
-        for dependent in reverse.get(queue.popleft(), ()):
-            if dependent not in seen:
-                seen.add(dependent)
+        for dependent, kind, status in reverse.get(queue.popleft(), ()):
+            listed.add(dependent)
+            if (status == "verified" or kind == "IMPORTS") and dependent not in walked:
+                walked.add(dependent)
                 queue.append(dependent)
-    return sorted(seen - {seed})
+    return sorted(listed - {seed})
 
 
 def _side_impact(item, side, reverse, files):

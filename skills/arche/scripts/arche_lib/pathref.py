@@ -18,8 +18,9 @@ pattern (`glob`) and how many scanned files match it (`matched`). A reference wi
 A reference with target "name" is a file name attached to a folder chosen at run
 time: `resolve_all` gives the file next to the referring file when there is one,
 else every parsed file whose path ends with the name (inferred, one result each,
-each carrying `matched`, the number of such files). Nothing is kept when no file
-matches. graph.py draws one edge for several matches and links each match to the
+each carrying `matched`, the number of such files). A "local_only" name (one the
+code only compares or lists, not reads) stops after the first step. Nothing is kept
+when no file matches. graph.py draws one edge for several matches and links each match to the
 code in its own folder.
 
 A reference may also carry "rule" (the rule name a match reports), "dynamic" (the
@@ -155,6 +156,8 @@ def resolve_all(ref: dict, index: Index) -> List[dict]:
     local = posixpath.normpath(posixpath.join(ref["base"], spec))
     if local in index.analyzed:
         return [{"status": "inferred", "to": local, "rule": rule}]
+    if ref.get("local_only"):
+        return []
     tail = "/" + spec
     matches = [path for path in index.by_name.get(posixpath.basename(spec), [])
                if path == spec or path.endswith(tail)]
