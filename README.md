@@ -4,6 +4,17 @@
 
 **[GitHub Marketplace](https://github.com/marketplace/actions/arche-pr-impact)** · [Example reports](https://kooeric.github.io/arche/) · [Releases](https://github.com/KooEric/arche/releases) · [한국어](#한국어)
 
+<table>
+<tr>
+<td width="50%"><b>Before you merge: PR impact</b><br><sub>The downstream columns, tables and files a change reaches, in one PR comment, split into verified and inferred.</sub></td>
+<td width="50%"><b>On a new codebase: the map</b><br><sub>Key files, the dependency map, screen to code, SQL column lineage. Every claim cites a source line.</sub></td>
+</tr>
+<tr>
+<td><img src="docs/examples/promo/arche-en.gif" alt="Arche PR impact demo: a change to how amount is computed in stage.sql makes stage.orders.amount reach eight downstream columns, five verified and three inferred, summarized in a PR comment"></td>
+<td><img src="docs/examples/promo/arche-map-en.gif" alt="Arche codebase map demo: repository overview, key files, dependency map, a screen control linked to lines in app.js, mart.revenue column lineage, and the evidence app.js:4-8 matched against the real code"></td>
+</tr>
+</table>
+
 ## PR impact comment
 
 ```yaml
