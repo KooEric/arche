@@ -12,6 +12,7 @@ from pathlib import Path
 
 import carry as carry_step
 import data_profile
+import fons_link
 import imports
 import map as atlas_map
 import render
@@ -65,6 +66,9 @@ def main(argv):
     parser.add_argument("--data-map", metavar="FILE", help="data-map.json naming the dataset of a table")
     parser.add_argument("--max-rows", type=int, help="rows read per dataset when profiling")
     parser.add_argument("--show-values", action="store_true", help="show common values of columns that do not look sensitive")
+    parser.add_argument("--fons", action="store_true",
+                        help="link tables to the user's fons sources by running `fons catalog --json` (names only)")
+    parser.add_argument("--fons-catalog", metavar="FILE", help="link tables using a saved `fons catalog --json` instead")
     imports.add_column_options(parser)
     args = parser.parse_args(argv)
     imports.check_column_options(args)
@@ -85,6 +89,14 @@ def main(argv):
     resolved = imports.main(["--out", out, *[arg for directory in args.jpath for arg in ("--jpath", directory)],
                              *column_options])
     profiled = data_profile.main(_profile_args(out, args)) if args.data else None
+    if args.fons or args.fons_catalog:
+        linked = fons_link.main(["--out", out, *(["--catalog", args.fons_catalog] if args.fons_catalog else [])])
+    else:
+        linked = None
+        try:
+            (Path(out) / fons_link.FONS_FILE).unlink()  # links from an earlier run describe sources this run did not read
+        except FileNotFoundError:
+            pass
     if not args.data:
         # a profile left by an earlier --data run describes data this run was not given
         _drop_profile(out)
@@ -113,6 +125,7 @@ def main(argv):
         **({"carried": {key: value for key, value in carried.items() if key != "step"}} if carried else {}),
         "map_warnings": mapped["warnings"],
         "gaps": {"open": mapped["gaps_open"], "answered": mapped["gaps_answered"], "closed": mapped["gaps_closed"]},
+        **({"fons": {key: value for key, value in linked.items() if key != "step"}} if linked else {}),
         **({"profile": {key: value for key, value in profiled.items() if key != "step"}} if profiled else {}),
         **({"chart_warnings": rendered["chart_warnings"]} if rendered.get("chart_warnings") else {}),
     }

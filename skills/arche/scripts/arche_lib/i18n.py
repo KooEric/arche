@@ -231,6 +231,15 @@ _KO = {
     "Generated file": "생성된 파일",
     "Vendored code": "vendor 코드",
     "Oversized file": "너무 큰 파일",
+    # fons sources
+    "fons sources": "fons 소스",
+    "Registered sources": "등록된 소스",
+    "none": "없음",
+    "not listed": "목록 못 읽음",
+    "Tables matched to the sources registered in fons by name only. A verified link means the source holds a table of exactly that name; an inferred one matched part of the name, so check it. No rows were read.":
+        "fons에 등록된 소스와 이름만으로 맞춘 테이블입니다. 검증됨은 그 소스에 정확히 같은 이름의 테이블이 있다는 뜻이고, 추론됨은 이름 일부만 맞았으니 확인이 필요합니다. 데이터 행은 읽지 않았습니다.",
+    "No table here is held by a fons source.": "fons 소스에 있는 테이블이 없습니다.",
+    "Tables no fons source holds": "어느 fons 소스에도 없는 테이블",
     # Table data
     "Table data": "테이블 데이터",
     "Datasets": "데이터셋",
