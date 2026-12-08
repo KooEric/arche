@@ -47,8 +47,14 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            echo 'Release already exists; refusing to overwrite.' >&2
-            exit 1
+            # A release made on GitHub's web page creates the tag and an empty release together:
+            # fill it. A release that already has the archive is never overwritten.
+            if gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | grep -qx 'arche.zip'; then
+              echo 'Release already has its archives; refusing to overwrite.' >&2
+              exit 1
+            fi
+            gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/arche-release/arche.zip" "$RUNNER_TEMP/arche-release/arche-eval.zip" "$RUNNER_TEMP/arche-release/SHA256SUMS"
+            exit 0
           fi
           flags=()
           if [[ "$RELEASE_TAG" == *-* ]]; then flags+=(--prerelease); fi

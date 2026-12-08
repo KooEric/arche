@@ -1,7 +1,9 @@
 # Arche 릴리스 노트
 
-## 1.5.1
+## 1.6.0
 
+- fons 소스 연결: [fons](https://github.com/KooEric/fons)에 등록한 데이터 소스와 코드의 SQL 테이블을 맞춥니다. `arche.py REPO --fons`(또는 `fons_link.py --out OUT`)가 `fons catalog --json`을 실행해 소스마다 가진 테이블 이름을 읽고, 저장해 둔 결과는 `--fons-catalog FILE`(`--catalog FILE`)로 줍니다. `fons.json`에 테이블마다 소스, 검증됨·추론됨, 바로 볼 수 있는 `fons peek` 명령이 남고, 리포트의 Tables 섹션에 "fons 소스" 블록이 생깁니다. 데이터 행은 읽지 않으며 fons 0.2 이상이 필요합니다.
+- 릴리스: GitHub 웹에서 만든 릴리스(태그와 릴리스가 함께 생김)에도 `release.yml`이 압축본을 올립니다. 압축본이 이미 있는 릴리스는 그대로 거절합니다.
 - 리포트 띄어쓰기: 핵심 파일 카드 제목(진입점 후보, 가장 많이 의존되는 파일, 가장 큰 파일)의 단어가 붙어 보이던 문제를 고쳤습니다. 고정폭 제목에 쓰는 좁은 단어 간격(`word-spacing: -.22em`)이 일반 글꼴인 카드 제목에도 걸려 공백이 사라졌습니다. 공개 예제 리포트와 README의 CLI 스크린샷도 다시 만들었습니다.
 - 리포트 표기: `report.html`도 PR 댓글처럼 실행 때 정해지는 이름 부분(`{}`)을 `{{…}}`로 보이고(`{{…}}.ledger`, dbt 모델 `{{…}}_marts.orders`), 그런 이름이 있는 컬럼 lineage·컬럼 영향 영역에 뜻을 한 줄로 밝힙니다. `graph.json`·`columns.json`·`changes.json`의 id는 그대로 `{}`입니다. 파일 경로는 바꾸지 않습니다.
 
