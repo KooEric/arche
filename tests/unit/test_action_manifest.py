@@ -55,7 +55,7 @@ def test_release_moves_v1_only_for_stable_tags():
 
 
 def test_version_is_1_5_1():
-    assert '__version__ = "1.5.1"' in INIT
+    assert '__version__ = "1.6.0"' in INIT
 
 
 ARCHE_PR = (REPO_ROOT / ".github" / "workflows" / "arche-pr.yml").read_text(encoding="utf-8")
