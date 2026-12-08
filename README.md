@@ -4,6 +4,17 @@
 
 **[GitHub Marketplace](https://github.com/marketplace/actions/arche-pr-impact)** · [Example reports](https://kooeric.github.io/arche/) · [Releases](https://github.com/KooEric/arche/releases) · [한국어](#한국어)
 
+<table>
+<tr>
+<td width="50%"><b>Before you merge: PR impact</b><br><sub>The downstream columns, tables and files a change reaches, in one PR comment, split into verified and inferred.</sub></td>
+<td width="50%"><b>On a new codebase: the map</b><br><sub>Key files, the dependency map, screen to code, SQL column lineage. Every claim cites a source line.</sub></td>
+</tr>
+<tr>
+<td><img src="docs/examples/promo/arche-en.gif" alt="Arche PR impact demo: a change to how amount is computed in stage.sql makes stage.orders.amount reach eight downstream columns, five verified and three inferred, summarized in a PR comment"></td>
+<td><img src="docs/examples/promo/arche-map-en.gif" alt="Arche codebase map demo: repository overview, key files, dependency map, a screen control linked to lines in app.js, mart.revenue column lineage, and the evidence app.js:4-8 matched against the real code"></td>
+</tr>
+</table>
+
 ## PR impact comment
 
 ```yaml
@@ -51,6 +62,17 @@ Then open the repository and run `/arche:arche`. Python 3.9 or later is required
 **처음 보는 코드, AI가 고친 코드를 어디서부터 읽어야 할지 알려 주는 지도.** Arche는 레포를 스캔해 핵심 파일, 의존성, 화면·명령에서 코드까지의 흐름을 오프라인 HTML로 그리고, 모든 설명에 소스 줄을 붙이는 [Agent Skill](https://agentskills.io/specification)입니다. 스킬 식별자는 **`arche`**입니다.
 
 **[예제 리포트 바로 보기](https://kooeric.github.io/arche/)** · [PR 댓글 Action](#pr-댓글-github-action) · [공개 로드맵](docs/ROADMAP.md) · [에이전트 평가](docs/evaluation.md) · [릴리스](https://github.com/KooEric/arche/releases)
+
+<table>
+<tr>
+<td width="50%"><b>처음 볼 때: 코드 지도</b><br><sub>핵심 파일, 의존성 맵, 화면에서 코드로, SQL 컬럼 흐름. 모든 설명에 소스 줄 근거.</sub></td>
+<td width="50%"><b>고칠 때: PR 영향 범위</b><br><sub>바뀐 컬럼이 닿는 하류 컬럼·테이블·파일을 PR 댓글로. 검증됨과 추론됨을 나눠서.</sub></td>
+</tr>
+<tr>
+<td><img src="docs/examples/promo/arche-map-ko.gif" alt="Arche 코드 지도 데모: 레포 개요, 핵심 파일, 의존성 맵, 화면 컨트롤에서 app.js 줄로, mart.revenue 컬럼 lineage, 근거 app.js:4-8을 실제 코드와 맞춰 보는 장면"></td>
+<td><img src="docs/examples/promo/arche-ko.gif" alt="Arche PR 영향 데모: stage.sql에서 amount 계산식을 바꾸자 stage.orders.amount가 하류 컬럼 8개로 이어지고, 검증됨 5개와 추론됨 3개가 PR 댓글로 정리되는 장면"></td>
+</tr>
+</table>
 
 > arche는 [de-arsenal](https://github.com/KooEric/de-arsenal)과 함께 **AI가 바꾼 코드와 데이터를, 믿기 전에 확인한다**는 생각으로 묶여 있습니다. arche가 코드 변경이 어디까지 닿는지 짚고, de-arsenal의 `libra diff`가 그 SQL 변경으로 결과 데이터가 얼마나 달라졌는지 웨어하우스 안에서 잽니다. arche의 변경 스냅샷을 넘기면 데이터 차이마다 원인일 가능성이 높은 코드 줄이 붙습니다.
 
