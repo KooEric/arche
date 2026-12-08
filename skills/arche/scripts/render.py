@@ -65,6 +65,21 @@ def read_profile(out, graph):
     return profile
 
 
+def read_fons(out, graph):
+    """fons.json of this snapshot, or None when the run did not link to fons sources."""
+    path = out / "fons.json"
+    if not path.exists():
+        return None
+    fons = read_json(path)
+    if not isinstance(fons, dict) or fons.get("fons_version") != 1:
+        raise IntegrityError("fons.json has an unsupported fons_version; run fons_link.py again")
+    if fons.get("inventory_sha256") != graph["inventory_sha256"]:
+        raise IntegrityError("fons.json describes a different snapshot; run fons_link.py again")
+    if not all(isinstance(fons.get(key), list) for key in ("sources", "links", "tables_without_source")):
+        raise IntegrityError("fons.json lacks sources, links or tables_without_source; run fons_link.py again")
+    return fons
+
+
 COLUMN_SECTIONS = ("columns", "edges", "unresolved", "statements")
 
 
@@ -154,6 +169,7 @@ def main(argv):
             base_findings = base_audit["findings"]
             finding_delta = delta(base_findings, findings)
         profile = read_profile(out, graph)
+        fons = read_fons(out, graph)
         gaps_doc = load_gaps(out, graph)[0]
         atlas_path = out / "atlas.json"
         atlas = read_json(atlas_path, share_strings=True) if atlas_path.exists() else None
@@ -167,7 +183,7 @@ def main(argv):
         atlas_html = render_map(MAP_TEMPLATE.read_text(encoding="utf-8"), atlas, args.lang, editor=editor)
         gap_states = atlas.get("gaps")
         del atlas  # drawn already; the report needs only the gap states, so it is not held while the report is built
-        report = render_chunks(TEMPLATE.read_text(encoding="utf-8"), graph, commits, check, modules=modules, tour=tour, changes=changes, findings=findings, finding_delta=finding_delta, lang=args.lang, profile=profile, columns=lambda: read_columns(out, graph),
+        report = render_chunks(TEMPLATE.read_text(encoding="utf-8"), graph, commits, check, modules=modules, tour=tour, changes=changes, findings=findings, finding_delta=finding_delta, lang=args.lang, profile=profile, fons=fons, columns=lambda: read_columns(out, graph),
                                activity=activity, chart_warnings=chart_warnings,
                                gaps=({"doc": gaps_doc, "states": gap_states} if gaps_doc else None),
                                **({"lazy_file_limit": float("inf")} if args.full_details else {}))

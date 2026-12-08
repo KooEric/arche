@@ -12,7 +12,7 @@ from html import escape
 from .focus import select_steps
 from .i18n import translator
 from .pagefill import fill_template
-from . import report_charts, report_columns, report_gaps
+from . import names, report_charts, report_columns, report_gaps
 from .report_data import has_tables, matched_datasets, shown_tables, table_data
 
 KEY_FILE_LIMIT = 8
@@ -591,7 +591,25 @@ def _readers(links):
     return f'{shown}, {T("+{count} more").format(count=hidden)}' if hidden > 0 else shown
 
 
-def _tables(graph, anchors, profile=None, columns=None, charts=None):
+def _fons_sources(fons):
+    """Where each table lives among the user's fons sources, with the command that shows it."""
+    by_table = defaultdict(list)
+    for item in fons["links"]:
+        status = T("verified") if item["status"] == "verified" else T("inferred")
+        by_table[item["table"]].append(f'{_code(item["source"])} ({escape(item["kind"])}, {status}) · {_code(item["command"])}')
+    rows = [f'{_code(names.display(table))} → ' + "; ".join(found) for table, found in sorted(by_table.items())]
+    sources = ", ".join(f'{_code(s["name"])} {s["tables"]}' + (f' <span class="muted">{T("not listed")}</span>' if "error" in s else "")
+                        for s in fons["sources"])
+    lead = T("Tables matched to the sources registered in fons by name only. A verified link means the source holds a table of exactly that name; an inferred one matched part of the name, so check it. No rows were read.")
+    missing = fons["tables_without_source"]
+    return (f'<h3>{T("fons sources")} <span class="count">{len(by_table)}</span></h3><p>{lead}</p>'
+            f'<p>{T("Registered sources")}: {sources or T("none")}</p>'
+            + (_items(rows, "") if rows else f'<p class="empty">{T("No table here is held by a fons source.")}</p>')
+            + (f'<details class="group"><summary>{T("Tables no fons source holds")} <span class="count">{len(missing)}</span></summary>'
+               + _items([_code(names.display(t)) for t in missing], "") + '</details>' if missing else ""))
+
+
+def _tables(graph, anchors, profile=None, columns=None, charts=None, fons=None):
     """Column lineage, profiled table data, tables read here and written nowhere scanned, and names not followed.
     `columns` may be a function that loads columns.json: the document is then held only while this section
     is drawn, not while the rest of a large report is put together."""
@@ -599,7 +617,7 @@ def _tables(graph, anchors, profile=None, columns=None, charts=None):
         columns = columns()
     external = graph.get("external_tables", [])
     reads = [edge for edge in graph["edges"] if edge.get("kind") == "READS"]
-    if not external and not reads and not has_tables(graph, profile) and not columns:
+    if not external and not reads and not has_tables(graph, profile) and not columns and not fons:
         return ""
     lineage = report_columns.ColumnLineage(columns, T, lambda path: _file_link("file:" + path, anchors)) if columns else None
     by_reason = defaultdict(list)
@@ -613,7 +631,7 @@ def _tables(graph, anchors, profile=None, columns=None, charts=None):
     head = lineage.section(shown_tables(graph, profile) if has_tables(graph, profile) else ()) if lineage else ""
     # The column panels are drawn; release the document before the section's text is put together.
     del lineage, columns
-    parts = [head, data, f'<h3>{T("External tables")} <span class="count">{count}</span></h3>',
+    parts = [head, data, _fons_sources(fons) if fons else "", f'<h3>{T("External tables")} <span class="count">{count}</span></h3>',
              _external_tables(external, anchors) or f'<p class="empty">{T("Every table read here is written by a scanned SQL file.")}</p>']
     del head, data
     for reason, title in _UNRESOLVED_READS:
@@ -655,19 +673,19 @@ def render(template, graph, commits, readonly_check, **options):
 
 
 def render_chunks(template, graph, commits, readonly_check, *, modules=None, tour=None, changes=None, findings=None, finding_delta=None, lang="en",
-                  lazy_file_limit=LAZY_FILE_LIMIT, profile=None, columns=None, activity=None, chart_warnings=None, gaps=None):
+                  lazy_file_limit=LAZY_FILE_LIMIT, profile=None, columns=None, activity=None, chart_warnings=None, gaps=None, fons=None):
     """The report page as pieces in order; joining them gives `render`."""
     global _translate
     previous, _translate = _translate, translator(lang)
     try:
         return _render(template, graph, commits, readonly_check, modules, tour, changes, findings or [], finding_delta, lang, lazy_file_limit, profile, columns,
-                       activity, chart_warnings, gaps)
+                       activity, chart_warnings, gaps, fons)
     finally:
         _translate = previous
 
 
 def _render(template, graph, commits, readonly_check, modules, tour, changes, findings, finding_delta, lang, lazy_file_limit, profile=None, columns=None,
-            activity=None, chart_warnings=None, gaps=None):
+            activity=None, chart_warnings=None, gaps=None, fons=None):
     repo = graph["repo"]
     files = [node for node in graph["nodes"] if node["type"] == "file"]
     anchors = {file["id"]: f"file-{index}" for index, file in enumerate(files)}
@@ -729,7 +747,7 @@ def _render(template, graph, commits, readonly_check, modules, tour, changes, fi
          sum(1 for edge in edges if edge.get("kind") == "REFERENCES" and edge["to"] and "via" in edge) or None,
          _config_references(edges, anchors)),
         ("tables", T("Tables"), len({item["table"] for item in graph.get("external_tables", [])}) or None,
-         _tables(graph, anchors, profile, columns, charts)),
+         _tables(graph, anchors, profile, columns, charts, fons)),
         ("files", T("Dependencies"), len(files), _section("files", T("File dependencies"), file_list)),
         ("changes", T("Changes"), len(changes["files"]) if changes else None, _section("changes", T("Changes and impact"), _changes(changes, anchors, charts))),
         ("audit", T("Audit"), (len(findings) + cycle_count) or None,
