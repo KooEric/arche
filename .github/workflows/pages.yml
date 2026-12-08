@@ -1,7 +1,7 @@
 name: pages
 
-# Publishes the example reports in docs/examples/first-run and the posts in
-# docs/blog (under /blog) to GitHub Pages.
+# Publishes the example reports in docs/examples/first-run to GitHub Pages.
+# docs/blog only holds redirects: the posts now live on kooeric.github.io.
 # One-time setup: Settings → Pages → Build and deployment → Source: GitHub Actions.
 
 on:
@@ -37,7 +37,6 @@ jobs:
           mkdir -p _site/blog
           cp -R docs/examples/first-run/. _site/
           cp -R docs/blog/. _site/blog/
-          cp docs/examples/pr-comment/en.png docs/examples/pr-comment/ko.png _site/blog/pr-impact/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

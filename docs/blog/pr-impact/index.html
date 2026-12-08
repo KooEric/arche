@@ -3,121 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>One line in stage.sql, eight columns downstream · Arche</title>
-<meta name="description" content="Arche is a GitHub Action that comments on a pull request with the downstream SQL columns, tables and files a change can reach, from a static scan of the base and head commits.">
-<link rel="alternate" hreflang="ko" href="ko.html">
-<link rel="stylesheet" href="../blog.css">
+<title>One line in stage.sql, eight columns downstream</title>
+<link rel="canonical" href="https://kooeric.github.io/en/arche-pr-impact/">
+<meta http-equiv="refresh" content="0; url=https://kooeric.github.io/en/arche-pr-impact/">
+<meta name="robots" content="noindex">
+<style>
+body { margin: 0; background: #f4f6f8; color: #15202b; font: 17px/1.65 "IBM Plex Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 4rem 1.25rem; }
+p { margin: 0 0 1rem; }
+.project { color: #7353c2; font-weight: 600; font-size: 0.95rem; }
+h1 { margin: 0 0 1rem; font-size: 2.2rem; line-height: 1.15; letter-spacing: -0.02em; word-break: keep-all; }
+a { color: #2f6fc2; }
+</style>
 </head>
 <body>
-<nav class="site-nav" aria-label="Site">
-  <a class="brand" href="../../">Arche</a>
-  <span><a href="https://github.com/KooEric/arche">GitHub</a> · <a href="ko.html" hreflang="ko" lang="ko">한국어</a></span>
-</nav>
 <main>
-<article>
-  <header class="post-head">
-    <p class="kicker">Arche PR impact · December 2026</p>
-    <h1>One line in stage.sql, eight columns downstream</h1>
-    <p class="dek">A GitHub Action that tells the reviewer which SQL columns a pull request can reach before anyone merges it.</p>
-    <p class="byline">KooEric · <a href="https://github.com/marketplace/actions/arche-pr-impact">GitHub Marketplace</a></p>
-  </header>
-
-  <p>You open a pull request that changes one expression in a staging table. The amount column now comes in cents instead of dollars, so you divide by 100:</p>
-
-<pre class="diff"><code>  CREATE TABLE stage.orders AS
-<span class="del">- SELECT o.id AS order_id, o.cust_id, o.amt AS amount, o.status, o.ts</span><span class="add">+ SELECT o.id AS order_id, o.cust_id, o.amt / 100 AS amount, o.status, o.ts</span>  FROM raw.orders o
-  WHERE o.deleted = false;</code></pre>
-
-  <p>The diff shows one line in <code>dags/sql/stage.sql</code>. Your reviewer reads it, agrees with the arithmetic, and approves. Neither of you opened the seven SQL files that depend on it, and one of them ranks customers by a total built from that amount.</p>
-
-  <p>Arche reads both commits of the pull request and posts this comment:</p>
-
-  <figure class="wide">
-    <img src="en.png" width="1660" height="1888" loading="lazy"
-         alt="Arche comment on the pull request: stage.orders.amount is redefined in dags/sql/stage.sql and may reach eight downstream columns. Five are marked verified and three inferred, needing review. mart.revenue uses the change as an order key. Seven files depend on stage.sql.">
-    <figcaption>The comment Arche left on the change above, run on the column-lineage sample in the Arche repository.</figcaption>
-  </figure>
-
-  <h2>Reading the comment</h2>
-
-  <ul class="legend">
-    <li><strong>Changed column.</strong> <code>stage.orders.amount</code>, redefined, with the file that defines it. Arche also reports new and removed columns.</li>
-    <li><strong>Verified.</strong> Arche traced the column through the SQL, step by step, to <code>mart.paid.amount</code> or <code>mart.balances.balance</code>. You can skim these.</li>
-    <li><strong>Inferred · needs review.</strong> Arche matched the name but could not trace every step. <code>mart.revenue.net_amount</code> reads <code>amount</code> through a CTE that reuses the name <code>orders</code>. Open these first.</li>
-    <li><strong>Used as keys.</strong> <code>mart.revenue</code> orders a window by a total built from <code>amount</code>. A unit change there reorders <code>rank_in_region</code> without touching a single value you would eyeball.</li>
-    <li><strong><code>{{…}}</code></strong> marks a name part that only exists at run time, such as a schema set by an Airflow variable. Arche keeps the column and shows you where the name stays open.</li>
-  </ul>
-
-  <p>Below the columns, the file section lists the seven files that depend on <code>stage.sql</code>. Those are candidates from static references, not proven execution paths, and the comment says so.</p>
-
-  <h2>How it works</h2>
-
-  <p>Arche runs no SQL. It parses the files in the base commit and the head commit, builds column lineage for each, and compares the two graphs. The comment shows the difference.</p>
-
-  <div class="two-col">
-    <div>
-      <h3>It follows</h3>
-      <ul>
-        <li>CTEs and subqueries</li>
-        <li><code>UNION</code>, <code>INSERT … SELECT</code>, <code>MERGE</code></li>
-        <li>dbt <code>ref()</code> and <code>source()</code></li>
-        <li>Airflow and Hive SQL with Jinja templates</li>
-      </ul>
-    </div>
-    <div>
-      <h3>It skips, and says so</h3>
-      <ul>
-        <li>SQL built inside Python strings</li>
-        <li>Columns a macro generates</li>
-        <li>Default schemas and views defined outside the repo</li>
-        <li>Renames done with <code>ALTER</code></li>
-      </ul>
-    </div>
-  </div>
-
-  <p>It runs on the Python 3.9 standard library that ships on GitHub runners. No package install, no warehouse credentials, and Arche sends nothing outside GitHub: the comment goes through the GitHub API and the report stays a workflow artifact.</p>
-
-  <h2>Setup</h2>
-
-  <p>Add one workflow file. <code>fetch-depth: 0</code> gives Arche the base commit to compare against.</p>
-
-<pre><code>name: arche
-on:
-  pull_request:
-concurrency:
-  group: arche-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-permissions:
-  contents: read
-  pull-requests: write
-jobs:
-  impact:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: KooEric/arche@v1</code></pre>
-
-  <ul>
-    <li>One comment per pull request. Each push edits it in place.</li>
-    <li>A failed analysis leaves a warning and never blocks the merge.</li>
-    <li>Pull requests from forks get a read-only token, so the result goes to the Job Summary.</li>
-    <li>The full HTML report uploads as the <code>arche-report</code> artifact. Set <code>upload-report: false</code> to skip it.</li>
-    <li><code>lang: ko</code> writes the comment in Korean. <code>columns: false</code> turns column lineage off and keeps the file section.</li>
-  </ul>
-
-  <h2>Where it came from</h2>
-
-  <p>Arche started as an Agent Skill for mapping a repository you didn't write: key files, dependencies, feature flows and column lineage, each claim tied to a source line, in an offline HTML report. The PR comment runs the same scan on two commits. You can try the skill in Claude Code with two lines:</p>
-
-<pre><code>/plugin marketplace add KooEric/arche
-/plugin install arche@arche</code></pre>
-
-  <p>The <a href="../../">example reports</a> show what the skill produces on two small sample repositories.</p>
-
-  <p class="end">Arche is MIT licensed. If the lineage stops somewhere it shouldn't on your dbt or Airflow repository, <a href="https://github.com/KooEric/arche/issues">open an issue</a> with the SQL shape that broke it.</p>
-</article>
+  <p class="project">arche</p>
+  <h1>One line in stage.sql, eight columns downstream</h1>
+  <p>This post has moved to kooeric.github.io. <a href="https://kooeric.github.io/en/arche-pr-impact/">Read it there</a></p>
 </main>
+<script>location.replace("https://kooeric.github.io/en/arche-pr-impact/");</script>
 </body>
 </html>
