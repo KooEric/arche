@@ -1,5 +1,10 @@
 # Arche 릴리스 노트
 
+## 1.7.0
+
+- fons 맥락 파일: `arche.py REPO --fons`(또는 `--fons-catalog FILE`) 실행이 `fons-context.json`도 만듭니다(`fons_context.py --out OUT`로 따로 만들 수도 있습니다). 코드가 fons 소스의 테이블로 만드는 테이블마다 읽는 테이블, 조인 조건, 남기는 행(`WHERE`), 컬럼 계산식을 파일과 줄 번호와 함께 4,000자 안으로 정리합니다. `fons mcp --context fons-context.json`(fons 0.3 이상)으로 넘기면 fons로 질문하는 에이전트가 처음부터 회사의 정의대로 쿼리를 씁니다. 테이블 이름과 SQL만 담고 데이터 행은 담지 않습니다.
+- 컬럼 lineage: `columns.json`의 filter·join_key 연결선에 조건 원문(`expression`)이 붙습니다. [Libra](https://github.com/KooEric/de-arsenal/tree/main/packages/libra)(de-arsenal 1.4 이상)는 두 커밋의 이 값을 비교해, 같은 컬럼을 읽지만 내용이 바뀐 조건을 변경 원인 후보로 짚습니다.
+
 ## 1.6.0
 
 - fons 소스 연결: [fons](https://github.com/KooEric/fons)에 등록한 데이터 소스와 코드의 SQL 테이블을 맞춥니다. `arche.py REPO --fons`(또는 `fons_link.py --out OUT`)가 `fons catalog --json`을 실행해 소스마다 가진 테이블 이름을 읽고, 저장해 둔 결과는 `--fons-catalog FILE`(`--catalog FILE`)로 줍니다. `fons.json`에 테이블마다 소스, 검증됨·추론됨, 바로 볼 수 있는 `fons peek` 명령이 남고, 리포트의 Tables 섹션에 "fons 소스" 블록이 생깁니다. 데이터 행은 읽지 않으며 fons 0.2 이상이 필요합니다.
