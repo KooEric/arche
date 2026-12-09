@@ -6,6 +6,7 @@ from .python_filerefs import file_refs
 from .python_http import routes_and_mounts
 from .python_yamlrefs import yaml_refs
 from .python_resolve import Context, build_context, resolve
+from .python_sql import embedded_sql
 
 __all__ = ["Context", "build_context", "extract", "resolve"]
 
@@ -15,4 +16,8 @@ def extract(path: str, text: str) -> dict:
     result["http_routes"], result["http_mounts"], result["http_routers"] = routes_and_mounts(path, text, tree)
     result["file_refs"] = file_refs(path, text, tree)
     result["path_refs"] = yaml_refs(path, text, tree)
+    queries = embedded_sql(tree)
+    if queries:
+        result["embedded_sql"] = [{"name": q["name"], "line": q["line"]} for q in queries]
+        result["_embedded_sql_text"] = {q["name"]: q["sql"] for q in queries}
     return result

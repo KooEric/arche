@@ -2,6 +2,8 @@
 
 ## 다음 릴리스
 
+- Python 안의 SQL: 모듈 수준 문자열 상수로 쓴 쿼리(`FUNNEL_SQL = f"WITH a AS ({ACTIVITY}) ..."`)를 코드를 실행하지 않고 Python이 import 때 만드는 그대로 접어서 읽습니다. 다른 문자열 상수만 쓰는 f-string과 `+`를 접고, 함수 호출·형식 지정이 들어간 상수는 건너뜁니다. 각 쿼리는 `파일#상수` 가상 SQL(`create view 상수 as ...`)로 컬럼 lineage와 fons 맥락에 들어가고, 읽는 테이블은 그 Python 파일의 외부 테이블(`sql_constant`)로 graph.json에 남습니다. 노드는 Python 파일 그대로입니다.
+- fons 맥락의 CTE 정의: 최종 SELECT가 CTE 컬럼을 쓰면(`sum(mature) AS m_signed_up`) 그 정의(`u.c <= date('now', '-7 days') AS mature`)와, 정의가 다시 쓰는 CTE 컬럼까지 `where` 줄에 붙입니다. 원천 컬럼과 이어지지 않는 최종 컬럼(`count(*) AS signed_up`)도 columns에 넣습니다.
 - fons 맥락 파일의 긴 규칙: 필터·조인 조건 원문(`expression`)을 200자에서 자르지 않고 1,500자까지 남깁니다. 테스트 계정 제외처럼 긴 회사 규칙이 잘려서 에이전트가 반쪽 규칙으로 쿼리를 쓰던 문제입니다. 여러 테이블이 같은 긴 조건을 쓰면 맨 위 "Rules several tables keep"에 `R1: …`로 한 번만 쓰고 블록에서는 `rule R1`로 부릅니다. 같은 테이블 안에서 더 긴 조건에 들어 있는 조건(서브쿼리의 `WHERE`)은 뺍니다. picca 실데이터 벤치마크에서 맥락이 2,343자로 줄고 잘려 나가던 `funnel` 블록이 들어가, fons+arche 정답률이 0/24에서 21/24가 됐습니다.
 
 ## 1.7.0

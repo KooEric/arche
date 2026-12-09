@@ -10,6 +10,7 @@ from . import SCHEMA_VERSION, column_lineage, dbt, fileref, lineage, pathref
 from .errors import ParseError
 from .httpmatch import connect, join_path
 from .jsonio import inventory_digest
+from .langs import python_sql
 from .langs.registry import adapter_for
 
 ReadPath = Callable[[str], Optional[str]]
@@ -35,6 +36,58 @@ def _extract_all(analyzed: List[dict], read_path: ReadPath) -> Tuple[Dict[str, d
         except ParseError:
             failures.append(path)
     return extracted, failures
+
+
+def _embedded_sql(analyzed: List[dict], extracted: Dict[str, dict], read_path: ReadPath):
+    """Virtual SQL files for the queries kept in Python constants (see langs/python_sql.py):
+    ([{"path": ...}], a read_path that also reads them). Only column lineage and table reads
+    see them; the graph keeps the Python file as its node."""
+    texts: Dict[str, str] = {}
+    for entry in analyzed:
+        found = extracted.get(entry["path"], {}).pop("_embedded_sql_text", None)
+        for name, sql in (found or {}).items():
+            vpath = python_sql.virtual_path(entry["path"], name)
+            texts[vpath] = python_sql.virtual_text(name, sql)
+            extracted[vpath] = adapter_for("sql").extract(vpath, texts[vpath])
+    if not texts:
+        return [], read_path
+
+    def read(path: str):
+        return texts[path] if path in texts else read_path(path)
+    return [{"path": path, "lang": "sql"} for path in sorted(texts)], read
+
+
+def _from_python(reads: List[dict], external_tables: List[dict], extracted: Dict[str, dict]):
+    """READS edges and outside tables found in a Python file's SQL, given to that file and the
+    constant's line."""
+    def place(file_id: Optional[str]):
+        """(python file id, constant, constant's line) for a virtual file id, else None."""
+        parts = python_sql.split_virtual(file_id[len("file:"):]) if file_id and file_id.startswith("file:") else None
+        if parts is None:
+            return None
+        line = next((q["line"] for q in extracted.get(parts[0], {}).get("embedded_sql", []) if q["name"] == parts[1]), 1)
+        return _file_id(parts[0]), parts[1], line
+
+    def own(item: dict) -> dict:
+        found = place(item["from"])
+        if found is None:
+            return item
+        item = {**item, "from": found[0], "sql_constant": found[1]}
+        if "evidence" in item:
+            item["evidence"] = {**item["evidence"], "path": found[0][len("file:"):], "line": found[2]}
+        else:
+            item["line"] = found[2]
+        target = place(item.get("to"))
+        if target is not None:
+            item["to"] = target[0]
+        return item
+    seen, externals = set(), []
+    for item in sorted(map(own, external_tables), key=lambda x: (x["from"], x["line"], x["table"])):
+        if (item["from"], item["table"]) not in seen:
+            seen.add((item["from"], item["table"]))
+            externals.append(item)
+    edges = [edge for edge in map(own, reads) if edge.get("to") != edge["from"]]
+    return edges, sorted(externals, key=lambda x: (x["from"], x["line"], x["table"]))
 
 
 def _contexts(analyzed: List[dict], extracted: Dict[str, dict], inventory: dict, read_path: ReadPath,
@@ -552,6 +605,7 @@ def build_graph_and_columns(inventory: dict, read_path: ReadPath, options: Optio
         key=lambda entry: entry["path"],
     )
     extracted, failures = _extract_all(analyzed, read_path)
+    virtual, read_path = _embedded_sql(analyzed, extracted, read_path)
     contexts = _contexts(analyzed, extracted, inventory, read_path, options)
     edges, externals = _resolve_all(analyzed, extracted, contexts)
     repo = inventory["repo"]
@@ -562,11 +616,13 @@ def build_graph_and_columns(inventory: dict, read_path: ReadPath, options: Optio
     ref_pairs = {(edge["from"][len("file:"):], edge["to"][len("file:"):])
                  for edge in dbt_edges if edge.get("via") == "dbt:ref" and edge["to"]}
     with_sources, dbt_sources = _resolve_sources(extracted, projects)
-    reads, external_tables = _reads(analyzed, with_sources, [(m["file"], m["table"]) for m in models if m["table"]], ref_pairs)
+    reads, external_tables = _reads(analyzed + virtual, with_sources,
+                                    [(m["file"], m["table"]) for m in models if m["table"]], ref_pairs)
+    reads, external_tables = _from_python(reads, external_tables, extracted)
     config_edges, config_externals = _config_references(inventory, extracted)
     dbt_models, dbt_docs_unlinked = _dbt_docs(projects, extracted, models)
     digest = inventory_digest(inventory)
-    column_document = column_lineage.build_columns([entry["path"] for entry in analyzed], read_path, extracted,
+    column_document = column_lineage.build_columns([entry["path"] for entry in analyzed + virtual], read_path, extracted,
                                                    projects, models, dbt_sources, dbt_models, digest,
                                                    enabled=columns, max_edges=max_column_edges)
     return {
