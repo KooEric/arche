@@ -5,7 +5,7 @@ from __future__ import annotations
 from bisect import bisect_left
 from typing import Dict, List, NamedTuple, Optional, Tuple
 
-from .sqlcol import COLUMNS_VERSION, MAX_EDGES, MAX_EXPRESSION_CHARS, MAX_FILE_EDGES
+from .sqlcol import COLUMNS_VERSION, MAX_CONDITION_CHARS, MAX_EDGES, MAX_EXPRESSION_CHARS, MAX_FILE_EDGES
 from .sqlcol.scope import Leaf, Miss, cap
 
 
@@ -151,7 +151,7 @@ class _Builder:
             edge = {"from": _col_id(leaf.table, leaf.column), "to": table_id, "kind": usage.kind,
                     "status": leaf.status, "rule": leaf.rule, "via": list(leaf.via), "evidence": where}
             if usage.span is not None and text:
-                edge["expression"] = _spec(text, *usage.span)  # the condition, e.g. o.status = 'delivered'
+                edge["expression"] = _spec(text, *usage.span, cap=MAX_CONDITION_CHARS)  # the condition, e.g. o.status = 'delivered'
             self.add((table_id, edge["from"], usage.kind, where["path"], where["line"]), edge)
             self.reached(leaf.table, leaf.column, leaf.display, leaf.external)
         for missed in derived.missed:
@@ -287,5 +287,5 @@ def _col_id(table: str, column: str) -> str:
     return found
 
 
-def _spec(text: str, start: int, end: int) -> str:
-    return " ".join(text[start:end].split())[:MAX_EXPRESSION_CHARS]
+def _spec(text: str, start: int, end: int, cap: int = MAX_EXPRESSION_CHARS) -> str:
+    return " ".join(text[start:end].split())[:cap]
