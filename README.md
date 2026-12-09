@@ -205,7 +205,7 @@ Airflow·HQL·dbt처럼 SQL 파일이 많은 레포에서는 리포트의 **테�
 - **컬럼 변경 영향**: `changes.py`로 두 커밋을 비교하면, 사라지거나 정의가 바뀐 컬럼에서 영향받는 하류 컬럼·파일·테이블을 `changes.json`의 `column_impact`로 보여 줍니다. 두 스냅샷(`--base-out`)을 주면 컬럼 단위로 정확하고, 하나만 주면 바뀐 SQL 파일이 쓰는 컬럼 전부에서 시작합니다.
 - **dbt**: `{{ ref() }}`·`{{ source() }}`를 모델과 원천 테이블로 잇고, 모델이 만드는 테이블(스키마는 변수)과 `schema.yml`의 설명·컬럼·테스트를 읽습니다.
 - **로컬 데이터 프로파일**: 레포 밖 폴더의 CSV·TSV·JSON·JSONL·Parquet을 `arche.py REPO --data DIR`로 읽어 테이블과 맞춥니다. 테이블마다 컬럼 타입, null 비율, 키 후보, 문서와 데이터의 컬럼 차이를 보여 주고, 문자열 값은 기본으로 보여 주지 않습니다.
-- **fons 소스 연결**: [fons](https://github.com/KooEric/fons)에 등록한 데이터 소스(Redshift, Trino, Postgres, 파일 등)와 코드의 SQL 테이블을 `arche.py REPO --fons`로 맞춥니다. `fons catalog --json`이 주는 테이블 이름만 쓰고 데이터 행은 읽지 않습니다. 리포트의 "fons 소스" 블록에 테이블마다 어느 소스에 있는지(검증됨/추론됨)와 바로 볼 수 있는 `fons peek` 명령이 나옵니다.
+- **fons 소스 연결**: [fons](https://github.com/KooEric/fons)에 등록한 데이터 소스(Redshift, Trino, Postgres, 파일 등)와 코드의 SQL 테이블을 `arche.py REPO --fons`로 맞춥니다. `fons catalog --json`이 주는 테이블 이름만 쓰고 데이터 행은 읽지 않습니다. 리포트의 "fons 소스" 블록에 테이블마다 어느 소스에 있는지(검증됨/추론됨)와 바로 볼 수 있는 `fons peek` 명령이 나옵니다. 같은 실행에서 `fons-context.json`도 만듭니다. 코드가 만드는 테이블마다 읽는 테이블, 조인 조건, 남기는 행(`WHERE`), 컬럼 계산식을 파일과 줄 번호와 함께 정리한 것으로, `fons mcp --context fons-context.json`으로 넘기면 fons로 질문하는 에이전트가 처음부터 회사의 정의대로 쿼리를 씁니다.
 
 SQL이 아주 많은 레포에서 컬럼 lineage가 필요 없으면 `--no-columns`로 끄세요. 테이블 lineage는 그대로 나오고 실행 시간과 메모리가 컬럼 lineage 이전 수준으로 돌아갑니다. 컬럼 edge가 50만 개 상한에서 잘리면(`columns.json`의 `truncated: true`) `--max-column-edges N`으로 상한을 올리거나 하위 폴더만 분석하세요. 메모리는 edge 수에 비례해 늘어납니다.
 

@@ -12,6 +12,7 @@ from pathlib import Path
 
 import carry as carry_step
 import data_profile
+import fons_context
 import fons_link
 import imports
 import map as atlas_map
@@ -91,12 +92,16 @@ def main(argv):
     profiled = data_profile.main(_profile_args(out, args)) if args.data else None
     if args.fons or args.fons_catalog:
         linked = fons_link.main(["--out", out, *(["--catalog", args.fons_catalog] if args.fons_catalog else [])])
+        context = fons_context.main(["--out", out]) if (Path(out) / "columns.json").is_file() else None
+        if context:
+            linked = {**linked, "context": context["fons_context"], "context_chars": context["chars"]}
     else:
         linked = None
-        try:
-            (Path(out) / fons_link.FONS_FILE).unlink()  # links from an earlier run describe sources this run did not read
-        except FileNotFoundError:
-            pass
+        for stale in (fons_link.FONS_FILE, fons_context.CONTEXT_FILE):
+            try:
+                (Path(out) / stale).unlink()  # links from an earlier run describe sources this run did not read
+            except FileNotFoundError:
+                pass
     if not args.data:
         # a profile left by an earlier --data run describes data this run was not given
         _drop_profile(out)
