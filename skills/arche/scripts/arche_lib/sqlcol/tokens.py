@@ -178,3 +178,33 @@ def statements(text: str, limit: int = MAX_STATEMENT_TOKENS) -> Iterator[Stateme
             too_large = True
     if current or too_large:
         yield Statement(current, too_large)
+
+
+def comments(text: str) -> Iterator[Tuple[int, str]]:
+    """(place, words) of each `--` and `/* */` comment, with the same rules for strings and
+    quoted names as `tokens`, so `'--'` inside a string is not a comment."""
+    finder = _Finder(text)
+    i, size = 0, len(text)
+    while i < size:
+        char, pair = text[i], text[i:i + 2]
+        if pair == "--":
+            end = finder.find("\n", i)
+            end = size if end < 0 else end
+            yield i, " ".join(text[i + 2:end].split())
+            i = end
+        elif pair == "/*":
+            close = finder.find("*/", i + 2)
+            end = size if close < 0 else close
+            yield i, " ".join(text[i + 2:end].strip("*").split())
+            i = size if close < 0 else close + 2
+        elif pair in _SKIPS:
+            close = finder.find(_SKIPS[pair], i + 2)
+            i = size if close < 0 else close + 2
+        elif char == "'":
+            i = _string_end(text, i)
+        elif char in "`\"":
+            line_end = finder.find("\n", i + 1)
+            close = finder.find(char, i + 1)
+            i = close + 1 if close >= 0 and (line_end < 0 or close < line_end) else i + 1
+        else:
+            i += 1

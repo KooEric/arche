@@ -78,3 +78,52 @@ def test_long_shared_rule_is_written_once_in_full(make_repo, run_script, tmp_pat
     assert f"  R1: {RULE}" in text
     assert "keeps: rule R1" in text  # mart.real_users
     assert "keeps: o.customer_id IN (SELECT u.id FROM users u WHERE (rule R1))" in text
+
+
+REPEAT = """-- Repeat buyer: at least three delivered orders.
+CREATE TABLE mart.repeat_buyers AS
+SELECT o.customer_id, count(*) AS orders
+FROM orders o
+WHERE o.status = 'delivered' -- returns do not count
+GROUP BY o.customer_id
+HAVING count(*) >= 3;
+SELECT 1 AS later; -- a later statement's comment stays with it
+"""
+
+
+def _context(make_repo, run_script, tmp_path, files):
+    repo, out = make_repo(files), tmp_path / "out"
+    for script, args in (("scan.py", (repo, "--out", out)), ("imports.py", ("--out", out))):
+        assert run_script(script, *args).returncode == 0
+    catalog = tmp_path / "catalog.json"
+    catalog.write_text(json.dumps(CATALOG), encoding="utf-8")
+    assert run_script("fons_link.py", "--out", out, "--catalog", catalog).returncode == 0
+    done = run_script("fons_context.py", "--out", out)
+    assert done.returncode == 0, done.stderr
+    return json.loads((out / "fons-context.json").read_text(encoding="utf-8"))
+
+
+def test_having_and_comments_are_kept(make_repo, run_script, tmp_path):
+    doc = _context(make_repo, run_script, tmp_path, {"sql/repeat.sql": REPEAT})
+    text = doc["text"]
+    assert "  keeps: count(*) >= 3" in text  # HAVING reads no source column, so lineage has no edge for it
+    assert "  note: Repeat buyer: at least three delivered orders. returns do not count" in text
+    assert "later statement" not in text
+    assert [b["name"] for b in doc["blocks"]] == ["mart.repeat_buyers"]
+    assert "count(*) >= 3" in doc["blocks"][0]["text"]
+
+
+def test_many_tables_name_all_and_keep_each_definition(make_repo, run_script, tmp_path):
+    files = {"sql/repeat.sql": REPEAT}
+    for i in range(120):
+        files[f"sql/m{i:03d}.sql"] = (f"CREATE TABLE mart.filler_{i:03d} AS\nSELECT o.channel, count(*) AS n\n"
+                                      f"FROM orders o WHERE o.status = 's{i}' GROUP BY 1;\n")
+    doc = _context(make_repo, run_script, tmp_path, files)
+    text = doc["text"]
+    assert len(text) <= 4000
+    assert "left out for length" not in text
+    assert "definitions tool" in text and "builds 121 tables" in text
+    assert "mart.repeat_buyers" in text  # named; the definition comes from fons on request
+    assert len(doc["blocks"]) == 121
+    repeat = next(b for b in doc["blocks"] if b["name"] == "mart.repeat_buyers")
+    assert "count(*) >= 3" in repeat["text"] and repeat["reads"] == ["wh.public.orders"]
