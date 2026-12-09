@@ -38,7 +38,7 @@ def _table(node: str) -> str:
 
 
 def build(columns_doc: dict, fons_doc: Optional[dict], repo: str, commit: str, version: str,
-          read_sql: Optional[Callable[[str], Optional[str]]] = None) -> dict:
+          read_sql: Optional[Callable[[str], Optional[str]]] = None, max_chars: int = MAX_CHARS) -> dict:
     names = _fons_names(fons_doc)
     starts = {str(st.get("target")): {"path": st.get("path"), "line": st.get("line")}
               for st in columns_doc.get("statements", []) if isinstance(st, dict) and st.get("target")}
@@ -85,7 +85,7 @@ def build(columns_doc: dict, fons_doc: Optional[dict], repo: str, commit: str, v
         shown = " ".join(entry["joins"] + entry["filters"] + entry["columns"])
         entry["missing"] = [m for m in found["finals"] if m not in shown]
         entry["defined"] = _used_definitions(found["ctes"], shown + " " + " ".join(entry["missing"]))
-        entry["notes"] = found["notes"]
+        entry["notes"] = found["notes"] if _says_more(found["notes"], target, entry) else ""
     # A long condition that two or more tables keep (alone or inside a longer one) is written
     # once as a rule; blocks then name it. Shorter rules come first so longer ones can name them.
     texts = sorted({f for entry in blocks.values() for f in entry["filters"] if len(f) > _SHARED_MIN_CHARS},
@@ -93,9 +93,8 @@ def build(columns_doc: dict, fons_doc: Optional[dict], repo: str, commit: str, v
     shared = [f for f in texts
               if sum(any(_holds(other, f) for other in entry["filters"]) for entry in blocks.values()) > 1]
     rule_of = {f: f"R{i + 1}" for i, f in enumerate(shared)}
-    head = (f"How the SQL in {repo} (commit {commit[:7]}) reads these tables, found by arche {version}. "
-            "Each block is a table the code builds: what it reads, its joins, the rows it keeps and its "
-            "columns. Use these definitions unless the question says otherwise.")
+    head = (f"Definitions in the SQL of {repo} ({commit[:7]}, arche {version}), one block per table it builds. "
+            "Use them unless the question says otherwise.")
     rules = []
     if shared:
         rules.append("Rules several tables keep (written once):")
@@ -106,10 +105,26 @@ def build(columns_doc: dict, fons_doc: Optional[dict], repo: str, commit: str, v
     alone = [{"name": target, "reads": sorted(entry["reads"]), "text": _render(target, entry, {})}
              for target, entry in blocks.items()]
     text = "\n".join([head] + rules + full)
-    if len(text) > MAX_CHARS:
-        text = _index(repo, commit, version, rules, list(blocks))
+    if len(text) > max_chars:
+        text = _index(repo, commit, version, len(blocks))
     return {"version": CONTEXT_VERSION, "repo": repo, "commit": commit, "tables": used,
             "text": text if blocks else "", "blocks": alone}
+
+
+_NOTE_WORDS = re.compile(r"[a-z][a-z0-9]{2,}")
+_FILLER = frozenset("the for and with from this that are was all any per its into of".split())
+
+
+def _says_more(note: str, target: str, entry: dict) -> bool:
+    """False for a comment that only restates the table's name and SQL (`-- orders daily for the
+    stg layer.` above `stg_orders_daily`): in a small repository every such line costs tokens."""
+    if not note:
+        return False
+    said = set(_NOTE_WORDS.findall(" ".join([target] + entry["reads"] + entry["joins"] + entry["filters"]
+                                             + entry["columns"]).lower().replace("_", " ")))
+    new = [w for w in _NOTE_WORDS.findall(note.lower()) if w not in _FILLER and w.rstrip("s") not in said
+           and w not in said]
+    return len(new) >= 2
 
 
 def _render(target: str, entry: dict, rule_of: Dict[str, str]) -> str:
@@ -127,27 +142,12 @@ def _render(target: str, entry: dict, rule_of: Dict[str, str]) -> str:
     return "\n".join(lines)
 
 
-def _index(repo: str, commit: str, version: str, rules: List[str], targets: List[str]) -> str:
-    """Too many tables to show every definition: name them all and let the agent fetch the few
-    a question needs, instead of cutting the list where the length runs out."""
-    head = (f"The SQL in {repo} (commit {commit[:7]}) builds {len(targets)} tables from these sources "
-            f"(found by arche {version}). Their definitions (rows kept, joins, how columns are computed) "
-            "are too many to show here. Before you write SQL for a business term, call the definitions "
-            "tool with words from the question (search) or with table names, and use what it returns.")
-    parts = [head]
-    if sum(len(r) + 1 for r in rules) + len(head) < MAX_CHARS // 2:
-        parts += rules
-    room = MAX_CHARS - sum(len(p) + 1 for p in parts) - 120
-    shown: List[str] = []
-    for target in targets:
-        if sum(len(t) + 2 for t in shown) + len(target) > room:
-            break
-        shown.append(target)
-    line = "Tables: " + ", ".join(shown)
-    if len(shown) < len(targets):
-        line += f" and {len(targets) - len(shown)} more (find them with definitions search)"
-    parts.append(line)
-    return "\n".join(parts)
+def _index(repo: str, commit: str, version: str, count: int) -> str:
+    """Too many tables to show every definition: say so in one line, and let the agent fetch the
+    few a question needs through fons's definitions tool. Every word here is sent with every
+    request of the session, so not even the table names are listed."""
+    return (f"The SQL of {repo} ({commit[:7]}, arche {version}) defines {count} tables built from these "
+            "sources. Before writing SQL for a business term, call definitions with words from the question.")
 
 
 def _holds(condition: str, rule: str) -> bool:

@@ -122,8 +122,16 @@ def test_many_tables_name_all_and_keep_each_definition(make_repo, run_script, tm
     text = doc["text"]
     assert len(text) <= 4000
     assert "left out for length" not in text
-    assert "definitions tool" in text and "builds 121 tables" in text
-    assert "mart.repeat_buyers" in text  # named; the definition comes from fons on request
+    assert "call definitions" in text and "defines 121 tables" in text
+    assert "mart.repeat_buyers" not in text and len(text) < 300  # sent with every request: one line
     assert len(doc["blocks"]) == 121
     repeat = next(b for b in doc["blocks"] if b["name"] == "mart.repeat_buyers")
     assert "count(*) >= 3" in repeat["text"] and repeat["reads"] == ["wh.public.orders"]
+
+
+def test_a_comment_that_restates_the_sql_is_left_out(make_repo, run_script, tmp_path):
+    sql = ("-- orders daily for the stg layer.\nCREATE TABLE stg.stg_orders_daily AS\n"
+           "SELECT o.channel, count(*) AS orders FROM orders o GROUP BY 1;\n")
+    doc = _context(make_repo, run_script, tmp_path, {"sql/a.sql": sql, "sql/repeat.sql": REPEAT})
+    assert "note: orders daily" not in doc["text"]
+    assert "note: Repeat buyer" in doc["text"]

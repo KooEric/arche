@@ -24,6 +24,9 @@ CONTEXT_FILE = "fons-context.json"
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, help="run directory that holds columns.json and fons.json")
+    parser.add_argument("--max-chars", type=int, default=fons_context.MAX_CHARS,
+                        help="longest text that holds every definition; past it the text is one line and fons "
+                             "hands out definitions on request (0: always)")
     args = parser.parse_args(argv)
     out_dir = Path(os.path.realpath(args.out))
     started = time.time()
@@ -44,7 +47,7 @@ def main(argv):
 
     document = fons_context.build(read_snapshot(out_dir / "columns.json"), read_snapshot(out_dir / "fons.json"),
                                   str(repo.get("name") or out_dir.name), str(repo.get("commit") or ""), __version__,
-                                  read_sql)
+                                  read_sql, args.max_chars)
     write_json(out_dir / CONTEXT_FILE, document)
     record_step(out_dir, "fons_context", started)
     return {"step": "fons_context", "fons_context": str(out_dir / CONTEXT_FILE), "tables": len(document["tables"]),
