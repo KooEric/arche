@@ -19,6 +19,7 @@ class Usage(NamedTuple):
     leaf: Leaf
     kind: str  # filter | join_key | group_key | order_key
     start: int
+    span: Optional[Tuple[int, int]] = None  # the whole condition a filter or join key sits in
 
 
 class Missed(NamedTuple):
@@ -395,15 +396,18 @@ class Deriver:
                     for leaf in outputs[index].leaves:
                         self.usages.append(Usage(leaf, kind, expr.start))
                 continue
+            span = (expr.start, expr.end) if kind in ("filter", "join_key") else None
             for ref in expr.refs:
-                self.use_ref(ref, scope, "order_key" if ref.context & ORDER and kind == "filter" else kind, outputs)
+                used = "order_key" if ref.context & ORDER and kind == "filter" else kind
+                self.use_ref(ref, scope, used, outputs, span if used == kind else None)
             for query, _ in expr.subqueries:
                 relation = self.query(query, scope, env, f"subquery:{self.line(query.start)}")
                 for output in relation.outputs:
                     for leaf in output.leaves:
                         self.usages.append(Usage(leaf, kind, query.start))
 
-    def use_ref(self, ref, scope: Scope, kind: str, outputs: List[Output]) -> None:
+    def use_ref(self, ref, scope: Scope, kind: str, outputs: List[Output],
+                span: Optional[Tuple[int, int]] = None) -> None:
         found, miss = scope.resolve(ref.parts)
         if miss is not None and miss.reason == "unknown_column" and len(ref.parts) == 1:
             named = [output for output in outputs if output.name == ref.parts[0]]
@@ -411,7 +415,7 @@ class Deriver:
                 found = [cap(leaf, "inferred", "select_alias_ref") for output in named for leaf in output.leaves]
                 miss = None
         for leaf in found:
-            self.usages.append(Usage(leaf, kind, ref.start))
+            self.usages.append(Usage(leaf, kind, ref.start, span))
         if miss is not None:
             self.record(miss, ".".join(ref.parts), ref.start)
 

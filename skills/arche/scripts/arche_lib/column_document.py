@@ -91,7 +91,7 @@ class _Builder:
             self.statements.append(record)
             if isinstance(written, TempWrite):
                 for table in written.tables:
-                    self.uses(places, derived, written.misses, f"table:{table}")
+                    self.uses(places, derived, written.misses, f"table:{table}", text)
                 continue
             if not written.table:
                 target = item.statement.target
@@ -130,7 +130,7 @@ class _Builder:
                 edge = _edge(leaf, to, name, expression, where, rule)
                 self.add((to, edge["from"], edge["kind"], where["path"], where["line"]), edge)
                 self.reached(leaf.table, leaf.column, leaf.display, leaf.external)
-        self.uses(places, derived, written.misses, table_id)
+        self.uses(places, derived, written.misses, table_id, text)
 
     def missing(self, text: str, places: _Places, to: str, miss: Miss, expression: str, where: dict) -> None:
         """A column's miss; one a SELECT * caused is shown at the star."""
@@ -139,7 +139,7 @@ class _Builder:
         else:
             self.unresolve(to, miss.reason, _spec(text, miss.start, miss.end), places.at(miss.start), miss)
 
-    def uses(self, places: _Places, derived, misses: Tuple[str, ...], table_id: str) -> None:
+    def uses(self, places: _Places, derived, misses: Tuple[str, ...], table_id: str, text: str = "") -> None:
         """The statement's misses, joins, filters and other reads, as edges and entries on `table_id`.
         An unknown star the derivation recorded at its own place is not recorded again."""
         stars = any(missed.miss.reason == "unknown_star" for missed in derived.missed)
@@ -150,6 +150,8 @@ class _Builder:
             leaf, where = usage.leaf, places.at(usage.start)
             edge = {"from": _col_id(leaf.table, leaf.column), "to": table_id, "kind": usage.kind,
                     "status": leaf.status, "rule": leaf.rule, "via": list(leaf.via), "evidence": where}
+            if usage.span is not None and text:
+                edge["expression"] = _spec(text, *usage.span)  # the condition, e.g. o.status = 'delivered'
             self.add((table_id, edge["from"], usage.kind, where["path"], where["line"]), edge)
             self.reached(leaf.table, leaf.column, leaf.display, leaf.external)
         for missed in derived.missed:
