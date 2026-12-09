@@ -8,3 +8,4 @@ MAX_SELECT_ITEMS = 2_000
 MAX_FILE_EDGES = 20_000
 MAX_EDGES = 500_000
 MAX_EXPRESSION_CHARS = 200
+MAX_CONDITION_CHARS = 1_500  # a filter or join condition; business rules can be long
