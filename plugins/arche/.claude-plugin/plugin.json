@@ -1,0 +1,25 @@
+{
+  "name": "arche",
+  "description": "Maps an unfamiliar or AI-changed repository for Claude: key files, dependencies, feature flows and SQL column lineage, each claim linked to a source line, in an offline HTML report and map.",
+  "icon": "./.claude-plugin/icon.png",
+  "version": "1.9.0",
+  "author": {
+    "name": "KooEric",
+    "url": "https://github.com/KooEric"
+  },
+  "homepage": "https://github.com/KooEric/arche",
+  "repository": "https://github.com/KooEric/arche",
+  "license": "MIT",
+  "privacyPolicyUrl": "https://github.com/KooEric/arche/tree/main/plugins/arche#where-data-goes",
+  "keywords": [
+    "codebase",
+    "repository",
+    "onboarding",
+    "code-map",
+    "dependencies",
+    "lineage",
+    "sql",
+    "dbt",
+    "code-review"
+  ]
+}

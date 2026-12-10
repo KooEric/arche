@@ -1,5 +1,7 @@
 # Releasing
 
+The Claude plugin ships `plugins/arche`, whose `skills/arche` folder is a committed copy of `skills/arche`. Edit `skills/arche` only, then run `python3 tools/sync-plugin.py`; it copies the skill and sets the plugin version from `arche_lib.__version__`. CI fails when the copy is out of date. The plugin directory's policy check reads every file in `plugins/arche`, so keep its README, `plugin.json` text and `SKILL.md` free of install steps, links, shell variables and settings file names.
+
 Releases are built from an existing version tag, not the working tree. The tag must have the form `v1.2.3` for a final release or `v1.2.3-rc.1` for a prerelease. Push a tag only after the intended commit and release notes have been reviewed. The release workflow runs tests on both supported Python versions before packaging. It publishes prerelease tags as prereleases, and refuses to update an existing release.
 
 To check the tagged artifacts locally without publishing, use a fresh destination:
