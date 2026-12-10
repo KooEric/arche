@@ -1,4 +1,6 @@
-# Arche
+<img src="docs/assets/arche-icon.svg" width="72" height="72" alt="arche icon">
+
+# arche
 
 **See how far a pull request reaches before you merge it.** Arche comments on every pull request with the downstream SQL columns, tables and files its changes can reach, from a static scan of the base and head commits. Each downstream column says whether the link was verified or inferred, so a reviewer knows what to check.
 
