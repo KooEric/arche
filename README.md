@@ -17,6 +17,15 @@
 </tr>
 </table>
 
+## Install in Claude Code: two lines
+
+```text
+/plugin marketplace add KooEric/arche
+/plugin install arche@arche
+```
+
+Then open a repository and run `/arche:arche`, or ask "map this repository with arche". It needs Python 3.9 or later. [More on the skill](#map-a-codebase-as-an-agent-skill) · [Codex and ZIP installs](#설치와-실행)
+
 ## PR impact comment
 
 ```yaml
@@ -48,14 +57,7 @@ jobs:
 
 ## Map a codebase as an Agent Skill
 
-Arche is also an [Agent Skill](https://agentskills.io/specification) (`arche`): it scans a repository and builds an offline report of key files, dependencies, feature flows and column lineage, with every claim pinned to a source line. In Claude Code:
-
-```text
-/plugin marketplace add KooEric/arche
-/plugin install arche@arche
-```
-
-Then open the repository and run `/arche:arche`. Python 3.9 or later is required. Codex and ZIP installs are described below (in Korean).
+Arche is also an [Agent Skill](https://agentskills.io/specification) (`arche`): it scans a repository and builds an offline report of key files, dependencies, feature flows and column lineage, with every claim pinned to a source line. Install it with the [two lines above](#install-in-claude-code-two-lines), then open the repository and run `/arche:arche`. Python 3.9 or later is required. Codex and ZIP installs are described below (in Korean). The plugin's own page says [what it reads and where data goes](plugins/arche/README.md#where-data-goes).
 
 ---
 

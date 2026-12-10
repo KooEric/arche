@@ -1,6 +1,6 @@
 """Link the tables the scanned SQL names to the fons sources that hold them.
 
-fons (https://github.com/KooEric/fons) keeps the user's data sources in sources.yaml and
+fons keeps the user's data sources in sources.yaml and
 lists which tables each one holds with `fons catalog --json`. Only names cross over: no
 rows, no URLs, no secrets. A link is `verified` when the source holds a table of exactly
 that name (a bare name completed with the source's default schema), and `inferred` when only
@@ -52,7 +52,7 @@ def run_catalog(fons: Optional[str], schemas: List[str]) -> dict:
     """Run `fons catalog --json` (read-only: it lists names) and return its document."""
     exe = fons or shutil.which("fons")
     if not exe:
-        raise UsageError("fons is not on PATH; install it (https://github.com/KooEric/fons) or pass --fons PATH or --catalog FILE")
+        raise UsageError("fons is not on PATH; pass --fons PATH or --catalog FILE")
     args = [exe, "catalog", "--json"]
     if 0 < len(schemas) <= MAX_SCHEMAS:
         for schema in schemas:
