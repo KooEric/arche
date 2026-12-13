@@ -11,8 +11,8 @@
       "name": "arche",
       "source": "./plugins/arche",
       "description": "Map an unfamiliar or AI-changed repository: key files, dependencies, feature flows and column lineage, every claim linked to a source line, in an offline HTML report.",
-      "homepage": "https://github.com/KooEric/arche",
-      "repository": "https://github.com/KooEric/arche",
+      "homepage": "https://github.com/Meerkatia/arche",
+      "repository": "https://github.com/Meerkatia/arche",
       "license": "MIT"
     }
   ]
