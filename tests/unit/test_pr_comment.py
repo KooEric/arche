@@ -321,7 +321,7 @@ def test_first_line_is_marker_and_footer_has_version():
     out = _build(_changes())
     assert out.splitlines()[0] == pc.MARKER
     assert "arche v1.5.0" in out
-    assert "https://github.com/KooEric/arche" in out
+    assert "https://github.com/Meerkatia/arche" in out
     assert "[Full report](https://example.com/run/1)" in out
     assert "Full report" not in pc.build(_changes(), "en", "1.5.0")
 

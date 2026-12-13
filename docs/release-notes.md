@@ -17,18 +17,18 @@
 ## 1.7.0
 
 - fons 맥락 파일: `arche.py REPO --fons`(또는 `--fons-catalog FILE`) 실행이 `fons-context.json`도 만듭니다(`fons_context.py --out OUT`로 따로 만들 수도 있습니다). 코드가 fons 소스의 테이블로 만드는 테이블마다 읽는 테이블, 조인 조건, 남기는 행(`WHERE`), 컬럼 계산식을 파일과 줄 번호와 함께 4,000자 안으로 정리합니다. `fons mcp --context fons-context.json`(fons 0.3 이상)으로 넘기면 fons로 질문하는 에이전트가 처음부터 회사의 정의대로 쿼리를 씁니다. 테이블 이름과 SQL만 담고 데이터 행은 담지 않습니다.
-- 컬럼 lineage: `columns.json`의 filter·join_key 연결선에 조건 원문(`expression`)이 붙습니다. [Libra](https://github.com/KooEric/de-arsenal/tree/main/packages/libra)(de-arsenal 1.4 이상)는 두 커밋의 이 값을 비교해, 같은 컬럼을 읽지만 내용이 바뀐 조건을 변경 원인 후보로 짚습니다.
+- 컬럼 lineage: `columns.json`의 filter·join_key 연결선에 조건 원문(`expression`)이 붙습니다. [Libra](https://github.com/Meerkatia/de-arsenal/tree/main/packages/libra)(de-arsenal 1.4 이상)는 두 커밋의 이 값을 비교해, 같은 컬럼을 읽지만 내용이 바뀐 조건을 변경 원인 후보로 짚습니다.
 
 ## 1.6.0
 
-- fons 소스 연결: [fons](https://github.com/KooEric/fons)에 등록한 데이터 소스와 코드의 SQL 테이블을 맞춥니다. `arche.py REPO --fons`(또는 `fons_link.py --out OUT`)가 `fons catalog --json`을 실행해 소스마다 가진 테이블 이름을 읽고, 저장해 둔 결과는 `--fons-catalog FILE`(`--catalog FILE`)로 줍니다. `fons.json`에 테이블마다 소스, 검증됨·추론됨, 바로 볼 수 있는 `fons peek` 명령이 남고, 리포트의 Tables 섹션에 "fons 소스" 블록이 생깁니다. 데이터 행은 읽지 않으며 fons 0.2 이상이 필요합니다.
+- fons 소스 연결: [fons](https://github.com/Meerkatia/fons)에 등록한 데이터 소스와 코드의 SQL 테이블을 맞춥니다. `arche.py REPO --fons`(또는 `fons_link.py --out OUT`)가 `fons catalog --json`을 실행해 소스마다 가진 테이블 이름을 읽고, 저장해 둔 결과는 `--fons-catalog FILE`(`--catalog FILE`)로 줍니다. `fons.json`에 테이블마다 소스, 검증됨·추론됨, 바로 볼 수 있는 `fons peek` 명령이 남고, 리포트의 Tables 섹션에 "fons 소스" 블록이 생깁니다. 데이터 행은 읽지 않으며 fons 0.2 이상이 필요합니다.
 - 릴리스: GitHub 웹에서 만든 릴리스(태그와 릴리스가 함께 생김)에도 `release.yml`이 압축본을 올립니다. 압축본이 이미 있는 릴리스는 그대로 거절합니다.
 - 리포트 띄어쓰기: 핵심 파일 카드 제목(진입점 후보, 가장 많이 의존되는 파일, 가장 큰 파일)의 단어가 붙어 보이던 문제를 고쳤습니다. 고정폭 제목에 쓰는 좁은 단어 간격(`word-spacing: -.22em`)이 일반 글꼴인 카드 제목에도 걸려 공백이 사라졌습니다. 공개 예제 리포트와 README의 CLI 스크린샷도 다시 만들었습니다.
 - 리포트 표기: `report.html`도 PR 댓글처럼 실행 때 정해지는 이름 부분(`{}`)을 `{{…}}`로 보이고(`{{…}}.ledger`, dbt 모델 `{{…}}_marts.orders`), 그런 이름이 있는 컬럼 lineage·컬럼 영향 영역에 뜻을 한 줄로 밝힙니다. `graph.json`·`columns.json`·`changes.json`의 id는 그대로 `{}`입니다. 파일 경로는 바꾸지 않습니다.
 
 ## 1.5.0
 
-- PR 댓글 GitHub Action(`KooEric/arche@v1`): `pull_request`에서 base와 head 두 커밋을 비교해 PR 댓글 하나를 달고 push마다 고칩니다. 댓글은 SQL 컬럼 영향(바뀐 컬럼, 하류 컬럼·테이블·파일)을 먼저, 바뀐 파일과 의존 후보를 그다음에 보여 주고, 하류 컬럼마다 검증됨·추론됨·해석 못 함을 밝힙니다. 이름은 모두 인라인 코드로 감싸고 댓글은 60,000자를 넘지 않습니다. 실행 때 정해지는 이름 부분(산출물의 `{}`)은 `{{…}}`로 보이고 뜻을 한 줄로 밝힙니다. 키로 쓰는 테이블(`used_by`)에는 필터·조인·그룹·정렬 중 어떤 키인지 붙습니다. 같은 내용이 Job Summary에도 남고, 전체 리포트와 지도는 `arche-report` artifact로 올라갑니다.
+- PR 댓글 GitHub Action(`Meerkatia/arche@v1`): `pull_request`에서 base와 head 두 커밋을 비교해 PR 댓글 하나를 달고 push마다 고칩니다. 댓글은 SQL 컬럼 영향(바뀐 컬럼, 하류 컬럼·테이블·파일)을 먼저, 바뀐 파일과 의존 후보를 그다음에 보여 주고, 하류 컬럼마다 검증됨·추론됨·해석 못 함을 밝힙니다. 이름은 모두 인라인 코드로 감싸고 댓글은 60,000자를 넘지 않습니다. 실행 때 정해지는 이름 부분(산출물의 `{}`)은 `{{…}}`로 보이고 뜻을 한 줄로 밝힙니다. 키로 쓰는 테이블(`used_by`)에는 필터·조인·그룹·정렬 중 어떤 키인지 붙습니다. 같은 내용이 Job Summary에도 남고, 전체 리포트와 지도는 `arche-report` artifact로 올라갑니다.
 - 입력은 `lang`(`en`|`ko`), `columns`(`false`면 컬럼 lineage 끔), `upload-report` 셋입니다. `actions/checkout`에 `fetch-depth: 0`이 필요합니다.
 - 분석이 실패해도 PR을 막지 않고 경고와 Job Summary 한 줄만 남기며, PR 댓글은 "이번 커밋은 분석하지 못했습니다" 안내로 바뀝니다. 포크 PR은 토큰이 읽기 전용이라 Job Summary에만 결과가 남습니다.
 - `release.yml`이 정식 릴리스(`v1.X.Y`)에서 `v1` 이동 태그를 옮깁니다. 이 레포의 PR에도 같은 Action을 돌립니다(`.github/workflows/arche-pr.yml`).
