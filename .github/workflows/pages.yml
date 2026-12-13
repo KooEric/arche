@@ -1,7 +1,8 @@
 name: pages
 
 # Publishes the example reports in docs/examples/first-run to GitHub Pages.
-# docs/blog only holds redirects: the posts now live on kooeric.github.io.
+# docs/blog only holds redirects: the posts live on kooeric.github.io. Since the move to
+# Meerkatia this site is served at meerkatia.github.io/arche/.
 # One-time setup: Settings → Pages → Build and deployment → Source: GitHub Actions.
 
 on:

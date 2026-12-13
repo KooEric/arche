@@ -1,6 +1,6 @@
 # 공개 개발 절차
 
-공개 코드의 기준은 [KooEric/arche의 main](https://github.com/KooEric/arche/tree/main)입니다. 외부 기여자는 포크에서 작업하고 이 저장소의 main으로 PR을 열 수 있습니다.
+공개 코드의 기준은 [Meerkatia/arche의 main](https://github.com/Meerkatia/arche/tree/main)입니다. 외부 기여자는 포크에서 작업하고 이 저장소의 main으로 PR을 열 수 있습니다.
 
 1. 공개 main의 최신 커밋에서 작업 브랜치를 만듭니다.
 2. 수정할 동작과 재현 입력을 정합니다. 다른 레포에서 찾은 문제는 공개 가능한 최소 합성 예제로 재현합니다. 문서에는 이 저장소 안의 상대 경로를 사용합니다.
