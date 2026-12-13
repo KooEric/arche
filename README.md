@@ -34,10 +34,11 @@ Then open a repository and run `/arche:arche`, or ask "map this repository with 
 
 ### Codex
 
-With Python 3.9+ available, paste this into Codex:
+With Python 3.9+ available, run these commands in your terminal:
 
-```text
-$skill-installer install https://github.com/Meerkatia/arche/tree/main/skills/arche
+```sh
+codex plugin marketplace add Meerkatia/skills
+codex plugin add arche@meerkatia
 ```
 
 Restart Codex, open a repository and ask:
@@ -113,12 +114,13 @@ Arche is also an [Agent Skill](https://agentskills.io/specification) (`arche`): 
 
 Python 3.9 이상이 필요합니다. 분석할 레포에서 새 세션을 열고 `/arche:arche 레포 분석`을 입력하거나 "arche로 이 레포 분석해 줘"라고 말하면 됩니다. 답변에 있는 로컬 HTML을 열면 대표 기능과 소스 근거를 볼 수 있습니다. 최신 Claude Code에서는 `/plugin install arche --marketplace Meerkatia/skills` 한 줄로도 설치됩니다.
 
-### Codex: 한 줄
+### Codex
 
-Codex 대화창에 아래 한 줄을 입력하면 기본 제공 `skill-installer`가 `main`의 `skills/arche`를 설치합니다.
+Python 3.9 이상을 준비하고 터미널에서 실행하세요.
 
-```text
-$skill-installer https://github.com/Meerkatia/arche/tree/main/skills/arche 설치해 줘
+```sh
+codex plugin marketplace add Meerkatia/skills
+codex plugin add arche@meerkatia
 ```
 
 설치가 끝나면 분석할 레포에서 새 세션을 열고 `$arche 레포 분석`을 입력합니다. 특정 릴리스 버전으로 고정하려면 아래 ZIP 설치를 쓰세요.
