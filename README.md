@@ -1,3 +1,7 @@
+<a href="https://kooeric.github.io/"><img src="docs/assets/kooeric.svg" width="168" alt="KooEric Tools"></a>
+
+[Install](https://kooeric.github.io/#install) · [Demo](https://kooeric.github.io/#demo) · [Guide](https://kooeric.github.io/projects/arche/)
+
 <img src="docs/assets/arche-icon.svg" width="72" height="72" alt="arche icon">
 
 # arche
