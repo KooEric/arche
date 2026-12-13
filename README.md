@@ -6,7 +6,7 @@
 
 # arche
 
-### Change one line of SQL. See how far it reaches.
+### Change one line of SQL. See what it affects.
 
 arche shows what a change touches before you merge it. The GitHub Action comments on pull requests with the downstream SQL columns, tables and files its changes can reach, from a static scan of the base and head commits. Each downstream column says whether the link was verified or inferred, so a reviewer knows what to check. The agent skill maps a whole repository locally and links every claim to a source line.
 
@@ -88,7 +88,7 @@ Arche is also an [Agent Skill](https://agentskills.io/specification) (`arche`): 
 
 ## 한국어
 
-### SQL 한 줄을 바꾸면, 어디까지 닿는지 본다
+### SQL 한 줄을 바꾸면, 어디에 영향이 가는지 본다
 
 PR에서는 바뀐 컬럼이 닿는 하류 컬럼·테이블·파일을 댓글로 남기고, 연결마다 확인됨과 추정됨을 나눠 표시합니다. 처음 보는 코드나 AI가 고친 코드는 [Agent Skill](https://agentskills.io/specification)로 레포를 스캔해 핵심 파일, 의존성, 화면·명령에서 코드까지의 흐름을 오프라인 HTML로 그리고, 모든 설명에 소스 줄을 붙입니다. 스킬 식별자는 **`arche`**입니다.
 
