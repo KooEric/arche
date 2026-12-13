@@ -26,8 +26,8 @@
 ### Claude Code
 
 ```text
-/plugin marketplace add Meerkatia/arche
-/plugin install arche@arche
+/plugin marketplace add Meerkatia/skills
+/plugin install arche@meerkatia
 ```
 
 Then open a repository and run `/arche:arche`, or ask "map this repository with arche". It needs Python 3.9 or later. [More on the skill](#map-a-codebase-as-an-agent-skill) · [Codex and ZIP installs](#설치와-실행)
@@ -107,11 +107,11 @@ Arche is also an [Agent Skill](https://agentskills.io/specification) (`arche`): 
 ### Claude Code: 두 줄
 
 ```text
-/plugin marketplace add Meerkatia/arche
-/plugin install arche@arche
+/plugin marketplace add Meerkatia/skills
+/plugin install arche@meerkatia
 ```
 
-Python 3.9 이상이 필요합니다. 분석할 레포에서 새 세션을 열고 `/arche:arche 레포 분석`을 입력하거나 "arche로 이 레포 분석해 줘"라고 말하면 됩니다. 답변에 있는 로컬 HTML을 열면 대표 기능과 소스 근거를 볼 수 있습니다. 최신 Claude Code에서는 `/plugin install arche --marketplace Meerkatia/arche` 한 줄로도 설치됩니다.
+Python 3.9 이상이 필요합니다. 분석할 레포에서 새 세션을 열고 `/arche:arche 레포 분석`을 입력하거나 "arche로 이 레포 분석해 줘"라고 말하면 됩니다. 답변에 있는 로컬 HTML을 열면 대표 기능과 소스 근거를 볼 수 있습니다. 최신 Claude Code에서는 `/plugin install arche --marketplace Meerkatia/skills` 한 줄로도 설치됩니다.
 
 ### Codex: 한 줄
 
