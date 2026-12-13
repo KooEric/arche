@@ -1,14 +1,14 @@
-<a href="https://kooeric.github.io/"><img src="docs/assets/meerkatia.svg" width="168" alt="Meerkatia"></a>
+<a href="https://kooeric.github.io/meerkatia/"><img src="docs/assets/meerkatia.svg" width="168" alt="Meerkatia"></a>
 
-[Install](https://kooeric.github.io/#install) · [Demo](https://kooeric.github.io/#demo) · [Guide](https://kooeric.github.io/projects/arche/)
+[Install](https://kooeric.github.io/meerkatia/#install) · [Demo](https://kooeric.github.io/meerkatia/#demo) · [Guide](https://kooeric.github.io/projects/arche/)
 
-<img src="docs/assets/meerkatia.webp" width="128" height="128" alt="Meerkatia · Map Room · Cartographer">
+<img src="docs/assets/meerkatia.webp" width="160" height="160" alt="Meerkatia · Map Room · Cartographer">
 
 # arche
 
 **Understand a codebase and see what a change affects.** The agent skill maps a repository locally and links claims to source lines. The GitHub Action comments on pull requests with the downstream SQL columns, tables and files its changes can reach, from a static scan of the base and head commits. Each downstream column says whether the link was verified or inferred, so a reviewer knows what to check.
 
-**[GitHub Marketplace](https://github.com/marketplace/actions/arche-pr-impact)** · [Example reports](https://kooeric.github.io/arche/) · [Releases](https://github.com/KooEric/arche/releases) · [한국어](#한국어)
+**[GitHub Marketplace](https://github.com/marketplace/actions/arche-pr-impact)** · [Example reports](https://meerkatia.github.io/arche/) · [Releases](https://github.com/Meerkatia/arche/releases) · [한국어](#한국어)
 
 <table>
 <tr>
@@ -26,7 +26,7 @@
 ### Claude Code
 
 ```text
-/plugin marketplace add KooEric/arche
+/plugin marketplace add Meerkatia/arche
 /plugin install arche@arche
 ```
 
@@ -37,7 +37,7 @@ Then open a repository and run `/arche:arche`, or ask "map this repository with 
 With Python 3.9+ available, paste this into Codex:
 
 ```text
-$skill-installer install https://github.com/KooEric/arche/tree/main/skills/arche
+$skill-installer install https://github.com/Meerkatia/arche/tree/main/skills/arche
 ```
 
 Restart Codex, open a repository and ask:
@@ -45,7 +45,7 @@ Restart Codex, open a repository and ask:
 > $arche Trace one request from the entry point to its output. Where should I read first?
 
 Open **map.html** for connections and **report.html** for details. Check which
-links are inferred before relying on them. [Preview a report](https://kooeric.github.io/arche/).
+links are inferred before relying on them. [Preview a report](https://meerkatia.github.io/arche/).
 The local skill works without setting up the PR workflow below.
 
 ## PR impact comment
@@ -67,7 +67,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: KooEric/arche@v1
+      - uses: Meerkatia/arche@v1
 ```
 
 ![Arche comment on a pull request that changes how stage.orders.amount is computed: one changed column reaches eight downstream columns, each marked verified or inferred, and seven dependent files](docs/examples/pr-comment/en.png)
@@ -87,7 +87,7 @@ Arche is also an [Agent Skill](https://agentskills.io/specification) (`arche`): 
 
 **처음 보는 코드, AI가 고친 코드를 어디서부터 읽어야 할지 알려 주는 지도.** Arche는 레포를 스캔해 핵심 파일, 의존성, 화면·명령에서 코드까지의 흐름을 오프라인 HTML로 그리고, 모든 설명에 소스 줄을 붙이는 [Agent Skill](https://agentskills.io/specification)입니다. 스킬 식별자는 **`arche`**입니다.
 
-**[예제 리포트 바로 보기](https://kooeric.github.io/arche/)** · [PR 댓글 Action](#pr-댓글-github-action) · [공개 로드맵](docs/ROADMAP.md) · [에이전트 평가](docs/evaluation.md) · [릴리스](https://github.com/KooEric/arche/releases)
+**[예제 리포트 바로 보기](https://meerkatia.github.io/arche/)** · [PR 댓글 Action](#pr-댓글-github-action) · [공개 로드맵](docs/ROADMAP.md) · [에이전트 평가](docs/evaluation.md) · [릴리스](https://github.com/Meerkatia/arche/releases)
 
 <table>
 <tr>
@@ -100,32 +100,32 @@ Arche is also an [Agent Skill](https://agentskills.io/specification) (`arche`): 
 </tr>
 </table>
 
-> arche는 [de-arsenal](https://github.com/KooEric/de-arsenal)과 함께 **AI가 바꾼 코드와 데이터를, 믿기 전에 확인한다**는 생각으로 묶여 있습니다. arche가 코드 변경이 어디까지 닿는지 짚고, de-arsenal의 `libra diff`가 그 SQL 변경으로 결과 데이터가 얼마나 달라졌는지 웨어하우스 안에서 잽니다. arche의 변경 스냅샷을 넘기면 데이터 차이마다 원인일 가능성이 높은 코드 줄이 붙습니다.
+> arche는 [de-arsenal](https://github.com/Meerkatia/de-arsenal)과 함께 **AI가 바꾼 코드와 데이터를, 믿기 전에 확인한다**는 생각으로 묶여 있습니다. arche가 코드 변경이 어디까지 닿는지 짚고, de-arsenal의 `libra diff`가 그 SQL 변경으로 결과 데이터가 얼마나 달라졌는지 웨어하우스 안에서 잽니다. arche의 변경 스냅샷을 넘기면 데이터 차이마다 원인일 가능성이 높은 코드 줄이 붙습니다.
 
 ## 설치와 실행
 
 ### Claude Code: 두 줄
 
 ```text
-/plugin marketplace add KooEric/arche
+/plugin marketplace add Meerkatia/arche
 /plugin install arche@arche
 ```
 
-Python 3.9 이상이 필요합니다. 분석할 레포에서 새 세션을 열고 `/arche:arche 레포 분석`을 입력하거나 "arche로 이 레포 분석해 줘"라고 말하면 됩니다. 답변에 있는 로컬 HTML을 열면 대표 기능과 소스 근거를 볼 수 있습니다. 최신 Claude Code에서는 `/plugin install arche --marketplace KooEric/arche` 한 줄로도 설치됩니다.
+Python 3.9 이상이 필요합니다. 분석할 레포에서 새 세션을 열고 `/arche:arche 레포 분석`을 입력하거나 "arche로 이 레포 분석해 줘"라고 말하면 됩니다. 답변에 있는 로컬 HTML을 열면 대표 기능과 소스 근거를 볼 수 있습니다. 최신 Claude Code에서는 `/plugin install arche --marketplace Meerkatia/arche` 한 줄로도 설치됩니다.
 
 ### Codex: 한 줄
 
 Codex 대화창에 아래 한 줄을 입력하면 기본 제공 `skill-installer`가 `main`의 `skills/arche`를 설치합니다.
 
 ```text
-$skill-installer https://github.com/KooEric/arche/tree/main/skills/arche 설치해 줘
+$skill-installer https://github.com/Meerkatia/arche/tree/main/skills/arche 설치해 줘
 ```
 
 설치가 끝나면 분석할 레포에서 새 세션을 열고 `$arche 레포 분석`을 입력합니다. 특정 릴리스 버전으로 고정하려면 아래 ZIP 설치를 쓰세요.
 
 ### Cursor·직접 설치·버전 고정: ZIP
 
-1. Python 3.9 이상을 준비하고 [GitHub Releases](https://github.com/KooEric/arche/releases)에서 선택한 버전의 분석 스킬 ZIP을 내려받아 압축을 풉니다.
+1. Python 3.9 이상을 준비하고 [GitHub Releases](https://github.com/Meerkatia/arche/releases)에서 선택한 버전의 분석 스킬 ZIP을 내려받아 압축을 풉니다.
 2. `skills/arche/SKILL.md`가 있는 폴더에서 사용하는 클라이언트에 맞게 설치합니다. 다음 명령은 Codex의 사용자 설치 예시입니다. 기존 설치가 있으면 위치를 출력합니다.
 
 ```sh
@@ -172,7 +172,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: KooEric/arche@v1
+      - uses: Meerkatia/arche@v1
 ```
 
 `fetch-depth: 0`이 있어야 base 커밋과 merge-base를 찾습니다. 없으면 Action이 이를 알리는 경고를 남기고 성공으로 끝납니다. 정확한 버전을 고정하려면 `@v1.5.0`처럼 태그를 씁니다.
@@ -194,15 +194,15 @@ jobs:
 
 ![수령 확인 화면의 상태와 버튼을 app.js의 근거 줄에 연결한 리포트](docs/examples/first-run/ui.png)
 
-[UI 소스](evals/walkthrough-fixtures/ui) · [UI 리포트 열기](https://kooeric.github.io/arche/ui.html) · [리포트에 쓴 투어](docs/examples/first-run/ui-tour.json)
+[UI 소스](evals/walkthrough-fixtures/ui) · [UI 리포트 열기](https://meerkatia.github.io/arche/ui.html) · [리포트에 쓴 투어](docs/examples/first-run/ui-tour.json)
 
 **명령에서 출력으로.** 합성 CLI에서 `python3 count_tags.py red red blue`의 예상 출력은 순서대로 `blue 1`, `red 2`입니다. **파일 의존성**에서 `count_tags.py`를 펼치면 집계를 담당하는 `tally.py`로 이어지는 import를 확인할 수 있습니다.
 
 ![count_tags.py와 tally.py의 핵심 파일 순위와 의존성 맵을 보여 주는 리포트](docs/examples/first-run/cli.png)
 
-[CLI 소스](evals/walkthrough-fixtures/cli) · [CLI 리포트 열기](https://kooeric.github.io/arche/cli.html)
+[CLI 소스](evals/walkthrough-fixtures/cli) · [CLI 리포트 열기](https://meerkatia.github.io/arche/cli.html)
 
-HTML 예제는 [웹에서 바로](https://kooeric.github.io/arche/) 열어 볼 수 있습니다. 직접 설치를 시험해 볼 수 있는 [첫 사용자 과제](docs/first-use.md)도 있습니다.
+HTML 예제는 [웹에서 바로](https://meerkatia.github.io/arche/) 열어 볼 수 있습니다. 직접 설치를 시험해 볼 수 있는 [첫 사용자 과제](docs/first-use.md)도 있습니다.
 
 스킬은 결과를 레포 밖의 새 디렉터리에 씁니다. HTML은 브라우저에서 오프라인으로 열 수 있고 라이트·다크 테마와 한국어·영어 화면을 지원합니다. 리포트는 다음 순서로 읽습니다.
 
@@ -231,7 +231,7 @@ Airflow·HQL·dbt처럼 SQL 파일이 많은 레포에서는 리포트의 **테�
 - **컬럼 변경 영향**: `changes.py`로 두 커밋을 비교하면, 사라지거나 정의가 바뀐 컬럼에서 영향받는 하류 컬럼·파일·테이블을 `changes.json`의 `column_impact`로 보여 줍니다. 두 스냅샷(`--base-out`)을 주면 컬럼 단위로 정확하고, 하나만 주면 바뀐 SQL 파일이 쓰는 컬럼 전부에서 시작합니다.
 - **dbt**: `{{ ref() }}`·`{{ source() }}`를 모델과 원천 테이블로 잇고, 모델이 만드는 테이블(스키마는 변수)과 `schema.yml`의 설명·컬럼·테스트를 읽습니다.
 - **로컬 데이터 프로파일**: 레포 밖 폴더의 CSV·TSV·JSON·JSONL·Parquet을 `arche.py REPO --data DIR`로 읽어 테이블과 맞춥니다. 테이블마다 컬럼 타입, null 비율, 키 후보, 문서와 데이터의 컬럼 차이를 보여 주고, 문자열 값은 기본으로 보여 주지 않습니다.
-- **fons 소스 연결**: [fons](https://github.com/KooEric/fons)에 등록한 데이터 소스(Redshift, Trino, Postgres, 파일 등)와 코드의 SQL 테이블을 `arche.py REPO --fons`로 맞춥니다. `fons catalog --json`이 주는 테이블 이름만 쓰고 데이터 행은 읽지 않습니다. 리포트의 "fons 소스" 블록에 테이블마다 어느 소스에 있는지(검증됨/추론됨)와 바로 볼 수 있는 `fons peek` 명령이 나옵니다. 같은 실행에서 `fons-context.json`도 만듭니다. 코드가 만드는 테이블마다 읽는 테이블, 조인 조건, 남기는 행(`WHERE`, `HAVING`), 컬럼 계산식, SQL 주석을 파일과 줄 번호와 함께 정리한 것으로, `fons mcp --context fons-context.json`으로 넘기면 fons로 질문하는 에이전트가 처음부터 회사의 정의대로 쿼리를 씁니다. fons 벤치마크에서 회사 정의가 필요한 질문 6개를 3번씩 물었을 때, 이 맥락을 받은 fons 에이전트는 18/18 정답에 입력 토큰 6,822(중앙값), 턴 2였고, 분석 코드를 직접 읽은 셸 에이전트는 18/18에 14,704, 턴 4였습니다. 맥락이 없으면 18개 모두 틀렸습니다. 모델이 많아 정의가 약 4,000자에 다 들어가지 않으면 맥락에는 테이블 이름만 넣고, 에이전트가 fons의 `definitions` 도구로 질문에 필요한 정의만 꺼내 씁니다(모델 200개에서 14/14). 또 [Libra](https://github.com/KooEric/de-arsenal/tree/main/packages/libra)는 두 커밋의 arche 실행 결과에서 조건이 바뀐 필터나 조인 줄을 찾아, 변경 확인 결과에 원인 후보로 붙입니다. 자세한 숫자: [fons bench/tokens](https://github.com/KooEric/fons/tree/main/bench/tokens).
+- **fons 소스 연결**: [fons](https://github.com/Meerkatia/fons)에 등록한 데이터 소스(Redshift, Trino, Postgres, 파일 등)와 코드의 SQL 테이블을 `arche.py REPO --fons`로 맞춥니다. `fons catalog --json`이 주는 테이블 이름만 쓰고 데이터 행은 읽지 않습니다. 리포트의 "fons 소스" 블록에 테이블마다 어느 소스에 있는지(검증됨/추론됨)와 바로 볼 수 있는 `fons peek` 명령이 나옵니다. 같은 실행에서 `fons-context.json`도 만듭니다. 코드가 만드는 테이블마다 읽는 테이블, 조인 조건, 남기는 행(`WHERE`, `HAVING`), 컬럼 계산식, SQL 주석을 파일과 줄 번호와 함께 정리한 것으로, `fons mcp --context fons-context.json`으로 넘기면 fons로 질문하는 에이전트가 처음부터 회사의 정의대로 쿼리를 씁니다. fons 벤치마크에서 회사 정의가 필요한 질문 6개를 3번씩 물었을 때, 이 맥락을 받은 fons 에이전트는 18/18 정답에 입력 토큰 6,822(중앙값), 턴 2였고, 분석 코드를 직접 읽은 셸 에이전트는 18/18에 14,704, 턴 4였습니다. 맥락이 없으면 18개 모두 틀렸습니다. 모델이 많아 정의가 약 4,000자에 다 들어가지 않으면 맥락에는 테이블 이름만 넣고, 에이전트가 fons의 `definitions` 도구로 질문에 필요한 정의만 꺼내 씁니다(모델 200개에서 14/14). 또 [Libra](https://github.com/Meerkatia/de-arsenal/tree/main/packages/libra)는 두 커밋의 arche 실행 결과에서 조건이 바뀐 필터나 조인 줄을 찾아, 변경 확인 결과에 원인 후보로 붙입니다. 자세한 숫자: [fons bench/tokens](https://github.com/Meerkatia/fons/tree/main/bench/tokens).
 
 SQL이 아주 많은 레포에서 컬럼 lineage가 필요 없으면 `--no-columns`로 끄세요. 테이블 lineage는 그대로 나오고 실행 시간과 메모리가 컬럼 lineage 이전 수준으로 돌아갑니다. 컬럼 edge가 50만 개 상한에서 잘리면(`columns.json`의 `truncated: true`) `--max-column-edges N`으로 상한을 올리거나 하위 폴더만 분석하세요. 메모리는 edge 수에 비례해 늘어납니다.
 
