@@ -1,5 +1,7 @@
 # arche plugin for Claude Code
 
+**Change one line of SQL. See what it affects.**
+
 arche gives Claude a map of a repository before it explains it. It reads the source files,
 works out which file imports which, which routes answer which requests and which SQL builds
 which table and column, and writes an offline HTML report and a map of the parts of the
