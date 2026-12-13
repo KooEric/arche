@@ -8,6 +8,15 @@ license: MIT
 
 Use the bundled helpers for repository facts, then explain what those facts mean for the user's question.
 
+## First run
+
+Check that Python 3.9+ is available before scanning. If the interpreter is
+missing or older, explain the requirement and how to check with `python3 --version`.
+If there is no project open, ask for its path. Never fall back to scanning a
+home directory. For a focused question, lead with the answer and link the
+relevant view. When there are no supported files, name the scanned directory
+and suggest checking the project root and exclusions before retrying.
+
 ## Default repository walkthrough
 
 For a bare invocation or “레포 분석”, use the current repository root. Answer in the user's language. Run the scan, then give a newcomer a short walkthrough:

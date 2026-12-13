@@ -2,7 +2,7 @@
 
 # arche
 
-**See how far a pull request reaches before you merge it.** Arche comments on every pull request with the downstream SQL columns, tables and files its changes can reach, from a static scan of the base and head commits. Each downstream column says whether the link was verified or inferred, so a reviewer knows what to check.
+**Understand a codebase and see what a change affects.** The agent skill maps a repository locally and links claims to source lines. The GitHub Action comments on pull requests with the downstream SQL columns, tables and files its changes can reach, from a static scan of the base and head commits. Each downstream column says whether the link was verified or inferred, so a reviewer knows what to check.
 
 **[GitHub Marketplace](https://github.com/marketplace/actions/arche-pr-impact)** · [Example reports](https://kooeric.github.io/arche/) · [Releases](https://github.com/KooEric/arche/releases) · [한국어](#한국어)
 
@@ -17,7 +17,9 @@
 </tr>
 </table>
 
-## Install in Claude Code: two lines
+## Map a repository locally
+
+### Claude Code
 
 ```text
 /plugin marketplace add KooEric/arche
@@ -25,6 +27,22 @@
 ```
 
 Then open a repository and run `/arche:arche`, or ask "map this repository with arche". It needs Python 3.9 or later. [More on the skill](#map-a-codebase-as-an-agent-skill) · [Codex and ZIP installs](#설치와-실행)
+
+### Codex
+
+With Python 3.9+ available, paste this into Codex:
+
+```text
+$skill-installer install https://github.com/KooEric/arche/tree/main/skills/arche
+```
+
+Restart Codex, open a repository and ask:
+
+> $arche Trace one request from the entry point to its output. Where should I read first?
+
+Open **map.html** for connections and **report.html** for details. Check which
+links are inferred before relying on them. [Preview a report](https://kooeric.github.io/arche/).
+The local skill works without setting up the PR workflow below.
 
 ## PR impact comment
 
@@ -57,7 +75,7 @@ jobs:
 
 ## Map a codebase as an Agent Skill
 
-Arche is also an [Agent Skill](https://agentskills.io/specification) (`arche`): it scans a repository and builds an offline report of key files, dependencies, feature flows and column lineage, with every claim pinned to a source line. Install it with the [two lines above](#install-in-claude-code-two-lines), then open the repository and run `/arche:arche`. Python 3.9 or later is required. Codex and ZIP installs are described below (in Korean). The plugin's own page says [what it reads and where data goes](plugins/arche/README.md#where-data-goes).
+Arche is also an [Agent Skill](https://agentskills.io/specification) (`arche`): it scans a repository and builds an offline report of key files, dependencies, feature flows and column lineage, with every claim pinned to a source line. Install it with the [two lines above](#claude-code), then open the repository and run `/arche:arche`. Python 3.9 or later is required. Codex and ZIP installs are described below (in Korean). The plugin's own page says [what it reads and where data goes](plugins/arche/README.md#where-data-goes).
 
 ---
 
