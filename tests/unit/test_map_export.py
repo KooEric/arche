@@ -1,0 +1,38 @@
+"""The map's export button: the PNG path may load its own blob: image, the report may not, and the picture names arche's version."""
+import json
+import re
+
+from arche_lib import __version__
+from arche_lib.mapview import _TEXT
+
+
+def _page(out, name):
+    return (out / name).read_text(encoding="utf-8")
+
+
+def test_only_the_map_may_load_blob_images_for_its_png_export(make_repo, run_script, tmp_path):
+    out = tmp_path / "out"
+    assert run_script("arche.py", make_repo({"app/main.py": "import util\n", "app/util.py": "pass\n"}), "--out", out).returncode == 0
+    map_csp = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', _page(out, "map.html"))[1]
+    report_csp = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', _page(out, "report.html"))[1]
+    assert map_csp.startswith("default-src 'none'") and map_csp.endswith("; img-src blob:")
+    assert "img-src" not in report_csp
+    block = re.search(r'<script type="application/json" id="atlas">(.*?)</script>', _page(out, "map.html"), re.S)[1]
+    assert json.loads(block.replace("\\u003c", "<"))["arche_version"] == __version__
+
+
+def test_export_texts_exist_in_both_languages_and_name_no_path():
+    keys = [key for key in _TEXT if key.startswith("x_")]
+    assert {"x_button", "x_svg", "x_png", "x_copy", "x_saved", "x_failed", "x_nocopy", "x_copied"} <= set(keys)
+    for key in keys:
+        english, korean = _TEXT[key]
+        assert english and korean and english != korean
+    assert "{f}" in _TEXT["x_saved"][0] and "{f}" in _TEXT["x_saved"][1]
+
+
+def test_the_exported_picture_is_drawn_from_relative_paths_only():
+    from pathlib import Path
+    template = (Path(__file__).resolve().parents[2] / "skills/arche/assets/map-template.html").read_text(encoding="utf-8")
+    export = template[template.index("function buildSVG"):template.index("function download")]
+    # The editor link carries the absolute checkout path; the picture must never read it.
+    assert "D.editor" not in export and "editorLink" not in export

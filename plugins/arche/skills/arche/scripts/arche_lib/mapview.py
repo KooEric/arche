@@ -4,6 +4,7 @@ from html import escape
 from string import Template
 
 from .columnmap import column_block
+from . import __version__
 from .report import _csp
 
 _TEXT = {
@@ -29,6 +30,11 @@ _TEXT = {
     "nohits": ("No matches.", "일치하는 항목이 없습니다."), "listhint": ("Every part and file as plain text.", "모든 부품과 파일을 글로 나열합니다."),
     "screens": ("Screens", "화면"), "changes": ("Changes", "변경"), "findings": ("Audit", "감사"),
     "edit": ("Open in editor", "편집기에서 열기"), "zoomin": ("Zoom in", "확대"), "zoomout": ("Zoom out", "축소"), "fit": ("Fit", "맞춤"),
+    "x_button": ("Export", "내보내기"), "x_title": ("Save this view as an image", "지금 화면을 이미지로 저장"),
+    "x_svg": ("Save as SVG", "SVG로 저장"), "x_png": ("Save as PNG", "PNG로 저장"), "x_copy": ("Copy as PNG", "PNG로 복사"),
+    "x_saved": ("Saved {f}", "{f} 저장함"), "x_copied": ("Copied the image", "이미지를 복사했습니다"),
+    "x_nocopy": ("This browser can't copy images here. Save as PNG instead.", "이 브라우저에서는 이미지 복사가 안 됩니다. PNG로 저장해 주세요."),
+    "x_failed": ("This browser couldn't make the PNG. Save as SVG instead.", "이 브라우저에서 PNG를 만들지 못했습니다. SVG로 저장해 주세요."),
     "findingshint": ("Review candidates, not confirmed defects. Open the cited line before changing anything.",
                      "확정된 결함이 아니라 검토 후보입니다. 수정 전에 인용된 줄을 열어 확인하세요."),
     "changeshint": ("Files changed in the compared Git range, grouped by part.", "비교한 Git 범위에서 바뀐 파일을 부품별로 묶었습니다."),
@@ -83,7 +89,7 @@ def render_map(template, atlas, lang="en", report="report.html", editor=None, co
     """map.html for an atlas; `columns` is this snapshot's columns.json, when the scan read SQL, and
     `seeds` the columns a compared change touches, which the map opens on."""
     pick = 1 if lang == "ko" else 0
-    data = {**atlas, "report": report, "t": {key: pair[pick] for key, pair in _TEXT.items()}}
+    data = {**atlas, "report": report, "arche_version": __version__, "t": {key: pair[pick] for key, pair in _TEXT.items()}}
     block = column_block(columns, [item["path"] for item in atlas["files"]])
     if block is not None:
         data["columns"] = block
@@ -94,5 +100,5 @@ def render_map(template, atlas, lang="en", report="report.html", editor=None, co
     data["stats"] = {key: value for key, value in atlas["stats"].items() if key != "unassigned"}
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     return Template(template).substitute(
-        csp=_csp(template), lang=escape(lang, quote=True), title=escape(atlas["project"]["name"]), data=payload,
+        csp=_csp(template) + "; img-src blob:", lang=escape(lang, quote=True), title=escape(atlas["project"]["name"]), data=payload,
         noscript=escape(("지도를 보려면 JavaScript가 필요합니다. 리포트는 " if pick else "The map needs JavaScript. The report is ") + report))

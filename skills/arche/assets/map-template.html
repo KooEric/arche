@@ -66,6 +66,13 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 .zoom { position: absolute; right: .7rem; bottom: .7rem; display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); }
 .zoom button { border: 0; background: transparent; min-width: 1.9rem; padding: .15rem .5rem; border-radius: 6px; cursor: pointer; color: var(--muted); font: .82rem var(--mono); }
 .zoom button:hover { background: var(--sunken); color: var(--ink); }
+.xwrap { position: relative; display: flex; }
+.zoom .sep { width: 1px; margin: 3px 2px; background: var(--line); }
+.exportmenu { position: absolute; right: 0; bottom: calc(100% + 6px); display: flex; flex-direction: column; min-width: 11rem; padding: 3px; border-radius: 8px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 6px 18px rgba(0,0,0,.12); }
+.exportmenu[hidden] { display: none; }
+.exportmenu button { text-align: left; font: .82rem var(--sans); color: var(--ink); padding: .35rem .6rem; }
+.toast { position: absolute; left: 50%; bottom: .9rem; transform: translateX(-50%); max-width: 80%; padding: .35rem .8rem; border-radius: 8px; background: var(--ink); color: var(--bg); font-size: .8rem; pointer-events: none; }
+.toast[hidden] { display: none; }
 .group { margin-top: 1.4rem; }
 .group h3 { font: 600 .9rem var(--sans); margin-bottom: .3rem; }
 .group li { padding: .35rem 0; border-bottom: 1px solid var(--line); font-size: .88rem; }
@@ -593,7 +600,9 @@ function drawMap() {
   viewport.append(h('div', {class: 'zoom'}, [
     h('button', {type: 'button', 'aria-label': T.zoomout, title: T.zoomout, text: '−', on: {click: () => mapKeys['-']()}}),
     h('button', {type: 'button', 'aria-label': T.zoomin, title: T.zoomin, text: '+', on: {click: () => mapKeys['+']()}}),
-    h('button', {type: 'button', title: T.fit, text: T.fit, on: {click: fit}})]));
+    h('button', {type: 'button', title: T.fit, text: T.fit, on: {click: fit}}),
+    h('span', {class: 'sep'}), exportControl()]));
+  viewport.append(toast);
   const svg = s('svg', {width: box.width, height: box.height}, canvas);
   for (const status of ['verified', 'inferred', 'cited']) {
     const marker = s('marker', {id: 'a-' + status, viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 8, markerHeight: 8, markerUnits: 'userSpaceOnUse', orient: 'auto'}, svg);
@@ -683,7 +692,171 @@ function drawMap() {
     h('span', {text: T.direction}),
     h('span', {text: dense ? T.densehint : T.hint})]));
   if (camera.at !== state.at) { camera.at = state.at; fit(); } else apply();
+  shown = {graph, box, canvas, svg};
   return graph;
+}
+
+// Export: the view on screen, redrawn as one standalone SVG from the layout (not a screenshot), so it
+// stays sharp in a PR or a README. PNG goes through a canvas at up to twice the size.
+let shown = null;
+const toast = h('div', {class: 'toast', role: 'status', hidden: ''});
+function say(text) {
+  toast.textContent = text;
+  toast.hidden = false;
+  clearTimeout(say.timer);
+  say.timer = setTimeout(() => { toast.hidden = true; }, 3200);
+}
+function exportControl() {
+  const menu = h('div', {class: 'exportmenu', hidden: '', role: 'menu'}, [
+    h('button', {type: 'button', role: 'menuitem', text: T.x_svg, on: {click: () => { menu.hidden = true; saveSVG(); }}}),
+    h('button', {type: 'button', role: 'menuitem', text: T.x_png, on: {click: () => { menu.hidden = true; savePNG(false); }}}),
+    h('button', {type: 'button', role: 'menuitem', text: T.x_copy, on: {click: () => { menu.hidden = true; savePNG(true); }}})]);
+  const button = h('button', {type: 'button', title: T.x_title, 'aria-haspopup': 'menu', text: T.x_button, on: {click: () => { menu.hidden = !menu.hidden; }}});
+  return h('span', {class: 'xwrap'}, [button, menu]);
+}
+addEventListener('pointerdown', event => {
+  for (const menu of document.querySelectorAll('.exportmenu:not([hidden])')) if (!menu.parentNode.contains(event.target)) menu.hidden = true;
+});
+function slug(text) {
+  return String(text).toLowerCase().replace(/[^a-z0-9._]+/g, '-').split('-').filter(Boolean).join('-').slice(0, 60) || 'map';
+}
+function exportName(ext) {
+  const repo = D.repo || {}, bits = ['arche', slug(D.project.name)];
+  bits.push(state.at ? slug(state.at) : 'top');
+  if (shown && shown.graph.path) bits.push('col', slug(state.col === '~pr' ? 'change' : state.col), state.dir);
+  if (repo.commit) bits.push(String(repo.commit).slice(0, 7));
+  return bits.join('-') + '.' + ext;
+}
+const measure = document.createElement('canvas').getContext('2d');
+function clip(text, font, room) {
+  measure.font = font;
+  if (measure.measureText(text).width <= room) return text;
+  let low = 0, high = text.length;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (measure.measureText(text.slice(0, mid) + '…').width <= room) low = mid; else high = mid - 1;
+  }
+  return text.slice(0, low) + '…';
+}
+function paint(from, to, keys) {
+  const look = getComputedStyle(from);
+  for (const [prop, attr] of keys) {
+    const value = look.getPropertyValue(prop);
+    if (value && value !== 'none' && value !== 'normal') to.setAttribute(attr || prop, value);
+  }
+  return look;
+}
+const LINE_LOOK = [['stroke'], ['stroke-width'], ['stroke-dasharray'], ['opacity'], ['fill']];
+const TEXT_LOOK = [['fill'], ['stroke'], ['stroke-width'], ['paint-order'], ['stroke-linejoin'], ['opacity'], ['font-family'], ['font-size'], ['font-weight']];
+function buildSVG() {
+  const {graph, box, svg} = shown, root = getComputedStyle(document.documentElement);
+  const color = name => root.getPropertyValue('--' + name).trim();
+  const width = Math.max(box.width, 520);
+  const keys = shown.graph.path ? [[T.p_verified, color('accent'), 'none'], [T.p_inferred, color('warn'), '7 5'], [T.p_direction]]
+    : [[T.verified, color('accent'), 'none'], [T.inferred, color('warn'), '7 5'], [T.cited, color('c2'), 'none'], [T.direction]];
+  // Lay the legend out first, wrapping where the picture ends, so the footer is as tall as it needs.
+  measure.font = '12px ' + root.getPropertyValue('--sans');
+  const placed = [];
+  let x = PAD, row = 0;
+  for (const [label, stroke, dash] of keys) {
+    const room = (stroke ? 28 : 0) + measure.measureText(label).width;
+    if (x > PAD && x + room > width - PAD) { x = PAD; row += 1; }
+    placed.push({label, stroke, dash, x, row});
+    x += room + 18;
+  }
+  const height = box.height + 46 + (row + 1) * 20;
+  const out = document.createElementNS(SVG, 'svg');
+  for (const [key, value] of [['xmlns', SVG], ['width', width], ['height', height], ['viewBox', '0 0 ' + width + ' ' + height], ['font-family', root.getPropertyValue('--sans').trim()]]) out.setAttribute(key, value);
+  s('rect', {width, height, fill: color('sunken')}, out);
+  const defs = s('defs', {}, out);
+  for (const marker of svg.querySelectorAll('marker')) {
+    const copy = marker.cloneNode(true);
+    const shape = marker.querySelector('path');
+    paint(shape, copy.querySelector('path'), [['fill']]);
+    defs.append(copy);
+  }
+  for (const item of svg.querySelectorAll('path.edge, text.edge-label')) {
+    const look = getComputedStyle(item);
+    if (look.display === 'none' || Number(look.opacity) < 0.04) continue;
+    const copy = item.cloneNode(true);
+    copy.removeAttribute('class');
+    paint(item, copy, item.tagName === 'text' ? TEXT_LOOK : LINE_LOOK);
+    if (item.tagName !== 'text') copy.setAttribute('fill', 'none');
+    out.append(copy);
+  }
+  for (const node of graph.nodes) {
+    const card = node.el, look = getComputedStyle(card), group = s('g', {opacity: look.opacity}, out);
+    const dashed = look.borderTopStyle === 'dashed', ring = look.boxShadow && look.boxShadow !== 'none';
+    const fillColor = look.backgroundColor === 'rgba(0, 0, 0, 0)' ? 'none' : look.backgroundColor;
+    if (ring) s('rect', {x: node.x - 2, y: node.y - 2, width: W + 4, height: H + 4, rx: 10, fill: 'none', stroke: color('accent'), 'stroke-width': 2}, group);
+    s('rect', {x: node.x + 0.5, y: node.y + 0.5, width: W - 1, height: H - 1, rx: 8, fill: fillColor, stroke: look.borderTopColor, 'stroke-width': 1, 'stroke-dasharray': dashed ? '4 3' : 'none'}, group);
+    const edgeWidth = parseFloat(look.borderLeftWidth);
+    if (edgeWidth > 1) s('rect', {x: node.x, y: node.y + 3, width: edgeWidth, height: H - 6, rx: 1, fill: look.borderLeftColor}, group);
+    for (const child of card.children) {
+      const text = child.textContent;
+      if (!text) continue;
+      const style = getComputedStyle(child), font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+      const badge = child.classList.contains('colbadge');
+      const room = badge ? W : W - child.offsetLeft - 10;
+      const line = s('text', {x: node.x + child.offsetLeft, y: node.y + child.offsetTop + child.offsetHeight / 2, 'dominant-baseline': 'central',
+        fill: style.color, 'font-family': style.fontFamily, 'font-size': style.fontSize, 'font-weight': style.fontWeight}, group);
+      line.textContent = clip(text, font, room);
+    }
+  }
+  const base = box.height + 14, foot = s('g', {'font-size': 12, fill: color('muted')}, out);
+  s('line', {x1: 0, x2: width, y1: box.height, y2: box.height, stroke: color('line')}, foot);
+  const repo = D.repo || {};
+  const head = s('text', {x: PAD, y: base + 12, fill: color('ink'), 'font-weight': 600}, foot);
+  head.textContent = [D.project.name, repo.commit ? String(repo.commit).slice(0, 7) + (repo.dirty ? '+' : '') : null, 'arche ' + D.arche_version].filter(Boolean).join(' · ');
+  for (const item of placed) {
+    const y = base + 32 + item.row * 20;
+    if (item.stroke) s('line', {x1: item.x, x2: item.x + 22, y1: y, y2: y, stroke: item.stroke, 'stroke-width': 2, 'stroke-dasharray': item.dash}, foot);
+    const text = s('text', {x: item.x + (item.stroke ? 28 : 0), y, 'dominant-baseline': 'central'}, foot);
+    text.textContent = item.label;
+  }
+  return {text: '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(out), width, height};
+}
+function download(blob, name) {
+  const url = URL.createObjectURL(blob), link = h('a', {href: url, download: name});
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function saveSVG() {
+  if (!shown) return;
+  const name = exportName('svg');
+  download(new Blob([buildSVG().text], {type: 'image/svg+xml'}), name);
+  say(fill(T.x_saved, {f: name}));
+}
+function savePNG(copy) {
+  if (!shown) return;
+  const drawn = buildSVG(), url = URL.createObjectURL(new Blob([drawn.text], {type: 'image/svg+xml'}));
+  // Browsers cap a canvas near 16k px a side; big maps come out smaller rather than not at all.
+  const scale = Math.max(0.25, Math.min(2, 16000 / drawn.width, 16000 / drawn.height, Math.sqrt(1.2e8 / (drawn.width * drawn.height))));
+  const image = new Image();
+  const fail = () => { URL.revokeObjectURL(url); say(T.x_failed); };
+  image.onerror = fail;
+  image.onload = () => {
+    try {
+      const board = document.createElement('canvas');
+      board.width = Math.round(drawn.width * scale);
+      board.height = Math.round(drawn.height * scale);
+      const pen = board.getContext('2d');
+      pen.scale(scale, scale);
+      pen.drawImage(image, 0, 0, drawn.width, drawn.height);
+      URL.revokeObjectURL(url);
+      const made = new Promise((resolve, reject) => board.toBlob(blob => blob ? resolve(blob) : reject(new Error('empty')), 'image/png'));
+      if (copy) {
+        if (!navigator.clipboard || typeof ClipboardItem === 'undefined') { say(T.x_nocopy); return; }
+        navigator.clipboard.write([new ClipboardItem({'image/png': made})]).then(() => say(T.x_copied), () => say(T.x_nocopy));
+      } else {
+        const name = exportName('png');
+        made.then(blob => { download(blob, name); say(fill(T.x_saved, {f: name})); }, fail);
+      }
+    } catch (error) { fail(); }
+  };
+  image.src = url;
 }
 
 let mapKeys = {};
@@ -875,7 +1048,9 @@ addEventListener('keydown', event => {
   if (event.key === '/' && document.activeElement !== q) { event.preventDefault(); q.focus(); }
   else if (state.view === 'map' && document.activeElement !== q && mapKeys[event.key]) { event.preventDefault(); mapKeys[event.key](); }
   else if (event.key === 'Escape') {
-    if (!results.hidden) { results.hidden = true; q.blur(); }
+    const menu = document.querySelector('.exportmenu:not([hidden])');
+    if (menu) menu.hidden = true;
+    else if (!results.hidden) { results.hidden = true; q.blur(); }
     else if (state.view === 'map' && state.col) go({col: null});
     else if (state.view === 'map' && state.sel) go({sel: null});
     else if (state.view === 'map' && state.at) go({at: parts.get(state.at).parent || '', sel: 'p:' + state.at});
