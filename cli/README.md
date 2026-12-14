@@ -2,6 +2,10 @@
 
 **Change one line of SQL. See what it affects.**
 
+![A real Bash session: arche maps a two-file orders folder and traces the column sales.amount into revenue, marked inferred](https://raw.githubusercontent.com/Meerkatia/arche/main/docs/assets/terminal/arche.gif)
+
+A real run, recorded in Bash through the skill script. The `arche` command runs the same code.
+
 arche reads a repository and writes a map of it: which file imports which, which routes answer
 which requests, which SQL builds which table and column. It writes an offline HTML report and a
 map of the parts of the system, and every claim links to the source line it came from.
