@@ -2,7 +2,7 @@
 import re
 from typing import Optional
 
-from arche_lib import names
+from arche_lib import column_impact, names
 from arche_lib.i18n import translator
 
 MARKER = "<!-- arche:pr-impact -->"
@@ -157,7 +157,7 @@ def _used_table(used, t):
     return code(_shown(used["table"], "table:")) + (" (" + ", ".join(kinds) + ")" if kinds else "")
 
 
-def _column_section(column, t, cap, unnamed=""):
+def _column_section(column, t, cap, unnamed="", docs=None):
     out = ["#### " + t("Column impact"), _column_summary(column, t), ""]
     out += _seed_rows(column, t)
     out += [unnamed, ""] if unnamed else []
@@ -171,11 +171,99 @@ def _column_section(column, t, cap, unnamed=""):
     if shown:
         summary = t("Affected downstream columns: {n}").format(n=len(lines))
         out += ["<details><summary>" + summary + "</summary>", ""] + shown + ["", "</details>", ""]
+    if docs:
+        out += _diagram(column, docs, t)
     shown_names = [s["column"] for s in column["seeds"]] + [a["column"] for a in column.get("affected", [])] \
         + [u["table"] for u in column.get("used_by", [])]
     if any(names.has_run_time_part(name) for name in shown_names):
         out += [t("`{template}` stands for a name part set at run time (a template).").format(template=names.TEMPLATE), ""]
     return out, cut
+
+
+DIAGRAM_NODES = 15
+DIAGRAM_EDGES = 40
+LABEL_LIMIT = 60
+_LABEL_KEEP = frozenset(" _.-:/…")
+
+
+def _label(text):
+    """A Mermaid label that can only be text: every character but letters, digits and a few marks
+    becomes a numeric entity, so quotes, brackets, pipes, backticks, `%%` and `<` can't end the label,
+    start a directive or close the code fence."""
+    text = _CONTROL.sub("", str(text))
+    if len(text) > LABEL_LIMIT:
+        text = text[:LABEL_LIMIT - 1] + "…"
+    return "".join(ch if ch.isalnum() or ch in _LABEL_KEEP else "#" + str(ord(ch)) + ";" for ch in text) or "#160;"
+
+
+def _diagram_nodes(column):
+    """Seeds first, then reached columns by depth, then the tables that use them as keys."""
+    seeds = sorted(column["seeds"], key=lambda s: (_SEED_ORDER.get(s.get("change"), 9), s["column"]))
+    affected = sorted(column.get("affected", []), key=lambda a: (a.get("depth", 0), a["column"]))
+    ids = [s["column"] for s in seeds] + [a["column"] for a in affected] + sorted(u["table"] for u in column.get("used_by", []))
+    return list(dict.fromkeys(ids))
+
+
+def _diagram(column, docs, t):
+    """A small `flowchart LR` of the shown path: one box per table, solid lines for verified steps,
+    dashed for the rest. Only edges between names the walk reported are drawn."""
+    every = _diagram_nodes(column)
+    if len(every) < 2:
+        return []
+    shown = every[:DIAGRAM_NODES]
+    ids = {name: "n" + str(i + 1) for i, name in enumerate(shown)}
+    tables = column_impact._tables(docs)
+    links = {}
+    for doc in docs:
+        for edge in column_impact._edges(doc):
+            source, to, kind = edge.get("from"), edge["to"], str(edge.get("kind") or "")
+            if source not in ids or to not in ids or source == to:
+                continue
+            if to.startswith("table:") and kind not in column_impact.USAGE_KINDS:
+                continue
+            rank = column_impact._RANK.get(edge.get("status"), 0)
+            old = links.get((source, to))
+            links[(source, to)] = (max(rank, old[0]) if old else rank, kind if to.startswith("table:") else "")
+    if not links:
+        return []
+    lines = ["flowchart LR"]
+    groups = {}
+    for name in shown:
+        if name.startswith("col:"):
+            groups.setdefault(tables.get(name), []).append(name)
+    boxes = {}
+    for index, (table, members) in enumerate(sorted(groups.items(), key=lambda item: (item[0] is None, shown.index(item[1][0])))):
+        if table is not None:
+            boxes["table:" + table] = box = "s" + str(index + 1)
+            lines.append("  subgraph " + box + "[\"" + _label(names.display(table)) + "\"]")
+        for name in members:
+            short = _strip(name, "col:")
+            if table is not None and short.startswith(table + "."):
+                short = short[len(table) + 1:]
+            lines.append(("    " if table is not None else "  ") + ids[name] + "[\"" + _label(names.display(short)) + "\"]")
+        if table is not None:
+            lines.append("  end")
+    # A table that uses a column as a key and also has columns on the path is its box; the rest are drums.
+    for name in shown:
+        if name.startswith("table:"):
+            if name in boxes:
+                ids[name] = boxes[name]
+            else:
+                lines.append("  " + ids[name] + "[(\"" + _label(_shown(name, "table:")) + "\")]")
+    order = {name: i for i, name in enumerate(shown)}
+    for (source, to), (rank, kind) in sorted(links.items(), key=lambda item: (order[item[0][0]], order[item[0][1]]))[:DIAGRAM_EDGES]:
+        if boxes.get("table:" + str(tables.get(source))) == ids[to]:
+            continue  # Mermaid can't link a node to the box it sits in.
+        arrow = "-->" if rank == 2 else "-.->"
+        label = "|" + _label(t(_KIND_LABEL[kind])) + "|" if kind in _KIND_LABEL else ""
+        lines.append("  " + ids[source] + " " + arrow + label + " " + ids[to])
+    seeds = [ids[s["column"]] for s in column["seeds"] if s["column"] in ids]
+    if seeds:
+        lines += ["  classDef seed stroke-width:3px", "  class " + ",".join(seeds) + " seed"]
+    note = t("Solid lines are verified steps, dashed lines inferred ones; thick boxes are the changed columns.")
+    if len(every) > len(shown):
+        note += " " + t("Showing {n} of {m} names; the map in the full report has the rest.").format(n=len(shown), m=len(every))
+    return ["<details><summary>" + t("Path diagram") + "</summary>", "", "```mermaid"] + lines + ["```", "", note, "", "</details>", ""]
 
 
 def _candidates(item):
@@ -225,7 +313,7 @@ def _file_section(changes, t, cap):
     return out + block, cut
 
 
-def _render(changes, t, version, run_url, cap):
+def _render(changes, t, version, run_url, cap, docs=None):
     column = changes.get("column_impact") or {}
     out = [MARKER, "### " + t("Arche impact"), "", _head_line(changes, t, run_url), ""]
     notes = _notes(changes, t)
@@ -233,7 +321,7 @@ def _render(changes, t, version, run_url, cap):
     cut = False
     named, unnamed = _named_column(column), _unnamed_line(column, t)
     if named["seeds"]:
-        lines, cut = _column_section(named, t, cap, unnamed)
+        lines, cut = _column_section(named, t, cap, unnamed, docs)
         out += lines
         unnamed = ""
     lines, cut_files = _file_section(changes, t, cap)
@@ -243,12 +331,15 @@ def _render(changes, t, version, run_url, cap):
     return "\n".join(out + [_footer(t, version)]) + "\n"
 
 
-def build(changes: dict, lang: str, version: str, run_url: Optional[str] = None) -> str:
-    """Render changes.json as the PR comment body (<= MAX_CHARS)."""
+def build(changes: dict, lang: str, version: str, run_url: Optional[str] = None,
+          columns: Optional[list] = None) -> str:
+    """Render changes.json as the PR comment body (<= MAX_CHARS). `columns` holds the head and base
+    columns.json documents; with them the column section gets a path diagram."""
     t = translator(lang)
+    docs = [doc for doc in columns or () if isinstance(doc, dict)]
     out = ""
     for cap in _DETAIL_CAPS:
-        out = _render(changes, t, version, run_url, cap)
+        out = _render(changes, t, version, run_url, cap, docs)
         if len(out) <= MAX_CHARS:
             break
     return out

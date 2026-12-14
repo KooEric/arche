@@ -3,6 +3,8 @@ import json
 from html import escape
 from string import Template
 
+from .columnmap import column_block
+from . import __version__
 from .report import _csp
 
 _TEXT = {
@@ -28,6 +30,11 @@ _TEXT = {
     "nohits": ("No matches.", "일치하는 항목이 없습니다."), "listhint": ("Every part and file as plain text.", "모든 부품과 파일을 글로 나열합니다."),
     "screens": ("Screens", "화면"), "changes": ("Changes", "변경"), "findings": ("Audit", "감사"),
     "edit": ("Open in editor", "편집기에서 열기"), "zoomin": ("Zoom in", "확대"), "zoomout": ("Zoom out", "축소"), "fit": ("Fit", "맞춤"),
+    "x_button": ("Export", "내보내기"), "x_title": ("Save this view as an image", "지금 화면을 이미지로 저장"),
+    "x_svg": ("Save as SVG", "SVG로 저장"), "x_png": ("Save as PNG", "PNG로 저장"), "x_copy": ("Copy as PNG", "PNG로 복사"),
+    "x_saved": ("Saved {f}", "{f} 저장함"), "x_copied": ("Copied the image", "이미지를 복사했습니다"),
+    "x_nocopy": ("This browser can't copy images here. Save as PNG instead.", "이 브라우저에서는 이미지 복사가 안 됩니다. PNG로 저장해 주세요."),
+    "x_failed": ("This browser couldn't make the PNG. Save as SVG instead.", "이 브라우저에서 PNG를 만들지 못했습니다. SVG로 저장해 주세요."),
     "findingshint": ("Review candidates, not confirmed defects. Open the cited line before changing anything.",
                      "확정된 결함이 아니라 검토 후보입니다. 수정 전에 인용된 줄을 열어 확인하세요."),
     "changeshint": ("Files changed in the compared Git range, grouped by part.", "비교한 Git 범위에서 바뀐 파일을 부품별로 묶었습니다."),
@@ -40,6 +47,22 @@ _TEXT = {
     "usedby_n": ("used by {n}", "쓰이는 곳 {n}"), "tables_n": ("{n} tables", "테이블 {n}개"), "table_1": ("1 table", "테이블 1개"),
     "k_import": ("imports {x}", "import {x}"), "k_read": ("reads {x}", "{x} 읽음"), "k_reference": ("refs {x}", "참조 {x}"),
     "k_http": ("HTTP {x}", "HTTP {x}"), "k_package": ("package", "패키지"), "k_cited": ("cited", "인용"),
+    "p_cols": ("{n} columns", "컬럼 {n}"), "p_col1": ("1 column", "컬럼 1"), "p_verified": ("verified", "확인됨"), "p_inferred": ("inferred", "추론"),
+    "p_cut": ("stopped at the walk limit", "걸음 한도에서 멈춤"),
+    "p_down": ("Where it goes", "하류"), "p_up": ("Where it comes from", "상류"),
+    "p_reach": ("Columns it reaches", "닿는 컬럼"), "p_from": ("Columns it comes from", "오는 컬럼"),
+    "p_used": ("Tables that filter, join or group on it", "조건·조인·묶음으로 쓰는 테이블"),
+    "p_outside": ("Tables outside the scan", "스캔 밖 테이블"),
+    "p_none": ("No other column is computed from this one.", "이 컬럼으로 계산되는 다른 컬럼이 없습니다."),
+    "p_noneup": ("The scan found no column this one is computed from.", "이 컬럼을 계산하는 원천 컬럼을 찾지 못했습니다."),
+    "p_note": ("Read from the SQL without running it. Open inferred steps before relying on them.",
+               "SQL을 실행하지 않고 읽은 결과입니다. 추론 단계는 열어서 확인하세요."),
+    "p_off": ("Leave the column path", "경로 끄기"), "p_column": ("Column", "컬럼"),
+    "p_pr": ("Columns this change touches ({n})", "이 변경이 바꾼 컬럼 {n}개"),
+    "p_hint": ("Search a column to light its path on the map.", "컬럼을 검색하면 지도 위에 그 컬럼의 경로가 켜집니다."),
+    "p_toolarge": ("The column graph has {n} edges, too many to embed; the report lists the columns.",
+                   "컬럼 간선이 {n}개라 지도에 넣지 않았습니다. 컬럼은 리포트에 있습니다."),
+    "p_direction": ("Arrows run the way the value flows.", "화살표는 값이 흐르는 방향입니다."),
     "direction": ("Arrows run from the file that uses to the file it uses.", "화살표는 쓰는 쪽에서 쓰이는 쪽으로 향합니다."),
     "rule_unused-private-symbol": ("Unused private symbol", "쓰이지 않는 비공개 심볼"),
     "rule_unused-internal-export": ("Unused internal export", "쓰이지 않는 내부 export"),
@@ -62,13 +85,20 @@ EDITORS = {
 }
 
 
-def render_map(template, atlas, lang="en", report="report.html", editor=None):
+def render_map(template, atlas, lang="en", report="report.html", editor=None, columns=None, seeds=()):
+    """map.html for an atlas; `columns` is this snapshot's columns.json, when the scan read SQL, and
+    `seeds` the columns a compared change touches, which the map opens on."""
     pick = 1 if lang == "ko" else 0
-    data = {**atlas, "report": report, "t": {key: pair[pick] for key, pair in _TEXT.items()}}
+    data = {**atlas, "report": report, "arche_version": __version__, "t": {key: pair[pick] for key, pair in _TEXT.items()}}
+    block = column_block(columns, [item["path"] for item in atlas["files"]])
+    if block is not None:
+        data["columns"] = block
+        if seeds:
+            data["column_seeds"] = sorted(seeds)
     if editor:
         data["editor"] = {"url": EDITORS[editor["name"]], "root": editor["root"].rstrip("/")}
     data["stats"] = {key: value for key, value in atlas["stats"].items() if key != "unassigned"}
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     return Template(template).substitute(
-        csp=_csp(template), lang=escape(lang, quote=True), title=escape(atlas["project"]["name"]), data=payload,
+        csp=_csp(template) + "; img-src blob:", lang=escape(lang, quote=True), title=escape(atlas["project"]["name"]), data=payload,
         noscript=escape(("지도를 보려면 JavaScript가 필요합니다. 리포트는 " if pick else "The map needs JavaScript. The report is ") + report))

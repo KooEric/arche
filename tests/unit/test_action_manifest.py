@@ -23,8 +23,8 @@ def _top_level_keys(block_name):
     return keys
 
 
-def test_action_inputs_are_exactly_three():
-    assert _top_level_keys("inputs") == ["lang", "columns", "upload-report"]
+def test_action_inputs_are_exactly_four():
+    assert _top_level_keys("inputs") == ["lang", "columns", "diagram", "upload-report"]
 
 
 def test_action_runs_scripts_without_isolated_flag():

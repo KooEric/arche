@@ -115,8 +115,12 @@ def compare(args, merge_base, base_out, head_out, log_path):
     _script("render", log_path, "render.py", "--out", head_out, "--base-out", base_out, "--lang", args.lang)
 
 
-def write_comment(args, head_out, comment, log_path, failed=False):
+def write_comment(args, head_out, comment, log_path, failed=False, base_out=None):
     options = ["--out", head_out, "--output", comment, "--lang", args.lang]
+    if base_out is not None:
+        options += ["--base-out", base_out]
+    if getattr(args, "no_diagram", False):
+        options.append("--no-diagram")
     if args.run_url:
         options += ["--run-url", args.run_url]
     if failed:
@@ -140,7 +144,7 @@ def analyze(args, work, log_path):
     checkout_head(worktree, args.head_sha, log_path)
     head = scan("scan_head", worktree, head_out, args, log_path)
     compare(args, merge_base, base_out, head_out, log_path)
-    write_comment(args, head_out, work / "comment.md", log_path)
+    write_comment(args, head_out, work / "comment.md", log_path, base_out=base_out)
     return head.get("report"), head.get("map")
 
 
@@ -185,6 +189,7 @@ def parse(argv):
     parser.add_argument("--work", required=True)
     parser.add_argument("--lang", choices=("en", "ko"), default="en")
     parser.add_argument("--no-columns", action="store_true")
+    parser.add_argument("--no-diagram", action="store_true")
     parser.add_argument("--run-url")
     return parser.parse_args(argv)
 
