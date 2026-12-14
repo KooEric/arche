@@ -49,6 +49,19 @@ Open **map.html** for connections and **report.html** for details. Check which
 links are inferred before relying on them. [Preview a report](https://meerkatia.github.io/arche/).
 The local skill works without setting up the PR workflow below.
 
+### Command line
+
+The same scripts install as the `arche` command from PyPI. The arche plugin in the Claude
+directory uses this command instead of bundled scripts.
+
+```sh
+uv tool install meerkatia-arche   # or: pipx install meerkatia-arche
+arche run path/to/repo --out /tmp/arche-run --lang en
+```
+
+`arche --help` lists the other steps (`scan`, `imports`, `render`, `map`, `describe`,
+`changes`, `data-profile`, `fons-link` and more), each named after the skill's script.
+
 ## PR impact comment
 
 ```yaml
@@ -124,6 +137,15 @@ codex plugin add arche@meerkatia
 ```
 
 설치가 끝나면 분석할 레포에서 새 세션을 열고 `$arche 레포 분석`을 입력합니다. 특정 릴리스 버전으로 고정하려면 아래 ZIP 설치를 쓰세요.
+
+### 명령줄: PyPI
+
+같은 스크립트를 `arche` 명령으로 설치할 수 있습니다. Claude 디렉터리의 arche 플러그인은 스크립트를 담지 않고 이 명령을 씁니다.
+
+```sh
+uv tool install meerkatia-arche   # 또는 pipx install meerkatia-arche
+arche run 레포경로 --out /tmp/arche-run --lang ko
+```
 
 ### Cursor·직접 설치·버전 고정: ZIP
 
