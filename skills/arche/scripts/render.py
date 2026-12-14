@@ -83,6 +83,14 @@ def read_fons(out, graph):
 COLUMN_SECTIONS = ("columns", "edges", "unresolved", "statements")
 
 
+def _column_seeds(changes):
+    """Columns a compared change adds, redefines or writes from a changed file; removed ones are not in this snapshot."""
+    impact = changes.get("column_impact") if isinstance(changes, dict) else None
+    seeds = impact.get("seeds") if isinstance(impact, dict) else None
+    return {seed["column"] for seed in seeds or () if isinstance(seed, dict) and isinstance(seed.get("column"), str)
+            and seed.get("change") != "removed"}
+
+
 def read_columns(out, graph):
     """columns.json of this snapshot, or None when imports.py found no SQL to read."""
     path = out / "columns.json"
@@ -181,7 +189,7 @@ def main(argv):
             atlas = attach_review(atlas, changes, findings)  # the audit runs here, after map.py
         editor = {"name": args.editor, "root": str(root)} if args.editor else None
         atlas_html = render_map(MAP_TEMPLATE.read_text(encoding="utf-8"), atlas, args.lang, editor=editor,
-                                columns=read_columns(out, graph))
+                                columns=read_columns(out, graph), seeds=_column_seeds(changes))
         gap_states = atlas.get("gaps")
         del atlas  # drawn already; the report needs only the gap states, so it is not held while the report is built
         report = render_chunks(TEMPLATE.read_text(encoding="utf-8"), graph, commits, check, modules=modules, tour=tour, changes=changes, findings=findings, finding_delta=finding_delta, lang=args.lang, profile=profile, fons=fons, columns=lambda: read_columns(out, graph),

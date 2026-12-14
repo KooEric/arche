@@ -86,6 +86,20 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 .dense.dim .edge:not(.on) { opacity: .05; }
 .dense .edge.on { display: inline; opacity: 1; stroke-width: 1.8; }
 .dim .card:not(.on) { opacity: .35; }
+.pathmode .edge:not(.path), .pathmode .edge-label { opacity: .08; }
+.edge.path { stroke: var(--accent); stroke-width: 2.4; opacity: 1; }
+.edge.path[data-status="inferred"], .edge.path[data-status="unresolved"] { stroke: var(--warn); stroke-dasharray: 7 5; }
+.pathmode .card:not(.onpath) { opacity: .35; }
+.card.onpath { border-color: var(--accent); }
+.card.seed { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent); }
+.card .colbadge { position: absolute; top: .3rem; right: .45rem; font: 600 .64rem var(--mono); color: var(--accent); }
+.legend i[data-status="path"] { border-top-width: 3px; }
+.legend i[data-status="pathweak"] { border-top: 3px dashed var(--warn); }
+.dirs { display: flex; gap: 2px; margin-top: .6rem; padding: 2px; border-radius: 8px; background: var(--sunken); width: max-content; }
+.dirs button { border: 0; background: transparent; padding: .2rem .7rem; border-radius: 6px; cursor: pointer; color: var(--muted); font-size: .82rem; }
+.dirs button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+.steps-col li { padding: .45rem 0; border-bottom: 1px solid var(--line); font-size: .84rem; }
+.steps-col code { font: .78rem var(--mono); word-break: break-all; }
 .edge-label { font: 10.5px var(--mono); fill: var(--muted); paint-order: stroke; stroke: var(--sunken); stroke-width: 3px; stroke-linejoin: round; }
 .dim .edge-label:not(.on) { opacity: .25; }
 .dense .edge-label { display: none; }
@@ -269,6 +283,48 @@ function walkColumns(C, seeds, limit, upstream) {
   return {affected: found.affected, used_by: found.used_by, truncated};
 }
 // arche:walk end
+
+// Column paths: the column graph the map carries, when it was small enough to embed.
+const C = D.columns && !D.columns.too_large ? D.columns : null;
+const colIndex = new Map(C ? C.ids.map((id, i) => [id, i]) : []);
+const madeBy = new Map(C ? C.made : []);
+const prSeeds = C ? (D.column_seeds || []).map(id => colIndex.get(id)).filter(i => i !== undefined) : [];
+const colName = i => C.ids[i].replace(/^(col|table):/, '');
+const STATUS_NAMES = ['unresolved', 'inferred', 'verified'];
+let pathCache = {key: null, path: null};
+// The walk from the chosen column, and where it runs on the map: each edge's value moves from the file
+// that makes its source column to the file its evidence is in, where the next column is written. A line
+// on the map is as strong as the best path status of the columns it carries, not of its last edge alone.
+function columnPath() {
+  if (!C || !state.col) return null;
+  const seeds = state.col === '~pr' ? prSeeds : colIndex.has('col:' + state.col) ? [colIndex.get('col:' + state.col)] : [];
+  if (!seeds.length) return null;
+  const key = state.col + '|' + state.dir;
+  if (pathCache.key === key) return pathCache.path;
+  const up = state.dir === 'up', walk = walkColumns(C, seeds, 5000, up);
+  const files = new Map(), links = new Map(), outside = new Set();
+  const mark = (file, col, seed) => {
+    if (file === undefined || file < 0) return;
+    const item = files.get(file) || {cols: new Set(), seed: false};
+    if (col !== null) item.cols.add(col);
+    item.seed = item.seed || seed;
+    files.set(file, item);
+  };
+  for (const seed of seeds) mark(madeBy.get(seed), seed, true);
+  for (const group of ['affected', 'used_by']) for (const entry of walk[group].values()) for (const edge of entry.edges) {
+    const source = madeBy.has(edge[0]) ? madeBy.get(edge[0]) : -1, isCol = C.ids[edge[1]].startsWith('col:');
+    mark(source, edge[0], false);
+    mark(edge[4], isCol ? edge[1] : null, false);
+    if (source < 0) { const name = colName(edge[0]); outside.add(name.slice(0, name.lastIndexOf('.'))); }
+    if (source >= 0 && edge[4] >= 0 && source !== edge[4]) {
+      const k = source + '>' + edge[4];
+      links.set(k, Math.max(links.has(k) ? links.get(k) : 0, entry.status));
+    }
+  }
+  const path = {seeds, walk, files, links, outside, up};
+  pathCache = {key, path};
+  return path;
+}
 // What a line between two cards carries, from the kinds of connection the scan counted in it.
 // About the room between two columns of cards, in widths of one Latin letter of the label font; wide letters count more.
 const LABEL_ROOM = 13.5;
@@ -323,7 +379,7 @@ const partButton = id => parts.has(id) ? h('button', {type: 'button', class: 'li
 const VIEWS = ['map', 'flows'].concat(D.screens.length ? ['screens'] : [], D.changes.length ? ['changes'] : [], D.findings.length ? ['findings'] : [], ['list']);
 const camera = {at: null, k: 1, x: 0, y: 0};
 
-const state = {view: 'map', at: '', sel: null, flow: 0, step: 0};
+const state = {view: 'map', at: '', sel: null, flow: 0, step: 0, col: null, dir: 'down'};
 const stage = document.getElementById('stage');
 const panel = document.getElementById('panel');
 const LIMIT = 24, W = 214, H = 66, GX = 96, GY = 16, PAD = 28;
@@ -378,7 +434,28 @@ function level() {
   const inner = id => nodes.has(id) && nodes.get(id).type !== 'ghost';
   const kept = [...edges.values()].filter(edge => nodes.has(edge.from) && nodes.has(edge.to) && (inner(edge.from) || inner(edge.to)));
   const reached = new Set(kept.flatMap(edge => [edge.from, edge.to]));
-  return {nodes: [...nodes.values()].filter(node => node.type !== 'ghost' || reached.has(node.id)), edges: kept};
+  const walked = columnPath();
+  let path = null;
+  if (walked) {
+    path = {cards: new Map(), edges: new Map()};
+    for (const [file, item] of walked.files) {
+      const id = repFile(file);
+      if (!id) continue;
+      const card = path.cards.get(id) || {cols: new Set(), seed: false};
+      for (const col of item.cols) card.cols.add(col);
+      card.seed = card.seed || item.seed;
+      path.cards.set(id, card);
+      reached.add(id);
+    }
+    for (const [key, status] of walked.links) {
+      const ends = key.split('>').map(Number), a = repFile(ends[0]), b = repFile(ends[1]);
+      if (!a || !b || a === b) continue;
+      const edge = path.edges.get(a + '>' + b) || {from: a, to: b, status: 0};
+      edge.status = Math.max(edge.status, status);
+      path.edges.set(a + '>' + b, edge);
+    }
+  }
+  return {nodes: [...nodes.values()].filter(node => node.type !== 'ghost' || reached.has(node.id)), edges: kept, path};
 }
 
 function layout(nodes, edges, room) {
@@ -447,7 +524,9 @@ function layout(nodes, edges, room) {
 
 function go(change) {
   Object.assign(state, change);
-  const hash = state.view === 'map' ? 'map/' + encodeURIComponent(state.at) + (state.sel ? '/' + encodeURIComponent(state.sel) : '')
+  if (state.col && !columnPath()) state.col = null;
+  const hash = state.view === 'map' && state.col ? 'col/' + encodeURIComponent(state.col) + '/' + state.dir + (state.at ? '/' + encodeURIComponent(state.at) : '')
+    : state.view === 'map' ? 'map/' + encodeURIComponent(state.at) + (state.sel ? '/' + encodeURIComponent(state.sel) : '')
     : state.view === 'flows' ? 'flows/' + state.flow + '/' + state.step : state.view;
   history.replaceState(null, '', '#' + hash);
   render();
@@ -520,6 +599,10 @@ function drawMap() {
     const marker = s('marker', {id: 'a-' + status, viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 8, markerHeight: 8, markerUnits: 'userSpaceOnUse', orient: 'auto'}, svg);
     s('path', {d: 'M0 0L8 4L0 8z', class: 'arrow', 'data-status': status}, marker);
   }
+  for (const status of STATUS_NAMES) {
+    const marker = s('marker', {id: 'p-' + status, viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 9, markerHeight: 9, markerUnits: 'userSpaceOnUse', orient: 'auto'}, svg);
+    s('path', {d: 'M0 0L8 4L0 8z', class: 'arrow', 'data-status': status === 'verified' ? 'verified' : 'inferred'}, marker);
+  }
   for (const edge of graph.edges) {
     const from = box.byId.get(edge.from), to = box.byId.get(edge.to);
     let d, lx, ly;
@@ -536,13 +619,37 @@ function drawMap() {
     const text = edgeText(edge, false);
     if (text) { edge.labelEl = s('text', {x: lx, y: ly, 'text-anchor': 'middle', class: 'edge-label'}, svg); edge.labelEl.textContent = text; }
   }
+  if (graph.path) {
+    canvas.classList.add('pathmode');
+    for (const edge of graph.path.edges.values()) {
+      const from = box.byId.get(edge.from), to = box.byId.get(edge.to), status = STATUS_NAMES[edge.status];
+      if (!from || !to) continue;
+      let d;
+      if (to.x === from.x) {
+        const x = from.x + W, y1 = from.y + H / 2 - 8, y2 = to.y + H / 2 + 8, bulge = Math.min(GX - 16, 34 + Math.abs(y2 - y1) * 0.14);
+        d = 'M' + x + ' ' + y1 + 'C' + (x + bulge) + ' ' + y1 + ' ' + (x + bulge) + ' ' + y2 + ' ' + (x + 2) + ' ' + y2;
+      } else {
+        const forward = to.x > from.x, x1 = forward ? from.x + W : from.x, x2 = forward ? to.x - 2 : to.x + W + 2;
+        const y1 = from.y + H / 2 + (forward ? 0 : 6), y2 = to.y + H / 2 + (forward ? 0 : 6), bend = Math.max(36, Math.abs(x2 - x1) / 2) * (forward ? 1 : -1);
+        d = 'M' + x1 + ' ' + y1 + 'C' + (x1 + bend) + ' ' + y1 + ' ' + (x2 - bend) + ' ' + y2 + ' ' + x2 + ' ' + y2;
+      }
+      s('path', {class: 'edge path', 'data-status': status, d, 'marker-end': 'url(#p-' + status + ')'}, svg);
+    }
+  }
   const lit = (edge, on) => { edge.el.classList.toggle('on', on); if (edge.labelEl) edge.labelEl.classList.toggle('on', on); };
   for (const node of graph.nodes) {
     const card = h('button', {type: 'button', class: 'card', 'data-type': node.type, 'data-kind': node.part ? node.part.kind : null, 'data-folder': node.part && node.part.folder ? 'true' : null, 'aria-pressed': String(state.sel === node.id), title: node.path || node.label}, [
       h('strong', {text: node.label}), node.sub ? h('span', {text: node.sub}) : null, node.path ? h('span', {class: 'mono', text: node.path}) : null]);
+    const onPath = graph.path && graph.path.cards.get(node.id);
+    if (onPath) {
+      card.classList.add('onpath');
+      if (onPath.seed) card.classList.add('seed');
+      if (onPath.cols.size) card.append(h('span', {class: 'colbadge', text: colCount(onPath.cols.size)}));
+    }
     card.style.left = node.x + 'px';
     card.style.top = node.y + 'px';
     const light = on => {
+      if (graph.path) return;
       canvas.classList.toggle('dim', on);
       for (const other of graph.nodes) other.el.classList.toggle('on', on && (other === node || node.near.includes(other)));
       for (const edge of graph.edges) lit(edge, on && (edge.from === node.id || edge.to === node.id));
@@ -559,13 +666,17 @@ function drawMap() {
   canvas.classList.toggle('dense', dense);
   const chosen = graph.nodes.find(node => node.id === state.sel);
   const mark = node => {
+    if (graph.path) return;
     canvas.classList.toggle('dim', !!node);
     for (const other of graph.nodes) other.el.classList.toggle('on', !!node && (other === node || node.near.includes(other)));
     for (const edge of graph.edges) lit(edge, !!node && (edge.from === node.id || edge.to === node.id));
   };
   mark(chosen);
   canvas.addEventListener('mouseleave', () => mark(chosen));
-  stage.append(viewport, h('div', {class: 'legend'}, [
+  stage.append(viewport, graph.path ? h('div', {class: 'legend'}, [
+    h('span', {}, [h('i', {'data-status': 'path'}), document.createTextNode(T.p_verified)]),
+    h('span', {}, [h('i', {'data-status': 'pathweak'}), document.createTextNode(T.p_inferred)]),
+    h('span', {text: T.p_direction})]) : h('div', {class: 'legend'}, [
     h('span', {}, [h('i', {'data-status': 'verified'}), document.createTextNode(T.verified)]),
     h('span', {}, [h('i', {'data-status': 'inferred'}), document.createTextNode(T.inferred)]),
     h('span', {}, [h('i', {'data-status': 'cited'}), document.createTextNode(T.cited)]),
@@ -579,8 +690,49 @@ let mapKeys = {};
 function list(title, items) {
   return items.length ? [h('h3', {text: title + ' ' + items.length}), h('ul', {}, items.map(item => h('li', {}, [item])))] : [];
 }
+function colCount(n) { return n === 1 ? T.p_col1 : fill(T.p_cols, {n: n}); }
+function columnEvidence(edge) {
+  if (edge[4] < 0) return null;
+  const file = D.files[edge[4]], label = file.path + (edge[5] ? ':' + edge[5] : '');
+  const link = h('a', {href: D.report + '#file-' + edge[4], class: 'mono', text: label});
+  const edit = editorLink(file.path, edge[5] || 1);
+  return edit ? h('span', {}, [link, document.createTextNode(' · '), edit]) : link;
+}
+function drawPathPanel(path) {
+  const title = state.col === '~pr' ? fill(T.p_pr, {n: path.seeds.length}) : state.col;
+  const count = status => [...path.walk.affected.values()].filter(entry => entry.status === status).length;
+  const out = [h('h2', {text: title}),
+    h('div', {class: 'dirs'}, [['down', T.p_down], ['up', T.p_up]].map(([dir, text]) =>
+      h('button', {type: 'button', 'aria-pressed': String(state.dir === dir), text, on: {click: () => go({dir})}}))),
+    path.walk.affected.size ? h('div', {class: 'row'}, [h('span', {class: 'badge', text: colCount(path.walk.affected.size)}),
+      h('span', {class: 'badge', text: T.p_verified + ' ' + count(2)}),
+      count(1) + count(0) ? h('span', {class: 'badge', 'data-tone': 'warn', text: T.p_inferred + ' ' + (count(1) + count(0))}) : null,
+      path.walk.truncated ? h('span', {class: 'badge', 'data-tone': 'bad', text: T.p_cut}) : null]) : null];
+  if (state.col === '~pr') out.push(h('p', {class: 'muted', text: path.seeds.map(colName).join(', ')}));
+  const entries = [...path.walk.affected].sort((a, b) => a[1].depth - b[1].depth || (C.ids[a[0]] < C.ids[b[0]] ? -1 : 1));
+  if (!entries.length) out.push(h('p', {text: path.up ? T.p_noneup : T.p_none}));
+  const step = ([id, entry]) => {
+    const edge = entry.edges.find(item => item[3] === entry.status) || entry.edges[0];
+    const other = path.up ? edge[1] : edge[0];
+    return h('li', {}, [
+      h('div', {}, [h('button', {type: 'button', class: 'link mono', text: colName(id), on: {click: () => go({col: colName(id)})}}),
+        document.createTextNode(' '), h('span', {class: 'badge', 'data-tone': entry.status === 2 ? null : 'warn', text: entry.status === 2 ? T.p_verified : T.p_inferred})]),
+      h('div', {class: 'muted'}, [document.createTextNode((path.up ? '→ ' : '← ') + colName(other) + ' · ' + [...entry.kinds].sort().join(', '))]),
+      edge[6] >= 0 ? h('div', {}, [h('code', {text: C.exprs[edge[6]]})]) : null,
+      h('div', {}, [columnEvidence(edge)])]);
+  };
+  if (entries.length) out.push(h('h3', {text: path.up ? T.p_from : T.p_reach}), h('ol', {class: 'steps-col'}, entries.slice(0, 200).map(step)));
+  const used = [...path.walk.used_by].sort((a, b) => (C.ids[a[0]] < C.ids[b[0]] ? -1 : 1));
+  if (used.length) out.push(h('h3', {text: T.p_used}), h('ul', {class: 'steps-col'}, used.map(([id, entry]) => h('li', {}, [
+    h('code', {text: colName(id)}), h('span', {class: 'muted', text: ' · ' + [...entry.kinds].sort().join(', ')}), h('div', {}, [columnEvidence(entry.edges[0])])]))));
+  if (path.outside.size) out.push(h('h3', {text: T.p_outside}), h('p', {class: 'mono', text: [...path.outside].sort().join(', ')}));
+  out.push(h('p', {class: 'muted', text: T.p_note}), h('button', {type: 'button', class: 'enter', text: T.p_off, on: {click: () => go({col: null})}}));
+  panel.append(...out.filter(Boolean));
+}
 function drawPanel(graph) {
   panel.replaceChildren();
+  const walked = columnPath();
+  if (walked) { drawPathPanel(walked); return; }
   const node = graph && graph.nodes.find(item => item.id === state.sel);
   const part = node ? node.part : parts.get(state.at);
   const out = [];
@@ -611,6 +763,9 @@ function drawPanel(graph) {
         h('span', {class: 'badge', text: T.described + ' ' + D.stats.described_files + '/' + D.stats.files})]),
       h('p', {}, [h('a', {href: D.report, text: T.report})]));
     if (D.generated_from === 'folders') out.push(h('p', {class: 'muted', text: T.auto}));
+    if (C && C.ids.length) out.push(h('p', {class: 'muted', text: T.p_hint}));
+    if (prSeeds.length) out.push(h('button', {type: 'button', class: 'enter', text: fill(T.p_pr, {n: prSeeds.length}), on: {click: () => go({col: '~pr', dir: 'down'})}}));
+    if (D.columns && D.columns.too_large) out.push(h('p', {class: 'muted', text: fill(T.p_toolarge, {n: D.columns.edges_total})}));
     if (D.warnings.length) out.push(h('ul', {class: 'warnings'}, D.warnings.map(text => h('li', {text}))));
   }
   if (node && graph) {
@@ -701,6 +856,15 @@ q.addEventListener('input', () => {
   if (!text) { results.hidden = true; return; }
   const hits = [];
   for (const part of D.parts) if ((part.label + ' ' + part.summary + ' ' + part.id).toLowerCase().includes(text)) hits.push([part.label, T.part, () => go({view: 'map', at: part.parent || '', sel: 'p:' + part.id})]);
+  if (C) {
+    let found = 0;
+    for (const id of C.ids) {
+      if (found >= 12 || !id.startsWith('col:') || !id.slice(4).toLowerCase().includes(text)) continue;
+      found += 1;
+      const made = madeBy.get(colIndex.get(id));
+      hits.push([id.slice(4), T.p_column + (made !== undefined ? ' · ' + D.files[made].path : ''), () => go({view: 'map', col: id.slice(4), dir: 'down', sel: null})]);
+    }
+  }
   for (const file of D.files) if ((file.path + ' ' + file.name + ' ' + file.description).toLowerCase().includes(text)) hits.push([file.path, file.description || T.file, () => go({view: 'map', at: file.part || '', sel: 'f:' + file.index})]);
   for (const route of D.routes) if ((route.method + ' ' + route.path + ' ' + route.description).toLowerCase().includes(text)) hits.push([route.method + ' ' + route.path, route.file, () => go({view: 'map', at: D.files[fileIndex.get(route.file)].part || '', sel: 'f:' + fileIndex.get(route.file)})]);
   for (const hit of hits.slice(0, 30)) results.append(h('button', {type: 'button', on: {click: () => { results.hidden = true; q.value = ''; hit[2](); }}}, [h('span', {class: 'mono', text: hit[0]}), h('br'), h('small', {text: hit[1]})]));
@@ -712,6 +876,7 @@ addEventListener('keydown', event => {
   else if (state.view === 'map' && document.activeElement !== q && mapKeys[event.key]) { event.preventDefault(); mapKeys[event.key](); }
   else if (event.key === 'Escape') {
     if (!results.hidden) { results.hidden = true; q.blur(); }
+    else if (state.view === 'map' && state.col) go({col: null});
     else if (state.view === 'map' && state.sel) go({sel: null});
     else if (state.view === 'map' && state.at) go({at: parts.get(state.at).parent || '', sel: 'p:' + state.at});
   }
@@ -720,7 +885,9 @@ function fromHash() {
   const bits = location.hash.slice(1).split('/').map(decodeURIComponent);
   if (bits[0] === 'flows') Object.assign(state, {view: 'flows', flow: +bits[1] || 0, step: +bits[2] || 0});
   else if (VIEWS.includes(bits[0]) && bits[0] !== 'map') state.view = bits[0];
-  else if (bits[0] === 'map') Object.assign(state, {view: 'map', at: parts.has(bits[1]) ? bits[1] : '', sel: bits[2] || null});
+  else if (bits[0] === 'map') Object.assign(state, {view: 'map', at: parts.has(bits[1]) ? bits[1] : '', sel: bits[2] || null, col: null});
+  else if (bits[0] === 'col') Object.assign(state, {view: 'map', col: bits[1] || null, dir: bits[2] === 'up' ? 'up' : 'down', at: parts.has(bits[3]) ? bits[3] : '', sel: null});
+  else if (!location.hash && prSeeds.length) Object.assign(state, {view: 'map', col: '~pr', dir: 'down'});
   render();
 }
 addEventListener('hashchange', fromHash);

@@ -305,6 +305,7 @@ _KO = {
     "constant": "상수",
     "not followed": "따라가지 못함",
     "If this column is removed": "이 컬럼을 지우면",
+    "Show the path on the map": "지도에서 경로 보기",
     "Columns used to build this table": "이 테이블을 만들 때 쓰는 컬럼",
     "No downstream column or use found.": "하류 컬럼이나 사용처가 없습니다.",
     "Not computed: the report reached its impact limit.": "리포트의 영향 계산 상한에 닿아 계산하지 않았습니다.",
