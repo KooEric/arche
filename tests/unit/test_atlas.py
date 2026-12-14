@@ -181,7 +181,7 @@ def test_a_file_reference_between_parts_is_a_reference_link():
 
     assert [(l["from"], l["to"], l["status"], l["kind"], l["count"]) for l in atlas["links"]] == [
         ("dags", "queries", "verified", "reference", 1)]
-    assert atlas["file_links"] == [[0, 1, "verified", 1]]
+    assert atlas["file_links"] == [[0, 1, "verified", 1, {"kinds": {"reference": 1}}]]
 
 
 def test_brief_lists_file_references_between_folders_apart_from_imports(make_repo, run_script, tmp_path):
@@ -211,7 +211,7 @@ def test_a_table_read_between_parts_is_a_read_link():
 
     assert [(l["from"], l["to"], l["status"], l["kind"], l["count"]) for l in atlas["links"]] == [
         ("report", "load", "verified", "read", 1)]
-    assert atlas["file_links"] == [[1, 0, "verified", 1]]
+    assert atlas["file_links"] == [[1, 0, "verified", 1, {"kinds": {"read": 1}, "tables": ["a.t"]}]]
 
 
 def test_brief_lists_table_reads_between_folders_apart_from_imports_and_references(make_repo, run_script, tmp_path):
