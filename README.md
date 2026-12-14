@@ -8,20 +8,13 @@
 
 ### Change one line of SQL. See what it affects.
 
+<img src="docs/assets/terminal/arche.gif" width="760" alt="Real Bash session: arche maps a two-file orders folder (report.py, sales.sql), reports 2 files analyzed, and traces the column sales.amount into CAST(sum(amount) AS DECIMAL(12,2)) AS revenue, marked inferred">
+
+<sub>A real run, recorded in Bash: arche maps a small repository and traces <code>sales.amount</code> into <code>revenue</code>. [How it was recorded](https://github.com/Meerkatia/meerkatia.github.io/tree/main/_demo/terminal)</sub>
+
 arche shows what a change touches before you merge it. The GitHub Action comments on pull requests with the downstream SQL columns, tables and files its changes can reach, from a static scan of the base and head commits. Each downstream column says whether the link was verified or inferred, so a reviewer knows what to check. The agent skill maps a whole repository locally and links every claim to a source line.
 
 **[Try the demo](https://meerkatia.github.io/impact/)** · [GitHub Marketplace](https://github.com/marketplace/actions/arche-pr-impact) · [Example reports](https://meerkatia.github.io/arche/) · [Releases](https://github.com/Meerkatia/arche/releases) · [한국어](#한국어)
-
-<table>
-<tr>
-<td width="50%"><b>Before you merge: PR impact</b><br><sub>The downstream columns, tables and files a change reaches, in one PR comment, split into verified and inferred.</sub></td>
-<td width="50%"><b>On a new codebase: the map</b><br><sub>Key files, the dependency map, screen to code, SQL column lineage. Every claim cites a source line.</sub></td>
-</tr>
-<tr>
-<td><img src="docs/examples/promo/arche-en.gif" alt="Arche PR impact demo: a change to how amount is computed in stage.sql makes stage.orders.amount reach eight downstream columns, five verified and three inferred, summarized in a PR comment"></td>
-<td><img src="docs/examples/promo/arche-map-en.gif" alt="Arche codebase map demo: repository overview, key files, dependency map, a screen control linked to lines in app.js, mart.revenue column lineage, and the evidence app.js:4-8 matched against the real code"></td>
-</tr>
-</table>
 
 ## Map a repository locally
 
@@ -64,6 +57,19 @@ arche run path/to/repo --out /tmp/arche-run --lang en
 `arche --help` lists the other steps (`scan`, `imports`, `render`, `map`, `describe`,
 `changes`, `data-profile`, `fons-link` and more), each named after the skill's script.
 
+### What you get
+
+<table>
+<tr>
+<td width="50%"><b>Before you merge: PR impact</b><br><sub>The downstream columns, tables and files a change reaches, in one PR comment, split into verified and inferred.</sub></td>
+<td width="50%"><b>On a new codebase: the map</b><br><sub>Key files, the dependency map, screen to code, SQL column lineage. Every claim cites a source line.</sub></td>
+</tr>
+<tr>
+<td><img src="docs/examples/promo/arche-en.gif" alt="Arche PR impact demo: a change to how amount is computed in stage.sql makes stage.orders.amount reach eight downstream columns, five verified and three inferred, summarized in a PR comment"></td>
+<td><img src="docs/examples/promo/arche-map-en.gif" alt="Arche codebase map demo: repository overview, key files, dependency map, a screen control linked to lines in app.js, mart.revenue column lineage, and the evidence app.js:4-8 matched against the real code"></td>
+</tr>
+</table>
+
 ## PR impact comment
 
 ```yaml
@@ -103,22 +109,13 @@ Arche is also an [Agent Skill](https://agentskills.io/specification) (`arche`): 
 
 ### SQL 한 줄을 바꾸면, 어디에 영향이 가는지 본다
 
+<img src="docs/assets/terminal/arche.gif" width="760" alt="실제 Bash 실행: arche가 report.py와 sales.sql 두 파일이 든 orders 폴더를 분석해 2개 파일을 읽었다고 출력하고, sales.amount 컬럼이 CAST(sum(amount) AS DECIMAL(12,2)) AS revenue로 이어진다고 추정됨으로 표시하는 장면">
+
+<sub>실제 Bash 실행 기록입니다. arche가 작은 레포를 분석해 <code>sales.amount</code>가 <code>revenue</code>로 이어지는 흐름을 찾습니다. [녹화 방법](https://github.com/Meerkatia/meerkatia.github.io/tree/main/_demo/terminal)</sub>
+
 PR에서는 바뀐 컬럼이 닿는 하류 컬럼·테이블·파일을 댓글로 남기고, 연결마다 확인됨과 추정됨을 나눠 표시합니다. 처음 보는 코드나 AI가 고친 코드는 [Agent Skill](https://agentskills.io/specification)로 레포를 스캔해 핵심 파일, 의존성, 화면·명령에서 코드까지의 흐름을 오프라인 HTML로 그리고, 모든 설명에 소스 줄을 붙입니다. 스킬 식별자는 **`arche`**입니다.
 
 **[설치 없이 체험하기](https://meerkatia.github.io/ko/impact/)** · [예제 리포트](https://meerkatia.github.io/arche/) · [PR 댓글 Action](#pr-댓글-github-action) · [공개 로드맵](docs/ROADMAP.md) · [에이전트 평가](docs/evaluation.md) · [릴리스](https://github.com/Meerkatia/arche/releases)
-
-<table>
-<tr>
-<td width="50%"><b>처음 볼 때: 코드 지도</b><br><sub>핵심 파일, 의존성 맵, 화면에서 코드로, SQL 컬럼 흐름. 모든 설명에 소스 줄 근거.</sub></td>
-<td width="50%"><b>고칠 때: PR 영향 범위</b><br><sub>바뀐 컬럼이 닿는 하류 컬럼·테이블·파일을 PR 댓글로. 검증됨과 추론됨을 나눠서.</sub></td>
-</tr>
-<tr>
-<td><img src="docs/examples/promo/arche-map-ko.gif" alt="Arche 코드 지도 데모: 레포 개요, 핵심 파일, 의존성 맵, 화면 컨트롤에서 app.js 줄로, mart.revenue 컬럼 lineage, 근거 app.js:4-8을 실제 코드와 맞춰 보는 장면"></td>
-<td><img src="docs/examples/promo/arche-ko.gif" alt="Arche PR 영향 데모: stage.sql에서 amount 계산식을 바꾸자 stage.orders.amount가 하류 컬럼 8개로 이어지고, 검증됨 5개와 추론됨 3개가 PR 댓글로 정리되는 장면"></td>
-</tr>
-</table>
-
-> arche는 [de-arsenal](https://github.com/Meerkatia/de-arsenal)과 함께 **AI가 바꾼 코드와 데이터를, 믿기 전에 확인한다**는 생각으로 묶여 있습니다. arche가 코드 변경이 어디까지 닿는지 짚고, de-arsenal의 `libra diff`가 그 SQL 변경으로 결과 데이터가 얼마나 달라졌는지 웨어하우스 안에서 잽니다. arche의 변경 스냅샷을 넘기면 데이터 차이마다 원인일 가능성이 높은 코드 줄이 붙습니다.
 
 ## 설치와 실행
 
@@ -217,6 +214,19 @@ jobs:
 - GitHub Marketplace 게시는 자동이 아닙니다. 릴리스 화면에서 사람이 "Publish this Action to the GitHub Marketplace"를 체크합니다.
 
 ## 어떤 결과가 나오나요?
+
+<table>
+<tr>
+<td width="50%"><b>처음 볼 때: 코드 지도</b><br><sub>핵심 파일, 의존성 맵, 화면에서 코드로, SQL 컬럼 흐름. 모든 설명에 소스 줄 근거.</sub></td>
+<td width="50%"><b>고칠 때: PR 영향 범위</b><br><sub>바뀐 컬럼이 닿는 하류 컬럼·테이블·파일을 PR 댓글로. 검증됨과 추론됨을 나눠서.</sub></td>
+</tr>
+<tr>
+<td><img src="docs/examples/promo/arche-map-ko.gif" alt="Arche 코드 지도 데모: 레포 개요, 핵심 파일, 의존성 맵, 화면 컨트롤에서 app.js 줄로, mart.revenue 컬럼 lineage, 근거 app.js:4-8을 실제 코드와 맞춰 보는 장면"></td>
+<td><img src="docs/examples/promo/arche-ko.gif" alt="Arche PR 영향 데모: stage.sql에서 amount 계산식을 바꾸자 stage.orders.amount가 하류 컬럼 8개로 이어지고, 검증됨 5개와 추론됨 3개가 PR 댓글로 정리되는 장면"></td>
+</tr>
+</table>
+
+> arche는 [de-arsenal](https://github.com/Meerkatia/de-arsenal)과 함께 **AI가 바꾼 코드와 데이터를, 믿기 전에 확인한다**는 생각으로 묶여 있습니다. arche가 코드 변경이 어디까지 닿는지 짚고, de-arsenal의 `libra diff`가 그 SQL 변경으로 결과 데이터가 얼마나 달라졌는지 웨어하우스 안에서 잽니다. arche의 변경 스냅샷을 넘기면 데이터 차이마다 원인일 가능성이 높은 코드 줄이 붙습니다.
 
 **화면에서 코드로.** 합성 수령 확인 앱에서 ‘수령 처리’를 누르면 상태가 ‘수령 완료’로 바뀌고 ‘처리 취소’가 나타납니다. 리포트의 **화면과 기능**에서 이 전환을 설명하는 `app.js` 줄을 찾을 수 있습니다.
 
