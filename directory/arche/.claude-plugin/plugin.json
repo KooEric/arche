@@ -2,7 +2,7 @@
   "name": "arche",
   "description": "Change one line of SQL. See what it affects. Trace downstream columns, tables and files before merging AI-generated changes. Needs the arche program.",
   "icon": "./.claude-plugin/icon.png",
-  "version": "1.9.1",
+  "version": "1.10.0",
   "author": {
     "name": "Meerkatia",
     "url": "https://github.com/Meerkatia"
