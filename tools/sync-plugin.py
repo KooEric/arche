@@ -8,7 +8,10 @@ the references with each `python3 -B <scripts>/NAME.py` turned into the `arche N
 of the meerkatia-arche package, which runs the same scripts.
 
 skills/arche stays the one place to edit. Run this after changing it; `--check` fails when
-a copy or a plugin version is out of date, and CI runs that.
+a copy or the marketplace plugin's version is out of date, and CI runs that. The directory
+plugin's version is left alone: raising it submits a new directory version and restarts its
+review, so that is a deliberate edit of directory/arche/.claude-plugin/plugin.json and
+tools/directory-plugin.sha256.
 """
 import argparse
 import filecmp
@@ -126,9 +129,10 @@ def directory_differences() -> list:
         for name in sorted(set(wanted) & present)
         if (DIRECTORY_SKILL / name).read_text(encoding="utf-8") != wanted[name]
     ]
+    # The directory plugin keeps its own version (see the module docstring).
     manifest = json.loads(DIRECTORY_MANIFEST.read_text(encoding="utf-8"))
-    if manifest.get("version") != version():
-        found.append("directory plugin.json version %s, skill version %s" % (manifest.get("version"), version()))
+    if not re.fullmatch(r"\d+\.\d+\.\d+", str(manifest.get("version"))):
+        found.append("directory plugin.json version %r is not X.Y.Z" % manifest.get("version"))
     return found
 
 
@@ -139,9 +143,6 @@ def write_directory() -> None:
         target = DIRECTORY_SKILL / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8")
-    manifest = json.loads(DIRECTORY_MANIFEST.read_text(encoding="utf-8"))
-    manifest["version"] = version()
-    DIRECTORY_MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def files(base: Path) -> set:
@@ -186,7 +187,7 @@ def main() -> int:
     manifest["version"] = version()
     MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     write_directory()
-    print("plugins/arche/skills/arche and directory/arche updated, version " + version())
+    print("plugins/arche/skills/arche (version " + version() + ") and directory/arche skill files updated")
     return 0
 
 
