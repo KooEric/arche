@@ -3,6 +3,7 @@ import json
 from html import escape
 from string import Template
 
+from .columnmap import column_block
 from .report import _csp
 
 _TEXT = {
@@ -62,9 +63,13 @@ EDITORS = {
 }
 
 
-def render_map(template, atlas, lang="en", report="report.html", editor=None):
+def render_map(template, atlas, lang="en", report="report.html", editor=None, columns=None):
+    """map.html for an atlas; `columns` is this snapshot's columns.json, when the scan read SQL."""
     pick = 1 if lang == "ko" else 0
     data = {**atlas, "report": report, "t": {key: pair[pick] for key, pair in _TEXT.items()}}
+    block = column_block(columns, [item["path"] for item in atlas["files"]])
+    if block is not None:
+        data["columns"] = block
     if editor:
         data["editor"] = {"url": EDITORS[editor["name"]], "root": editor["root"].rstrip("/")}
     data["stats"] = {key: value for key, value in atlas["stats"].items() if key != "unassigned"}

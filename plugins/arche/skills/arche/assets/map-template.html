@@ -228,6 +228,47 @@ function factsList(part) {
   return out;
 }
 const fileLine = file => [langName(file.lang), file.lines + ' ' + T.lines].concat(usedBy[file.index] ? [fill(T.usedby_n, {n: usedBy[file.index]})] : []).join(' · ');
+// arche:walk begin
+// The walk of column_impact.downstream on the map's compact column graph (columnmap.py): value edges
+// into a column carry the walk on, usage edges into a table end it in used_by, a column's status is the
+// weakest edge on its best path, and a column is walked again only when that status improves.
+// Upstream walks value edges backwards, from a column to the columns it is computed from.
+function walkColumns(C, seeds, limit, upstream) {
+  const USAGE = new Set(['filter', 'join_key', 'group_key', 'order_key']);
+  const index = new Map();
+  for (const edge of C.edges) {
+    if (upstream && !C.ids[edge[1]].startsWith('col:')) continue;
+    const at = upstream ? edge[1] : edge[0];
+    if (!index.has(at)) index.set(at, []);
+    index.get(at).push(edge);
+  }
+  const seedSet = new Set(seeds);
+  const found = {affected: new Map(), used_by: new Map()};
+  const queue = [...seedSet].sort((a, b) => (C.ids[a] < C.ids[b] ? -1 : C.ids[a] > C.ids[b] ? 1 : 0));
+  let truncated = false;
+  for (let head = 0; head < queue.length && !truncated; head += 1) {
+    const node = queue[head];
+    const here = found.affected.get(node) || {depth: 0, status: 2};
+    for (const edge of index.get(node) || []) {
+      const other = upstream ? edge[0] : edge[1], name = C.ids[other], kind = C.kinds[edge[2]];
+      const group = name.startsWith('col:') ? 'affected' : !upstream && name.startsWith('table:') && USAGE.has(kind) ? 'used_by' : null;
+      if (!group || seedSet.has(other)) continue;
+      const entries = found[group];
+      if (!entries.has(other) && found.affected.size + found.used_by.size >= limit) { truncated = true; break; }
+      const status = Math.min(here.status, edge[3]);
+      let entry = entries.get(other);
+      const fresh = !entry;
+      if (fresh) { entry = {depth: here.depth + 1, status, kinds: new Set(), edges: []}; entries.set(other, entry); }
+      const improved = status > entry.status;
+      entry.status = Math.max(entry.status, status);
+      entry.kinds.add(kind);
+      entry.edges.push(edge);
+      if ((fresh || improved) && group === 'affected') queue.push(other);
+    }
+  }
+  return {affected: found.affected, used_by: found.used_by, truncated};
+}
+// arche:walk end
 // What a line between two cards carries, from the kinds of connection the scan counted in it.
 // About the room between two columns of cards, in widths of one Latin letter of the label font; wide letters count more.
 const LABEL_ROOM = 13.5;
