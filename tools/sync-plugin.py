@@ -55,6 +55,24 @@ DIRECTORY_TEXT = [
         "target repository. In the commands below, a name in angle brackets such as `<repo>` "
         "or `<out>` stands",
     ),
+    # The directory refuses text that tells Claude or the user to start an MCP server the
+    # plugin does not declare; it allows naming the plugin that has the server.
+    (
+        "Give it to fons with `fons mcp --context <out>/fons-context.json` so an agent that "
+        "queries through fons starts with the code's definitions; it names tables only, never "
+        "rows. When every definition does not fit in about 4,000 characters (a repository with "
+        "many models), the text is one line and fons 0.4+ hands out the definitions a question "
+        "needs through its `definitions` tool (the file keeps each one under `blocks`).",
+        "The fons-mcp plugin can use this file as fons's context, so an agent that queries "
+        "through fons starts with the code's definitions; it names tables only, never rows. When "
+        "every definition does not fit in about 4,000 characters (a repository with many models), "
+        "the text is one line and fons 0.4+ hands out the definitions a question needs on "
+        "request (the file keeps each one under `blocks`).",
+    ),
+    (
+        "(`fons peek`, `fons sql --on`, or its MCP tools)",
+        "(`fons peek`, `fons sql --on`, or the fons-mcp plugin)",
+    ),
 ]
 SKIP = shutil.ignore_patterns("__pycache__", "*.pyc", ".*")
 
@@ -83,7 +101,7 @@ def directory_text(text: str, name: str) -> str:
         lambda m: command(m.group(1)) if m.group(1) in scripts else m.group(0),
         text,
     )
-    for left in ("<scripts>", "python3", "bundled"):
+    for left in ("<scripts>", "python3", "bundled", "fons mcp", "mcp add"):
         if left in text:
             raise SystemExit("%s still mentions %s after the directory rewrite" % (name, left))
     return text
