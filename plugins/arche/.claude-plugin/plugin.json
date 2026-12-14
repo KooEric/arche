@@ -1,11 +1,11 @@
 {
   "name": "arche",
-  "description": "Maps an unfamiliar or AI-changed repository for Claude: key files, dependencies, feature flows and SQL column lineage, each claim linked to a source line, in an offline HTML report and map.",
+  "description": "Change one line of SQL. See what it affects. Trace downstream columns, tables and files before merging AI-generated changes.",
   "icon": "./.claude-plugin/icon.png",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "author": {
-    "name": "KooEric",
-    "url": "https://github.com/KooEric"
+    "name": "Meerkatia",
+    "url": "https://github.com/Meerkatia"
   },
   "homepage": "https://github.com/Meerkatia/arche",
   "repository": "https://github.com/Meerkatia/arche",
