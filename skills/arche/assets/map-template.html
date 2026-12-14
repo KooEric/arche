@@ -86,7 +86,10 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 .dense.dim .edge:not(.on) { opacity: .05; }
 .dense .edge.on { display: inline; opacity: 1; stroke-width: 1.8; }
 .dim .card:not(.on) { opacity: .35; }
-.edge-label { font: 10.5px var(--mono); fill: var(--muted); }
+.edge-label { font: 10.5px var(--mono); fill: var(--muted); paint-order: stroke; stroke: var(--sunken); stroke-width: 3px; stroke-linejoin: round; }
+.dim .edge-label:not(.on) { opacity: .25; }
+.dense .edge-label { display: none; }
+.dense .edge-label.on { display: inline; }
 .card { position: absolute; width: 214px; height: 66px; padding: .5rem .7rem; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: center; gap: .05rem; transition: opacity .12s; }
 .card strong { font-size: .88rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card span { font-size: .74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -200,6 +203,56 @@ D.files.forEach((file, index) => {
 const fileIndex = new Map(D.files.map(file => [file.path, file.index]));
 const weight = D.files.map(() => 0);
 for (const link of D.file_links) { weight[link[0]] += link[3]; weight[link[1]] += link[3]; }
+const usedBy = D.files.map(() => 0);
+for (const link of D.file_links) usedBy[link[1]] += link[3];
+const LANGS = {python: 'Python', sql: 'SQL', typescript: 'TS', javascript: 'JS', dart: 'Dart', go: 'Go', java: 'Java', kotlin: 'Kotlin',
+  yaml: 'YAML', jsonnet: 'Jsonnet', terraform: 'Terraform', terraform_template: 'Terraform template'};
+const langName = lang => LANGS[lang] || lang;
+const fill = (text, values) => text.replace(/\{(\w)\}/g, (all, key) => String(values[key]));
+// A part nobody described shows what the scan counted in it; a file, its language, size and how often it is used.
+function factsLine(part) {
+  const facts = part.facts;
+  if (!facts) return '';
+  const bits = facts.langs.slice(0, 2).map(item => langName(item[0]) + ' ' + item[1]);
+  const extra = facts.routes ? fill(T.f_routes, {n: facts.routes}) : facts.writes ? fill(T.f_writes, {n: facts.writes})
+    : facts.reads_outside ? fill(T.f_reads, {n: facts.reads_outside}) : facts.tests ? fill(T.f_tests, {n: facts.tests}) : '';
+  return bits.concat(extra ? [extra] : []).join(' · ');
+}
+function factsList(part) {
+  const facts = part.facts, out = [facts.langs.map(item => langName(item[0]) + ' ' + item[1]).join(' · ')];
+  const named = (shown, total) => shown.join(', ') + (total > shown.length ? ' …' : '');
+  if (facts.routes) out.push(fill(T.f_routes, {n: facts.routes}));
+  if (facts.writes) out.push(fill(T.f_writes, {n: facts.writes}) + ': ' + named(facts.writes_shown, facts.writes));
+  if (facts.reads_outside) out.push(fill(T.f_reads, {n: facts.reads_outside}) + ': ' + named(facts.reads_outside_shown, facts.reads_outside));
+  if (facts.tests) out.push(fill(T.f_tests, {n: facts.tests}));
+  return out;
+}
+const fileLine = file => [langName(file.lang), file.lines + ' ' + T.lines].concat(usedBy[file.index] ? [fill(T.usedby_n, {n: usedBy[file.index]})] : []).join(' · ');
+// What a line between two cards carries, from the kinds of connection the scan counted in it.
+// About the room between two columns of cards, in widths of one Latin letter of the label font; wide letters count more.
+const LABEL_ROOM = 13.5;
+const labelWidth = text => [...text].reduce((sum, char) => sum + (char.charCodeAt(0) > 0x2e7f ? 1.7 : 1), 0);
+function edgeText(edge, full) {
+  if (edge.label && !full) return edge.label;
+  const kinds = Object.keys(edge.kinds).filter(kind => full || kind !== 'cited')
+    .sort((a, b) => edge.kinds[b] - edge.kinds[a] || (a < b ? -1 : 1));
+  const tables = [...edge.tables].sort();
+  const one = kind => {
+    const n = edge.kinds[kind];
+    if (kind === 'read') {
+      const count = tables.length || n, counted = fill(T.k_read, {x: count === 1 ? T.table_1 : fill(T.tables_n, {n: count})});
+      if (full && tables.length) return fill(T.k_read, {x: tables.join(', ')});
+      const named = tables.length === 1 ? fill(T.k_read, {x: tables[0]}) : '';
+      return named && labelWidth(named) <= LABEL_ROOM ? named : counted;
+    }
+    return T['k_' + kind] ? fill(T['k_' + kind], {x: n}) : kind + ' ' + n;
+  };
+  if (full) return [edge.label].concat(kinds.map(one)).filter(Boolean).join(' · ');
+  const text = kinds.length ? one(kinds[0]) : '';
+  let cut = text;
+  while (labelWidth(cut) > LABEL_ROOM) cut = cut.slice(0, -1);
+  return cut === text ? text : cut.slice(0, -1) + '…';
+}
 function chain(id) {
   const out = [];
   for (let at = id; at; at = parts.get(at) ? parts.get(at).parent : null) out.push(at);
@@ -239,12 +292,12 @@ function level() {
   const at = state.at, nodes = new Map();
   const inside = new Set(chain(at));
   const add = node => { if (!nodes.has(node.id)) nodes.set(node.id, node); return node.id; };
-  const partNode = (part, ghost) => add({id: 'p:' + part.id, type: ghost ? 'ghost' : 'part', part, label: part.label, sub: part.summary || (part.unnamed ? T.unnamed : part.folder ? within(part.id).length + ' ' + T.files : ''), path: ''});
+  const partNode = (part, ghost) => add({id: 'p:' + part.id, type: ghost ? 'ghost' : 'part', part, label: part.label, sub: part.summary || factsLine(part) || (part.unnamed ? T.unnamed : part.folder ? within(part.id).length + ' ' + T.files : ''), path: ''});
   for (const part of kids.get(at) || []) partNode(part, false);
   const own = [...(filesOf.get(at) || [])].sort((a, b) => weight[b.index] - weight[a.index] || a.index - b.index);
   const shown = new Set((own.length > LIMIT ? own.slice(0, LIMIT - 1) : own).map(file => file.index));
   const more = own.length - shown.size;
-  for (const file of own) if (shown.has(file.index)) add({id: 'f:' + file.index, type: 'file', file, label: file.name || file.path.slice(file.path.lastIndexOf('/') + 1), sub: file.description || T.undescribed, path: file.path});
+  for (const file of own) if (shown.has(file.index)) add({id: 'f:' + file.index, type: 'file', file, label: file.name || file.path.slice(file.path.lastIndexOf('/') + 1), sub: file.description || fileLine(file), path: file.path});
   if (more > 0) add({id: 'more', type: 'more', label: '+' + more + ' ' + T.files, sub: at ? '' : T.unassigned, path: ''});
   const repPart = id => {
     const up = chain(id);
@@ -263,18 +316,23 @@ function level() {
   };
   const edges = new Map();
   const rank = {verified: 3, cited: 2, inferred: 1};
-  const link = (from, to, status, count, label) => {
+  const link = (from, to, status, count, label, kinds, tables) => {
     if (!from || !to || from === to) return;
     const key = from + '>' + to;
-    const edge = edges.get(key) || {from, to, status, count: 0, label: ''};
+    const edge = edges.get(key) || {from, to, status, count: 0, label: '', kinds: {}, tables: new Set()};
     if (rank[status] > rank[edge.status]) edge.status = status;
     edge.count += count;
     edge.label = edge.label || label || '';
+    for (const kind in kinds || {}) edge.kinds[kind] = (edge.kinds[kind] || 0) + kinds[kind];
+    for (const table of tables || []) edge.tables.add(table);
     edges.set(key, edge);
   };
-  for (const item of D.file_links) link(repFile(item[0]), repFile(item[1]), item[2], item[3]);
+  for (const item of D.file_links) {
+    const detail = item[4] || {};
+    link(repFile(item[0]), repFile(item[1]), item[2], item[3], '', detail.kinds, detail.tables);
+  }
   const end = (item, side) => item[side + '_file'] !== undefined ? repFile(item[side + '_file']) : repPart(item[side]);
-  for (const item of D.links) if (item.status === 'cited' || !['import', 'reference', 'read'].includes(item.kind)) link(end(item, 'from'), end(item, 'to'), item.status, item.count, item.label);
+  for (const item of D.links) if (item.status === 'cited' || !['import', 'reference', 'read'].includes(item.kind)) link(end(item, 'from'), end(item, 'to'), item.status, item.count, item.label, {[item.kind]: item.count});
   // Inside a part, keep only the links that touch it and the neighbours those links reach.
   const inner = id => nodes.has(id) && nodes.get(id).type !== 'ghost';
   const kept = [...edges.values()].filter(edge => nodes.has(edge.from) && nodes.has(edge.to) && (inner(edge.from) || inner(edge.to)));
@@ -434,8 +492,10 @@ function drawMap() {
       lx = (x1 + x2) / 2; ly = (y1 + y2) / 2 - 5;
     }
     edge.el = s('path', {class: 'edge' + (to.x === from.x ? ' loop' : ''), 'data-status': edge.status, d, 'marker-end': 'url(#a-' + edge.status + ')'}, svg);
-    if (edge.label) s('text', {x: lx, y: ly, 'text-anchor': 'middle', class: 'edge-label'}, svg).textContent = edge.label;
+    const text = edgeText(edge, false);
+    if (text) { edge.labelEl = s('text', {x: lx, y: ly, 'text-anchor': 'middle', class: 'edge-label'}, svg); edge.labelEl.textContent = text; }
   }
+  const lit = (edge, on) => { edge.el.classList.toggle('on', on); if (edge.labelEl) edge.labelEl.classList.toggle('on', on); };
   for (const node of graph.nodes) {
     const card = h('button', {type: 'button', class: 'card', 'data-type': node.type, 'data-kind': node.part ? node.part.kind : null, 'data-folder': node.part && node.part.folder ? 'true' : null, 'aria-pressed': String(state.sel === node.id), title: node.path || node.label}, [
       h('strong', {text: node.label}), node.sub ? h('span', {text: node.sub}) : null, node.path ? h('span', {class: 'mono', text: node.path}) : null]);
@@ -444,7 +504,7 @@ function drawMap() {
     const light = on => {
       canvas.classList.toggle('dim', on);
       for (const other of graph.nodes) other.el.classList.toggle('on', on && (other === node || node.near.includes(other)));
-      for (const edge of graph.edges) edge.el.classList.toggle('on', on && (edge.from === node.id || edge.to === node.id));
+      for (const edge of graph.edges) lit(edge, on && (edge.from === node.id || edge.to === node.id));
     };
     card.addEventListener('mouseenter', () => light(true));
     card.addEventListener('mouseleave', () => { light(false); const kept = graph.nodes.find(item => item.id === state.sel); if (kept && kept.el) kept.el.dispatchEvent(new Event('mouseenter')); });
@@ -460,7 +520,7 @@ function drawMap() {
   const mark = node => {
     canvas.classList.toggle('dim', !!node);
     for (const other of graph.nodes) other.el.classList.toggle('on', !!node && (other === node || node.near.includes(other)));
-    for (const edge of graph.edges) edge.el.classList.toggle('on', !!node && (edge.from === node.id || edge.to === node.id));
+    for (const edge of graph.edges) lit(edge, !!node && (edge.from === node.id || edge.to === node.id));
   };
   mark(chosen);
   canvas.addEventListener('mouseleave', () => mark(chosen));
@@ -468,6 +528,7 @@ function drawMap() {
     h('span', {}, [h('i', {'data-status': 'verified'}), document.createTextNode(T.verified)]),
     h('span', {}, [h('i', {'data-status': 'inferred'}), document.createTextNode(T.inferred)]),
     h('span', {}, [h('i', {'data-status': 'cited'}), document.createTextNode(T.cited)]),
+    h('span', {text: T.direction}),
     h('span', {text: dense ? T.densehint : T.hint})]));
   if (camera.at !== state.at) { camera.at = state.at; fit(); } else apply();
   return graph;
@@ -491,11 +552,13 @@ function drawPanel(graph) {
     out.push(...list(T.routes, D.routes.filter(route => route.file === file.path).map(route => h('span', {}, [h('code', {text: route.method + ' ' + route.path}), document.createTextNode(route.description ? ' — ' + route.description : '')]))));
   } else if (part) {
     const all = within(part.id);
-    out.push(h('h2', {text: part.label}), h('p', {text: part.summary || (part.unnamed ? T.unnamed : part.folder ? '' : T.nosummary)}),
+    const counted = !part.summary && part.facts;
+    out.push(h('h2', {text: part.label}), counted ? null : h('p', {text: part.summary || (part.unnamed ? T.unnamed : part.folder ? '' : T.nosummary)}),
       h('div', {class: 'row'}, [h('span', {class: 'badge', text: T['kind_' + part.kind] || part.kind}), h('span', {class: 'badge', text: all.length + ' ' + T.files}),
         h('span', {class: 'badge', text: all.reduce((sum, file) => sum + file.lines, 0) + ' ' + T.lines}),
         part.changed ? h('span', {class: 'badge', 'data-tone': 'warn', text: T.changed + ' ' + part.changed}) : null,
         part.findings ? h('span', {class: 'badge', 'data-tone': 'bad', text: T.audit + ' ' + part.findings}) : null]));
+    if (counted) out.push(h('h3', {text: T.facts}), h('ul', {}, factsList(part).map(text => h('li', {text}))), h('p', {class: 'muted', text: T.factsnote}));
     if (part.evidence) out.push(h('p', {}, [document.createTextNode(T.evidence + ' · '), evidenceLink(part.evidence)]));
     if (node && hasInside(part)) out.push(h('button', {type: 'button', class: 'enter', text: T.enter, on: {click: () => enter(node)}}));
     const routes = D.routes.filter(route => all.some(file => file.path === route.file));
@@ -510,9 +573,12 @@ function drawPanel(graph) {
     if (D.warnings.length) out.push(h('ul', {class: 'warnings'}, D.warnings.map(text => h('li', {text}))));
   }
   if (node && graph) {
-    const name = id => { const other = graph.nodes.find(item => item.id === id); return h('button', {type: 'button', class: 'link', text: other.label, on: {click: () => go({sel: id})}}); };
-    out.push(...list(T.uses, graph.edges.filter(edge => edge.from === node.id).map(edge => name(edge.to))));
-    out.push(...list(T.usedby, graph.edges.filter(edge => edge.to === node.id).map(edge => name(edge.from))));
+    const name = (id, edge) => {
+      const other = graph.nodes.find(item => item.id === id), text = edgeText(edge, true);
+      return h('span', {}, [h('button', {type: 'button', class: 'link', text: other.label, on: {click: () => go({sel: id})}}), text ? h('span', {class: 'muted', text: ' · ' + text}) : null]);
+    };
+    out.push(...list(T.uses, graph.edges.filter(edge => edge.from === node.id).map(edge => name(edge.to, edge))));
+    out.push(...list(T.usedby, graph.edges.filter(edge => edge.to === node.id).map(edge => name(edge.from, edge))));
   }
   panel.append(...out.filter(Boolean));
 }
