@@ -1,0 +1,25 @@
+{
+  "name": "arche",
+  "description": "Change one line of SQL. See what it affects. Trace downstream columns, tables and files before merging AI-generated changes. Needs the arche program.",
+  "icon": "./.claude-plugin/icon.png",
+  "version": "1.9.1",
+  "author": {
+    "name": "Meerkatia",
+    "url": "https://github.com/Meerkatia"
+  },
+  "homepage": "https://github.com/Meerkatia/arche",
+  "repository": "https://github.com/Meerkatia/arche",
+  "license": "MIT",
+  "privacyPolicyUrl": "https://github.com/Meerkatia/arche/tree/main/directory/arche#where-data-goes",
+  "keywords": [
+    "codebase",
+    "repository",
+    "onboarding",
+    "code-map",
+    "dependencies",
+    "lineage",
+    "sql",
+    "dbt",
+    "code-review"
+  ]
+}

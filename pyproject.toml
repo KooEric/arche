@@ -1,3 +1,51 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "meerkatia-arche"
+dynamic = ["version"]
+description = "arche: a source-backed map of a repository, as a command line."
+readme = "cli/README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{ name = "Meerkatia" }]
+keywords = ["codebase", "repository", "onboarding", "code-map", "dependencies", "lineage", "sql", "dbt"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Documentation",
+]
+# The scripts use the Python standard library only.
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/Meerkatia/arche"
+Source = "https://github.com/Meerkatia/arche"
+Changelog = "https://github.com/Meerkatia/arche/blob/main/docs/release-notes.md"
+
+[project.scripts]
+arche = "arche_cli:main"
+
+[tool.hatch.version]
+path = "skills/arche/scripts/arche_lib/__init__.py"
+
+[tool.hatch.build]
+exclude = ["__pycache__", "*.pyc"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["cli/arche_cli"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"skills/arche/scripts" = "arche_cli/skill/scripts"
+"skills/arche/assets" = "arche_cli/skill/assets"
+
+[tool.hatch.build.targets.sdist]
+include = ["/cli", "/skills/arche/scripts", "/skills/arche/assets", "/LICENSE", "/pyproject.toml"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["skills/arche/scripts", "evals"]
+pythonpath = ["skills/arche/scripts", "evals", "cli"]

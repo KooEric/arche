@@ -1,5 +1,10 @@
 # Arche 릴리스 노트
 
+## 1.9.1
+
+- 명령줄 패키지: PyPI의 `meerkatia-arche`가 `arche` 명령을 설치합니다. `arche run REPO --out OUT --lang ko`가 스킬의 `arche.py`이고, 나머지 스크립트도 같은 이름의 하위 명령입니다(`data_profile.py`는 `arche data-profile`). 스킬과 같은 스크립트를 그대로 담아 결과가 같습니다.
+- Claude 플러그인 디렉터리용 플러그인 `directory/arche`: Verified가 아닌 조직의 플러그인은 Markdown만 받으므로, 스크립트 대신 `arche` 명령을 쓰는 스킬을 `tools/sync-plugin.py`가 `skills/arche`에서 만듭니다. 마켓플레이스로 설치하는 `plugins/arche`는 지금처럼 스크립트를 담습니다.
+
 ## 1.9.0
 
 - fons 맥락을 더 짧게: 머리말을 줄이고, 테이블 이름과 SQL을 되풀이할 뿐인 주석(`-- orders daily for the stg layer.`)은 `note:`에서 뺍니다. 작은 저장소에서 맥락이 직접 읽기보다 길어지던 문제(회사 테스트 6개 모델 +26%)를 줄입니다.

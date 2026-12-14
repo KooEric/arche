@@ -71,3 +71,27 @@ jobs:
           else
             echo "Not a stable v1 tag; leaving v1 where it is."
           fi
+  pypi:
+    # Publishes the meerkatia-arche command line package with PyPI trusted publishing: the
+    # PyPI project names this repository, release.yml and the pypi environment as its publisher.
+    needs: test
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Tag and package version agree
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          version=$(grep -oP '__version__ = "\K[^"]+' skills/arche/scripts/arche_lib/__init__.py)
+          test "$RELEASE_TAG" = "v$version" || { echo "::error::tag $RELEASE_TAG, package $version"; exit 1; }
+      - name: Build
+        run: |
+          python -m pip install build
+          python -m build --outdir dist
+      - uses: pypa/gh-action-pypi-publish@release/v1

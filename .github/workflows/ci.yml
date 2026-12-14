@@ -21,17 +21,21 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install test tools
         run: python -m pip install -r requirements-dev.txt
-      - name: Plugin copy matches skills/arche
+      - name: Plugin copies match skills/arche
         run: python tools/sync-plugin.py --check
-      # The Claude plugin directory re-reviews any text change in plugins/arche and refuses
-      # changed text with links, web addresses, install or shell commands. A skill change
-      # reaches the plugin only as a deliberate new directory version: run sync-plugin.py,
-      # then `find plugins/arche -type f | sort | xargs sha256sum > tools/directory-plugin.sha256`.
-      - name: Plugin folder matches the version submitted to the directory
+      # directory/arche is the plugin submitted to the Claude plugin directory. The directory
+      # re-reviews any text change in it and refuses changed text with links, web addresses,
+      # install or shell commands. A skill change reaches it only as a deliberate new directory
+      # version: run sync-plugin.py, then
+      # `find directory/arche -type f | sort | xargs sha256sum > tools/directory-plugin.sha256`.
+      - name: Directory plugin matches the version submitted to the directory
         run: |
           sha256sum -c --quiet tools/directory-plugin.sha256
-          extra=$(comm -13 <(cut -d' ' -f3 tools/directory-plugin.sha256 | sort) <(find plugins/arche -type f | sort))
-          test -z "$extra" || { echo "::error::new files in plugins/arche: $extra"; exit 1; }
+          extra=$(comm -13 <(cut -d' ' -f3 tools/directory-plugin.sha256 | sort) <(find directory/arche -type f | sort))
+          test -z "$extra" || { echo "::error::new files in directory/arche: $extra"; exit 1; }
+          # The directory takes Markdown, JSON and images only from organizations without Verified status.
+          other=$(find directory/arche -type f ! -name '*.md' ! -name '*.json' ! -name '*.png')
+          test -z "$other" || { echo "::error::files the directory would block: $other"; exit 1; }
       - name: Unit, CLI and fixture tests
         run: python -m pytest -q
       - name: Fixture scores
@@ -40,3 +44,23 @@ jobs:
         run: python evals/score_profile.py
       - name: Column lineage score
         run: python evals/score_columns.py
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Build the meerkatia-arche wheel and sdist
+        run: |
+          python -m pip install build
+          python -m build --outdir "$RUNNER_TEMP/dist"
+      - name: The installed arche command maps a repository
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install "$RUNNER_TEMP"/dist/*.whl
+          cd "$RUNNER_TEMP"
+          venv/bin/arche --version | grep -qx "arche $(grep -oP '__version__ = "\K[^"]+' "$GITHUB_WORKSPACE/skills/arche/scripts/arche_lib/__init__.py")"
+          venv/bin/arche run "$GITHUB_WORKSPACE/tests/fixtures/repair-translation-demo" --out "$RUNNER_TEMP/run" --lang en
+          test -s "$RUNNER_TEMP/run/report.html"
+          test -s "$RUNNER_TEMP/run/map.html"
