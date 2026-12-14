@@ -12,6 +12,10 @@ inputs:
     description: Set to false to turn off column lineage (faster on repositories with very many SQL files).
     required: false
     default: 'true'
+  diagram:
+    description: Set to false to leave the Mermaid path diagram out of the comment.
+    required: false
+    default: 'true'
   upload-report:
     description: Upload the full report and map as the arche-report artifact.
     required: false
@@ -52,6 +56,7 @@ runs:
       env:
         ARCHE_LANG: ${{ inputs.lang }}
         ARCHE_COLUMNS: ${{ inputs.columns }}
+        ARCHE_DIAGRAM: ${{ inputs.diagram }}
         ARCHE_UPLOAD: ${{ inputs.upload-report }}
         BASE_SHA: ${{ github.event.pull_request.base.sha }}
         HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -61,6 +66,7 @@ runs:
         args=(--repo "$GITHUB_WORKSPACE" --base-sha "$BASE_SHA" --head-sha "$HEAD_SHA" --work "$work" --lang "$ARCHE_LANG")
         if [ "$ARCHE_UPLOAD" = "true" ]; then args+=(--run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"); fi
         if [ "$ARCHE_COLUMNS" = "false" ]; then args+=(--no-columns); fi
+        if [ "$ARCHE_DIAGRAM" = "false" ]; then args+=(--no-diagram); fi
         python3 -B -E -s "$GITHUB_ACTION_PATH/action/pr_impact.py" "${args[@]}" > "$work/summary.out" || true
         python3 - "$work/summary.out" <<'PY' >> "$GITHUB_OUTPUT"
         import json
