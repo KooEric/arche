@@ -49,3 +49,13 @@ def test_every_part_kind_has_an_icon_and_the_new_texts_exist_in_both_languages()
         english, korean = _TEXT[key]
         assert english and korean and english != korean
     assert "{n}" in _TEXT["scanned"][0] and "{n}" in _TEXT["scanned"][1]
+
+
+def test_part_and_file_path_texts_exist_in_both_languages():
+    keys = [key for key in _TEXT if key.startswith("r_")]
+    assert {"r_impact", "r_deps", "r_impacthint", "r_depshint", "r_note", "r_off", "r_files", "r_hop"} <= set(keys)
+    for key in keys:
+        english, korean = _TEXT[key]
+        assert english and korean and english != korean
+    for key in ("r_files", "r_seeds", "r_hop"):
+        assert "{n}" in _TEXT[key][0] and "{n}" in _TEXT[key][1]
