@@ -499,6 +499,18 @@ def attach_review(atlas: dict, changes: Optional[dict], findings: Optional[list]
     return atlas
 
 
+def attach_hotspots(atlas: dict, hotspots: Optional[list]) -> dict:
+    """Put the ranked hotspots, with their fix tasks, on the map; each part counts the ones it holds."""
+    owner = {item["path"]: item["part"] for item in atlas["files"]}
+    atlas["hotspots"] = [{key: spot[key] for key in ("rank", "path", "branches", "fan_in", "fan_out", "churn", "churn_window",
+                                                     "functions", "cycle", "copies", "task") if key in spot}
+                         | {"part": owner.get(spot["path"])} for spot in hotspots or ()]
+    held = Counter(item["part"] for item in atlas["hotspots"])
+    for part in atlas["parts"]:
+        part["hot"] = held[part["id"]]
+    return atlas
+
+
 def read_descriptions(out_dir) -> dict:
     """Merge descriptions/*.json. Keys are file paths or "METHOD /path"."""
     from .jsonio import read_json

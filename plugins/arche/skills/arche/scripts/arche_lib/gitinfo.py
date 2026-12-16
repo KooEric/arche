@@ -6,7 +6,7 @@ import os
 import subprocess
 from datetime import date, timedelta
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, List, Optional, Tuple
 
 GIT_TIMEOUT_SECONDS = 60
 COMMIT_LIMIT = 5000
@@ -135,3 +135,21 @@ def weekly_commits(root: Path, commit: str, weeks: int = 26, limit: int = COMMIT
     return {"weeks": [{"start": (first + timedelta(weeks=n)).isoformat(), "count": count}
                       for n, count in enumerate(counts)],
             "truncated": len(lines) >= limit and oldest is not None and oldest >= 0}
+
+
+def file_churn(root: Path, commit: str, limit: int = 500) -> Optional[Tuple[Dict[str, int], int]]:
+    """({path: commits that touched it}, commits read) over the last `limit` commits up to `commit`.
+
+    Paths are relative to `root` (`--relative`), so a scanned subfolder gets its own paths.
+    Renames are not followed: a renamed file counts from its rename."""
+    out = _git(root, "log", "--no-show-signature", "--no-notes", "--no-decorate", "--no-renames", "--relative",
+               "--name-only", "--format=%x00", f"--max-count={limit}", commit, "--", ".")
+    if out is None:
+        return None
+    counts: Dict[str, int] = {}
+    commits = 0
+    for block in out.decode("utf-8", errors="replace").split("\x00")[1:]:
+        commits += 1
+        for path in {line for line in block.splitlines() if line}:
+            counts[path] = counts.get(path, 0) + 1
+    return counts, commits
