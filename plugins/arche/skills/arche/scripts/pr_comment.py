@@ -15,6 +15,15 @@ from arche_lib.i18n import LANGUAGES
 from arche_lib.jsonio import read_json
 
 
+def _hotspots(folder):
+    """The `hotspots` list of a run's audit.json, or None."""
+    if folder is None or not (folder / "audit.json").is_file():
+        return None
+    audit = read_json(folder / "audit.json")
+    spots = audit.get("hotspots") if isinstance(audit, dict) else None
+    return spots if isinstance(spots, list) else None
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, type=Path, help="run directory containing changes.json")
@@ -34,7 +43,8 @@ def main(argv):
         columns = None if args.no_diagram else [read_json(folder / "columns.json") for folder in (args.out, args.base_out)
                                                  if folder is not None and (folder / "columns.json").is_file()]
         atlas = None if args.no_diagram or not (args.out / "atlas.json").is_file() else read_json(args.out / "atlas.json")
-        text = pr_comment.build(changes, args.lang, __version__, args.run_url, columns, atlas)
+        spots = [_hotspots(folder) for folder in (args.out, args.base_out)]
+        text = pr_comment.build(changes, args.lang, __version__, args.run_url, columns, atlas, spots[0], spots[1])
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(text, encoding="utf-8")
     return {"step": "pr_comment", "output": str(args.output), "chars": len(text)}

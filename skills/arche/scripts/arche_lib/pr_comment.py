@@ -378,7 +378,25 @@ def _file_section(changes, t, cap):
     return out + block, cut
 
 
-def _render(changes, t, version, run_url, cap, docs=None, atlas=None):
+def _hotspot_lines(changes, hotspots, base_hotspots, t):
+    """The hotspots (complex files also coupled or often changed) that this change edits, with the
+    branch count before when the base scan ranked the file too."""
+    touched = {item["path"] for item in changes.get("files", ()) if item.get("status") != "deleted"}
+    before = {spot["path"]: spot["branches"] for spot in base_hotspots or () if isinstance(spot, dict)}
+    rows = []
+    for spot in hotspots or ():
+        if not isinstance(spot, dict) or not ({spot.get("path")} | set(spot.get("copies") or ())) & touched:
+            continue
+        count = str(spot["branches"])
+        if spot["path"] in before and before[spot["path"]] != spot["branches"]:
+            count = str(before[spot["path"]]) + " → " + count
+        rows.append("- " + code(spot["path"]) + " · " + t("hotspot #{rank}, {n} branch points").format(rank=spot["rank"], n=count))
+    if not rows:
+        return []
+    return ["**" + t("Hotspots this change edits") + "**", ""] + rows + ["", t("Hotspots are complex files that are also coupled or often changed. The full report has a fix task for each."), ""]
+
+
+def _render(changes, t, version, run_url, cap, docs=None, atlas=None, hotspots=None, base_hotspots=None):
     column = changes.get("column_impact") or {}
     out = [MARKER, "### " + t("Arche impact"), "", _head_line(changes, t, run_url), ""]
     notes = _notes(changes, t)
@@ -391,6 +409,7 @@ def _render(changes, t, version, run_url, cap, docs=None, atlas=None):
         unnamed = ""
     lines, cut_files = _file_section(changes, t, cap)
     out += lines[:1] + ([unnamed, ""] if unnamed else []) + lines[1:]
+    out += _hotspot_lines(changes, hotspots, base_hotspots, t)
     out += _change_map(changes, atlas, t)
     if cut or cut_files:
         out += [t("The list is long, so only part of it is shown. See the full report."), ""]
@@ -398,15 +417,17 @@ def _render(changes, t, version, run_url, cap, docs=None, atlas=None):
 
 
 def build(changes: dict, lang: str, version: str, run_url: Optional[str] = None,
-          columns: Optional[list] = None, atlas: Optional[dict] = None) -> str:
+          columns: Optional[list] = None, atlas: Optional[dict] = None,
+          hotspots: Optional[list] = None, base_hotspots: Optional[list] = None) -> str:
     """Render changes.json as the PR comment body (<= MAX_CHARS). `columns` holds the head and base
     columns.json documents; with them the column section gets a path diagram. `atlas` is the head
-    map's atlas.json; with it the file section gets a map of the parts the change touches."""
+    map's atlas.json; with it the file section gets a map of the parts the change touches. `hotspots`
+    and `base_hotspots` are the `hotspots` lists of the head and base audit.json."""
     t = translator(lang)
     docs = [doc for doc in columns or () if isinstance(doc, dict)]
     out = ""
     for cap in _DETAIL_CAPS:
-        out = _render(changes, t, version, run_url, cap, docs, atlas)
+        out = _render(changes, t, version, run_url, cap, docs, atlas, hotspots, base_hotspots)
         if len(out) <= MAX_CHARS:
             break
     return out
