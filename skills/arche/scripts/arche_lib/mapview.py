@@ -72,7 +72,11 @@ _TEXT = {
     "rule_unused-nonpublic-type": ("Unused non-public type", "쓰이지 않는 비공개 타입"),
     "kind_ui": ("screen", "화면"), "kind_service": ("service", "서비스"), "kind_worker": ("worker", "워커"), "kind_library": ("library", "라이브러리"),
     "kind_data": ("data", "데이터"), "kind_test": ("test", "테스트"), "kind_script": ("script", "스크립트"), "kind_config": ("config", "설정"),
-    "kind_external": ("external", "외부"),
+    "kind_external": ("external", "외부"), "kind_loose": ("in no part", "부품 밖"),
+    "rootfiles": ("Root files", "루트 파일"), "otherfolders": ("Other folders", "기타 폴더"),
+    "scanned": ("Read {n} files", "파일 {n}개를 읽었습니다"),
+    "loosenote": ("Files no part in map.json claims. Add their folders to a part's paths to place them.",
+                  "map.json의 어느 부품에도 들지 않은 파일입니다. 그 폴더를 부품의 paths에 넣으면 자리를 찾습니다."),
 }
 
 

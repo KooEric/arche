@@ -101,13 +101,16 @@ def _auto_parts(paths: list) -> list:
         for member in groups.pop(name):
             rest = member[len(name) + 1:]
             groups[name + "/" + rest.split("/", 1)[0] if "/" in rest else name].append(member)
-    ranked = sorted(groups, key=lambda name: (-len(groups[name]), name))
+    # Loose files at the root are the first to give up a card of their own when there are too many groups.
+    ranked = sorted(groups, key=lambda name: (name == ".", -len(groups[name]), name))
     kept = ranked if len(ranked) <= MAX_TOP else ranked[:MAX_TOP - 1]
     parts = [{"id": name.replace("/", ".") if name != "." else "root", "label": name, "kind": "library",
               "paths": [name] if name != "." else [], "root_files": name == ".", "unnamed": True}
              for name in sorted(kept)]
     if len(ranked) > len(kept):
-        parts.append({"id": "other", "label": "other folders", "kind": "library", "paths": sorted(ranked[len(kept):]), "unnamed": True})
+        rest = ranked[len(kept):]
+        parts.append({"id": "other", "label": "other folders", "kind": "library", "paths": sorted(name for name in rest if name != "."),
+                      "root_files": "." in rest, "unnamed": True})
     return parts
 
 

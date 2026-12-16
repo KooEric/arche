@@ -150,6 +150,19 @@ def test_folder_split_always_terminates(paths, expected):
     assert {part["label"] for part in _auto_parts(paths)} == expected
 
 
+def test_root_files_go_to_other_folders_when_the_top_level_is_full():
+    from arche_lib.atlas import _assign, _auto_parts
+    paths = [f"f{n}/a.py" for n in range(12)] + [f"f{n}/b.py" for n in range(12)] + ["setup.py", "noxfile.py"]
+    parts = _auto_parts(paths)
+    assert "." not in {part["label"] for part in parts}
+    other = next(part for part in parts if part["id"] == "other")
+    assert other["root_files"] and "." not in other["paths"]
+    for part in parts:
+        part.setdefault("depth", 1)
+    owner = _assign(parts, paths)
+    assert owner["setup.py"] == "other" and set(owner) == set(paths)
+
+
 def test_a_large_part_is_folded_by_folder_and_flows_still_connect():
     sources = {f"app/ui/screen_{n}.py": "import app.core.api\n" for n in range(30)}
     sources.update({f"app/core/util_{n}.py": "pass\n" for n in range(5)})
