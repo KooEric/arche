@@ -108,7 +108,7 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 .hot-rank { margin-right: .5rem; font: 600 .8rem var(--mono); color: var(--warn); }
 .task summary { cursor: pointer; font-size: .84rem; color: var(--accent); margin-top: .4rem; }
 .task pre { margin: .5rem 0; padding: .6rem .7rem; background: var(--sunken, var(--line)); border-radius: 6px; font: .74rem/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 22rem; overflow: auto; }
-.card .colbadge { position: absolute; top: .3rem; right: .45rem; font: 600 .64rem var(--mono); color: var(--accent); }
+.card .colbadge { position: absolute; top: .12rem; right: .45rem; font: 600 .64rem/1.2 var(--mono); color: var(--accent); }
 .legend i[data-status="path"] { border-top-width: 3px; }
 .legend i[data-status="pathweak"] { border-top: 3px dashed var(--warn); }
 .reach { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
@@ -269,6 +269,8 @@ const LANGS = {python: 'Python', sql: 'SQL', typescript: 'TS', javascript: 'JS',
   yaml: 'YAML', jsonnet: 'Jsonnet', terraform: 'Terraform', terraform_template: 'Terraform template'};
 const langName = lang => LANGS[lang] || lang;
 const fill = (text, values) => text.replace(/\{(\w)\}/g, (all, key) => String(values[key]));
+// A count of one takes the text's own `_1` form when it has one ("1 hotspot", not "1 hotspots").
+const counted = (key, n) => fill(n === 1 && T[key + '_1'] ? T[key + '_1'] : T[key], {n});
 // A part nobody described shows what the scan counted in it; a file, its language, size and how often it is used.
 function factsLine(part) {
   const facts = part.facts;
@@ -880,7 +882,7 @@ function drawMap() {
       card.classList.add('onpath');
       if (onPath.seed) card.classList.add('seed');
       if (onPath.cols.size) card.append(h('span', {class: 'colbadge', text: colCount(onPath.cols.size)}));
-      else if (graph.path.reach && node.type !== 'file' && onPath.files.size) card.append(h('span', {class: 'colbadge', text: fill(T.r_files, {n: onPath.files.size})}));
+      else if (graph.path.reach && node.type !== 'file' && onPath.files.size) card.append(h('span', {class: 'colbadge', text: counted('r_files', onPath.files.size)}));
     }
     const marks = [];
     if (!onPath && graph.changed.has(node.id)) {
@@ -890,7 +892,7 @@ function drawMap() {
     if (!onPath && graph.hot.has(node.id)) {
       card.classList.add('hot');
       const ranks = graph.hot.get(node.id);
-      marks.push(node.type === 'file' ? fill(T.h_rank, {n: ranks[0]}) : fill(T.h_count, {n: ranks.length}));
+      marks.push(node.type === 'file' ? fill(T.h_rank, {n: ranks[0]}) : counted('h_count', ranks.length));
     }
     if (marks.length) card.append(h('span', {class: 'colbadge', text: marks.join(' · ')}));
     card.style.left = node.x + 'px';
@@ -1239,14 +1241,14 @@ function drawReachPanel(path) {
   const byPart = new Map();
   for (const [file] of entries) { const key = D.files[file].part || ''; byPart.set(key, (byPart.get(key) || 0) + 1); }
   const verified = entries.filter(item => item[1].status === 2).length;
-  const out = [h('h2', {text: reachLabel(state.reach)}), h('p', {class: 'muted', text: state.reach === '~pr' ? fill(T.r_prseeds, {n: path.seeds.length})
-    : path.seeds.length > 1 ? fill(T.r_seeds, {n: path.seeds.length}) : D.files[path.seeds[0]].path}),
+  const out = [h('h2', {text: reachLabel(state.reach)}), h('p', {class: 'muted', text: state.reach === '~pr' ? counted('r_prseeds', path.seeds.length)
+    : path.seeds.length > 1 ? counted('r_seeds', path.seeds.length) : D.files[path.seeds[0]].path}),
     h('div', {class: 'dirs'}, [['impact', T.r_impact], ['deps', T.r_deps]].map(([rdir, text]) =>
       h('button', {type: 'button', 'aria-pressed': String(state.rdir === rdir), text, on: {click: () => go({rdir})}}))),
     h('p', {class: 'muted', text: state.rdir === 'deps' ? T.r_depshint : T.r_impacthint})];
   if (!entries.length) out.push(h('p', {text: state.rdir === 'deps' ? T.r_nodeps : T.r_noimpact}));
   else {
-    out.push(h('div', {class: 'row'}, [h('span', {class: 'badge', text: fill(T.r_files, {n: entries.length})}),
+    out.push(h('div', {class: 'row'}, [h('span', {class: 'badge', text: counted('r_files', entries.length)}),
       h('span', {class: 'badge', text: T.p_verified + ' ' + verified}),
       entries.length - verified ? h('span', {class: 'badge', 'data-tone': 'warn', text: T.p_inferred + ' ' + (entries.length - verified)}) : null]));
     out.push(h('h3', {text: T.r_parts}), h('ul', {}, [...byPart].sort((a, b) => b[1] - a[1]).map(([key, n]) => h('li', {}, [parts.has(key) ? h('button', {type: 'button', class: 'link', text: chain(key).reverse().map(partLabel).join(' / '), on: {click: () => go({at: parts.get(key).parent || '', sel: 'p:' + key})}}) : partButton(key), h('span', {class: 'muted', text: ' · ' + n})]))));
@@ -1255,7 +1257,7 @@ function drawReachPanel(path) {
       return h('li', {}, [
         h('div', {}, [h('a', {href: D.report + '#file-' + file, class: 'mono', text: item.path}), document.createTextNode(' '),
           h('span', {class: 'badge', 'data-tone': entry.status === 2 ? null : 'warn', text: entry.status === 2 ? T.p_verified : T.p_inferred})]),
-        h('div', {class: 'muted'}, [document.createTextNode(fill(T.r_hop, {n: entry.depth}) + ' · ' + (state.rdir === 'deps' ? '← ' : '→ ') + D.files[from].path)])]);
+        h('div', {class: 'muted'}, [document.createTextNode(counted('r_hop', entry.depth) + ' · ' + (state.rdir === 'deps' ? '← ' : '→ ') + D.files[from].path)])]);
     })));
     if (entries.length > 200) out.push(h('p', {class: 'muted', text: '+' + (entries.length - 200)}));
   }
@@ -1325,7 +1327,7 @@ function drawPanel(graph) {
         h('span', {class: 'badge', text: all.reduce((sum, file) => sum + file.lines, 0) + ' ' + T.lines}),
         part.changed ? h('span', {class: 'badge', 'data-tone': 'warn', text: T.changed + ' ' + part.changed}) : null,
         part.findings ? h('span', {class: 'badge', 'data-tone': 'bad', text: T.audit + ' ' + part.findings}) : null,
-        hotIn(all).length ? h('span', {class: 'badge', 'data-tone': 'warn', text: fill(T.h_count, {n: hotIn(all).length})}) : null]));
+        hotIn(all).length ? h('span', {class: 'badge', 'data-tone': 'warn', text: counted('h_count', hotIn(all).length)}) : null]));
     if (hotIn(all).length) out.push(...list(T.hotspots, hotIn(all).map(spot => hotLink(spot))));
     if (counted) out.push(h('h3', {text: T.facts}), h('ul', {}, factsList(part).map(text => h('li', {text}))), h('p', {class: 'muted', text: T.factsnote}));
     if (part.evidence) out.push(h('p', {}, [document.createTextNode(T.evidence + ' · '), evidenceLink(part.evidence)]));
@@ -1342,8 +1344,8 @@ function drawPanel(graph) {
     if (D.generated_from === 'folders') out.push(h('p', {class: 'muted', text: T.auto}));
     if (C && C.ids.length) out.push(h('p', {class: 'muted', text: T.p_hint}));
     if (prSeeds.length) out.push(h('button', {type: 'button', class: 'enter', text: fill(T.p_pr, {n: prSeeds.length}), on: {click: () => go({col: '~pr', dir: 'down'})}}));
-    if (changedFiles.length) out.push(h('div', {class: 'reach'}, [h('button', {type: 'button', text: fill(T.r_prbutton, {n: changedFiles.length}), on: {click: () => go({reach: '~pr', rdir: 'impact', sel: null})}})]));
-    if (HOT.length) out.push(h('div', {class: 'reach'}, [h('button', {type: 'button', text: fill(T.h_button, {n: HOT.length}), on: {click: () => go({view: 'hotspots'})}})]));
+    if (changedFiles.length) out.push(h('div', {class: 'reach'}, [h('button', {type: 'button', text: counted('r_prbutton', changedFiles.length), on: {click: () => go({reach: '~pr', rdir: 'impact', sel: null})}})]));
+    if (HOT.length) out.push(h('div', {class: 'reach'}, [h('button', {type: 'button', text: counted('h_button', HOT.length), on: {click: () => go({view: 'hotspots'})}})]));
     if (D.columns && D.columns.too_large) out.push(h('p', {class: 'muted', text: fill(T.p_toolarge, {n: D.columns.edges_total})}));
     if (D.warnings.length) out.push(h('ul', {class: 'warnings'}, D.warnings.map(text => h('li', {text}))));
   }

@@ -90,3 +90,15 @@ def test_change_statuses_are_shown_in_the_interface_language():
     for status in ("added", "modified", "deleted", "renamed"):
         english, korean = _TEXT["st_" + status]
         assert english == status and korean and korean != english
+
+
+def test_a_count_of_one_has_its_own_wording():
+    """"1 hotspots" and "1 files" on a card: every counted text the map shows for one thing has a `_1` form."""
+    template = (Path(__file__).resolve().parents[2] / "skills/arche/assets/map-template.html").read_text(encoding="utf-8")
+    assert "const counted = (key, n) => fill(n === 1 && T[key + '_1'] ? T[key + '_1'] : T[key], {n});" in template
+    for key in ("h_count", "h_button", "r_files", "r_seeds", "r_prseeds", "r_prbutton", "r_hop"):
+        assert "fill(T." + key + "," not in template and "counted('" + key + "'," in template
+        english, korean = _TEXT[key + "_1"]
+        assert "{n}" not in english and "{n}" not in korean and "1" in english and "1" in korean
+        assert "{n}" in _TEXT[key][0]
+    assert _TEXT["h_count_1"][0] == "1 hotspot" and _TEXT["r_hop"][0] == "{n} steps"
