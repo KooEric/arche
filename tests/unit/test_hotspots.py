@@ -163,6 +163,15 @@ def test_a_long_run_of_calls_without_braces_is_counted_in_linear_time():
     assert hs.complexity(java, "java") == (1, [("run", 1, 1)])
 
 
+def test_generated_files_are_not_ranked():
+    """`reduce the complexity of client.gen.ts` is the wrong task: its generator writes it."""
+    for path in ("web/src/client/utils.gen.ts", "api/user_pb2.py", "api/user_pb2_grpc.py", "pkg/user.pb.go", "lib/model.g.dart",
+                 "lib/model.freezed.dart", "web/__generated__/types.ts", "web/app.min.js", "db/schema_generated.go", "web/types.d.ts"):
+        assert hs._TEST_PATH.search(path), path
+    for path in ("web/src/generator.ts", "api/pb2.py", "lib/g.dart", "src/gen.py", "src/general.ts", "app/minify.js"):
+        assert not hs._TEST_PATH.search(path), path
+
+
 def test_pr_comment_lists_the_hotspots_a_change_edits():
     changes = {"files": [{"path": "app/core.py", "status": "modified", "impact": []},
                          {"path": "app/gone.py", "status": "deleted", "impact": []}]}

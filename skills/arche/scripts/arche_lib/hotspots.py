@@ -26,8 +26,11 @@ CHURN_COMMITS = 500
 
 _RULES = {"typescript": JS, "javascript": JS, "dart": DART, "go": GO, "java": _JAVA, "kotlin": _KOTLIN}
 LANGS = frozenset(_RULES) | {"python"}
-_TEST_PATH = re.compile(r"(^|/)(tests?|__tests__|specs?|e2e|fixtures|examples|samples|generated|testdata|vendor|third_party|node_modules)(/|$)"
-                        r"|(^|/)test_[^/]*\.py$|_test\.(py|go|dart)$|\.(test|spec|d)\.[^/.]+$|(^|/)conftest\.py$")
+# Tests, fixtures and generated code: a generated file (`client.gen.ts`, `api_pb2.py`, `model.g.dart`) is
+# complex by construction and is changed by running its generator, not by a fix task.
+_TEST_PATH = re.compile(r"(^|/)(tests?|__tests__|specs?|e2e|fixtures|examples|samples|generated|__generated__|testdata|vendor|third_party|node_modules)(/|$)"
+                        r"|(^|/)test_[^/]*\.py$|_test\.(py|go|dart)$|\.(test|spec|d)\.[^/.]+$|(^|/)conftest\.py$"
+                        r"|\.(gen|generated|g|freezed|pb|min)\.[^/.]+$|_pb2(_grpc)?\.pyi?$|_generated\.[^/.]+$")
 _BRANCH = re.compile(r"\b(?:if|for|while|case|catch|when)\b|&&|\|\|")
 _KEYWORDS = frozenset({"if", "for", "while", "switch", "catch", "when", "return", "synchronized", "using", "with",
                        "function", "func", "fun", "else", "do", "try", "finally", "new", "await", "typeof", "sizeof", "foreach", "lock"})
