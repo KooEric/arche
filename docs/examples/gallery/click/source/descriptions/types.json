@@ -1,0 +1,10 @@
+{
+  "src/click/exceptions.py": {
+    "name": "Errors",
+    "description": "ClickException, UsageError, BadParameter, MissingParameter, NoSuchOption and the rest, each able to show itself as a usage message."
+  },
+  "src/click/types.py": {
+    "name": "Parameter types",
+    "description": "ParamType and the built-in types (Choice, IntRange, FloatRange, Path, File, DateTime, UUID, Tuple) that convert and check values."
+  }
+}

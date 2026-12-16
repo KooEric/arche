@@ -1,0 +1,30 @@
+{
+  "frontend/src/components/Common/Appearance.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/Common/AuthLayout.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/Common/DataTable.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/Common/ErrorComponent.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/Common/Footer.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/Common/Logo.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/Common/NotFound.tsx": {
+    "description": "",
+    "name": ""
+  }
+}

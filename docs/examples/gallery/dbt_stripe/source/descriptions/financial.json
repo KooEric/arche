@@ -1,0 +1,18 @@
+{
+  "models/stripe_financial_reports/stripe__activity_itemized_2.sql": {
+    "name": "Activity report",
+    "description": "Recreates Stripe's itemized activity report: one row per balance transaction with customer, charge, refund, fee and invoice details."
+  },
+  "models/stripe_financial_reports/stripe__balance_change_from_activity_itemized_3.sql": {
+    "name": "Balance change report",
+    "description": "Recreates Stripe's itemized balance change from activity report from balance transactions."
+  },
+  "models/stripe_financial_reports/stripe__ending_balance_reconciliation_itemized_4.sql": {
+    "name": "Payout reconciliation report",
+    "description": "Recreates Stripe's ending balance reconciliation report: one row per automatic payout with its transactions' details."
+  },
+  "models/stripe_financial_reports/stripe__payout_itemized_3.sql": {
+    "name": "Payout report",
+    "description": "Recreates Stripe's itemized payouts report from the current payout rows of balance transactions, with arrival date and status."
+  }
+}

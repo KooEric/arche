@@ -1,0 +1,10 @@
+{
+  "analyses/stripe__arr_snapshot_analysis.sql": {
+    "name": "ARR snapshot analysis",
+    "description": "Turns the MRR report into an annual recurring revenue snapshot."
+  },
+  "analyses/stripe__customer_mrr_analysis.sql": {
+    "name": "Customer MRR analysis",
+    "description": "Rolls the MRR report up to customers by month, when subscriptions and invoices are enabled."
+  }
+}

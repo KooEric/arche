@@ -1,0 +1,14 @@
+{
+  "frontend/openapi-ts.config.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/playwright.config.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/vite.config.ts": {
+    "description": "",
+    "name": ""
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "tests/test_exceptions/__init__.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_exceptions/test_FileError.py": {
+    "description": "",
+    "name": ""
+  }
+}

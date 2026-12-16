@@ -1,0 +1,18 @@
+{
+  "models/staging/schema.yml": {
+    "name": "Staging tests",
+    "description": "Declares unique and not_null on the staging keys and the allowed order statuses and payment methods."
+  },
+  "models/staging/stg_customers.sql": {
+    "name": "Staged customers",
+    "description": "Reads the raw_customers seed and renames id to customer_id."
+  },
+  "models/staging/stg_orders.sql": {
+    "name": "Staged orders",
+    "description": "Reads the raw_orders seed and renames id to order_id and user_id to customer_id."
+  },
+  "models/staging/stg_payments.sql": {
+    "name": "Staged payments",
+    "description": "Reads the raw_payments seed, renames id to payment_id and converts amount from cents to dollars."
+  }
+}

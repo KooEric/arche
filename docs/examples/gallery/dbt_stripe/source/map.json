@@ -1,0 +1,35 @@
+{"version": 1,
+ "project": {"name": "dbt_stripe", "summary": "Fivetran's dbt package that turns raw Stripe connector tables into balance, invoice, subscription and MRR tables."},
+ "parts": [
+  {"id": "raw", "label": "Stripe connector tables", "kind": "external", "summary": "Raw Stripe tables (charge, invoice, balance_transaction and more) that Fivetran syncs into your warehouse."},
+  {"id": "utils", "label": "fivetran_utils", "kind": "external", "summary": "Shared Fivetran macros that union connections and fill missing staging columns.", "packages": ["fivetran/fivetran_utils"]},
+  {"id": "staging", "label": "Staging models", "kind": "data", "summary": "One clean model per Stripe table: a tmp view reads the raw table, then the staging model fills, renames and casts its columns.", "paths": ["models/staging"],
+   "evidence": {"path": "models/staging/stg_stripe__charge.sql", "start_line": 1, "end_line": 20}},
+  {"id": "macros", "label": "Column lists", "kind": "library", "summary": "Macros that list each raw table's expected columns and convert amounts from cents when stripe__convert_values is set.", "paths": ["macros"],
+   "evidence": {"path": "macros/staging/convert_values.sql", "start_line": 7, "end_line": 12}},
+  {"id": "intermediate", "label": "Daily building blocks", "kind": "data", "summary": "A date spine per account, daily totals and rolling totals, plus deduped subscription items and incomplete charges.", "paths": ["models/intermediate"],
+   "evidence": {"path": "models/intermediate/int_stripe__account_rolling_totals.sql", "start_line": 4, "end_line": 12}},
+  {"id": "outputs", "label": "Analytics tables", "kind": "data", "summary": "The package's final tables: balance transactions, invoices, subscriptions, MRR, customer and daily overviews.", "paths": ["models/*.sql", "models/*.yml", "models/*.md"],
+   "evidence": {"path": "models/stripe__balance_transactions.sql", "start_line": 1, "end_line": 20}},
+  {"id": "financial", "parent": "outputs", "label": "Itemized finance reports", "kind": "data", "summary": "Rebuilds Stripe's own itemized reports (activity, balance change, payouts, ending balance) from balance transactions.", "paths": ["models/stripe_financial_reports"],
+   "evidence": {"path": "models/stripe_financial_reports/stripe__payout_itemized_3.sql", "start_line": 3, "end_line": 9}},
+  {"id": "standard", "parent": "outputs", "label": "Standard line items", "kind": "data", "summary": "Invoice line items in Fivetran's common billing shape so Stripe can sit next to other billing sources.", "paths": ["models/standardized_models"]},
+  {"id": "analyses", "label": "MRR and ARR analyses", "kind": "data", "summary": "Optional queries that roll the MRR report up to customers and to an ARR snapshot.", "paths": ["analyses"],
+   "evidence": {"path": "analyses/stripe__customer_mrr_analysis.sql", "start_line": 1, "end_line": 6}},
+  {"id": "tests", "label": "Integration tests", "kind": "test", "summary": "A test project with seeds, CI scenarios and checks that compare a dev build with production counts and totals.", "paths": ["integration_tests"]},
+  {"id": "project", "label": "Package and release setup", "kind": "config", "summary": "dbt project settings, package versions, changelog entries, quickstart metadata and shared Fivetran workflows.", "paths": [".github", ".changes", ".quickstart", "dbt_project.yml", "packages.yml"],
+   "evidence": {"path": "dbt_project.yml", "start_line": 1, "end_line": 22}}
+ ],
+ "edges": [
+  {"from": "staging", "to": "raw", "kind": "data", "label": "reads",
+   "evidence": {"path": "models/staging/tmp/stg_stripe__charge_tmp.sql", "start_line": 17, "end_line": 25}},
+  {"from": "staging", "to": "utils", "kind": "calls", "label": "unions, fills columns",
+   "evidence": {"path": "models/staging/stg_stripe__charge.sql", "start_line": 9, "end_line": 17}},
+  {"from": "staging", "to": "macros", "kind": "calls", "label": "column lists",
+   "evidence": {"path": "models/staging/stg_stripe__charge.sql", "start_line": 12, "end_line": 15}}
+ ],
+ "flows": [{"id": "payout", "title": "From a raw balance transaction to the payout report", "steps": [
+  {"part": "raw", "note": "Fivetran lands Stripe's balance_transaction table in the warehouse.", "evidence": {"path": "models/staging/src_stripe.yml", "start_line": 1, "end_line": 13}},
+  {"part": "staging", "note": "stg_stripe__balance_transaction reads the tmp view and fills the expected columns.", "evidence": {"path": "models/staging/stg_stripe__balance_transaction.sql", "start_line": 1, "end_line": 10}},
+  {"part": "outputs", "note": "stripe__balance_transactions joins charges, payouts and customers and marks the current payout per transaction.", "evidence": {"path": "models/stripe__balance_transactions.sql", "start_line": 205, "end_line": 205}},
+  {"part": "financial", "note": "stripe__payout_itemized_3 keeps the current payout rows and lists each payout.", "evidence": {"path": "models/stripe_financial_reports/stripe__payout_itemized_3.sql", "start_line": 3, "end_line": 12}}]}]}

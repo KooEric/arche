@@ -1,0 +1,30 @@
+{
+  "models/intermediate/int_stripe__account_daily.sql": {
+    "name": "Daily account totals",
+    "description": "Sums balance transactions and failed charges by account and day on top of the date spine."
+  },
+  "models/intermediate/int_stripe__account_partitions.sql": {
+    "name": "Filled rolling totals",
+    "description": "Groups days so that days without activity carry the last rolling total instead of null."
+  },
+  "models/intermediate/int_stripe__account_rolling_totals.sql": {
+    "name": "Rolling account totals",
+    "description": "Adds running totals to the daily account totals for every rolling field."
+  },
+  "models/intermediate/int_stripe__date_spine.sql": {
+    "name": "Date spine",
+    "description": "Builds one row per day per account from the first to the last balance transaction date."
+  },
+  "models/intermediate/int_stripe__deduped_subscription_item.sql": {
+    "name": "Deduped subscription items",
+    "description": "Keeps one subscription item per subscription so joins on subscription do not multiply rows."
+  },
+  "models/intermediate/int_stripe__incomplete_charges.sql": {
+    "name": "Incomplete charges",
+    "description": "Lists charges that are not captured, for the failed-charge counts downstream."
+  },
+  "models/intermediate/int_stripe__subscription_discount.sql": {
+    "name": "Subscription discounts",
+    "description": "Joins subscription discounts to their coupons for the MRR report."
+  }
+}

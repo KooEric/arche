@@ -1,0 +1,22 @@
+{
+  "frontend/src/components/Items/AddItem.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/Items/DeleteItem.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/Items/EditItem.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/Items/ItemActionsMenu.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/Items/columns.tsx": {
+    "description": "",
+    "name": ""
+  }
+}

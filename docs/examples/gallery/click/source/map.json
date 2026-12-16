@@ -1,0 +1,28 @@
+{"version": 1,
+ "project": {"name": "click", "summary": "The Python library for building command line tools from decorated functions: commands, options, help pages, prompts and shell completion."},
+ "parts": [
+  {"id": "core", "label": "Commands and options", "kind": "library", "summary": "Command, Group, Option and Argument, the Context that carries state while a command runs, and the decorators that build them.", "paths": ["src/click/core.py", "src/click/decorators.py", "src/click/globals.py", "src/click/__init__.py"],
+   "evidence": {"path": "src/click/core.py", "start_line": 1980, "end_line": 1997}},
+  {"id": "types", "label": "Value types and errors", "kind": "library", "summary": "Turns command line strings into ints, choices, paths, files and dates, and reports bad input as usage errors.", "paths": ["src/click/types.py", "src/click/exceptions.py"],
+   "evidence": {"path": "src/click/types.py", "start_line": 65, "end_line": 70}},
+  {"id": "term", "label": "Terminal output", "kind": "library", "summary": "echo, styles and colours, prompts, pagers, progress bars and help text wrapping, with Windows console support.", "paths": ["src/click/termui.py", "src/click/_termui_impl.py", "src/click/formatting.py", "src/click/_textwrap.py", "src/click/utils.py", "src/click/_compat.py", "src/click/_winconsole.py", "src/click/_utils.py", "src/click/_base_utils.py"],
+   "evidence": {"path": "src/click/utils.py", "start_line": 235, "end_line": 240}},
+  {"id": "completion", "label": "Shell completion", "kind": "library", "summary": "Answers bash, zsh, fish and PowerShell completion requests that arrive through an environment variable.", "paths": ["src/click/shell_completion.py"],
+   "evidence": {"path": "src/click/core.py", "start_line": 2084, "end_line": 2087}},
+  {"id": "runner", "label": "Test runner", "kind": "library", "summary": "CliRunner runs a command in-process with fake input and captures its output and exit code for tests.", "paths": ["src/click/testing.py"],
+   "evidence": {"path": "src/click/testing.py", "start_line": 625, "end_line": 632}},
+  {"id": "examples", "label": "Example apps", "kind": "script", "summary": "Small command line apps that show groups, aliases, colours, prompts, file I/O, completion and lazy-loaded commands.", "paths": ["examples"]},
+  {"id": "tests", "label": "Test suite", "kind": "test", "summary": "pytest tests for every feature plus type-checking samples.", "paths": ["tests"]},
+  {"id": "project", "label": "Docs and CI", "kind": "config", "summary": "Sphinx docs settings, Read the Docs config, pre-commit and GitHub workflows for tests and publishing.", "paths": [".github", "docs", ".pre-commit-config.yaml", ".readthedocs.yaml", ".devcontainer"]}
+ ],
+ "links": [
+  {"gap": "g-902e3534293f", "from": "examples/complex/complex/cli.py", "to": ["examples/complex/complex/commands/cmd_init.py", "examples/complex/complex/commands/cmd_status.py"], "kind": "IMPORTS",
+   "note": "list_commands lists cmd_*.py in the commands folder and get_command imports the one named on the command line; the folder holds cmd_init.py and cmd_status.py.",
+   "evidence": {"path": "examples/complex/complex/cli.py", "start_line": 29, "end_line": 44}}
+ ],
+ "flows": [{"id": "run", "title": "Run a command from the shell", "steps": [
+  {"part": "core", "note": "main() detects the program name and checks for a completion request first.", "evidence": {"path": "src/click/core.py", "start_line": 1980, "end_line": 1984}},
+  {"part": "completion", "note": "A completion request is answered by shell_complete and the program exits.", "evidence": {"path": "src/click/core.py", "start_line": 2084, "end_line": 2087}},
+  {"part": "core", "note": "Otherwise make_context parses the arguments into a Context.", "evidence": {"path": "src/click/core.py", "start_line": 1997, "end_line": 1997}},
+  {"part": "types", "note": "Each parameter's type converts its string, raising BadParameter on bad input.", "evidence": {"path": "src/click/types.py", "start_line": 65, "end_line": 70}},
+  {"part": "term", "note": "The callback prints with echo, which handles encodings and colour stripping.", "evidence": {"path": "src/click/utils.py", "start_line": 235, "end_line": 240}}]}]}

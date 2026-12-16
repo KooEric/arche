@@ -1,0 +1,50 @@
+{
+  "frontend/tests/admin.spec.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/tests/auth.setup.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/tests/config.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/tests/items.spec.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/tests/login.spec.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/tests/reset-password.spec.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/tests/sign-up.spec.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/tests/user-settings.spec.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/tests/utils/mailpit.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/tests/utils/privateApi.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/tests/utils/random.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/tests/utils/user.ts": {
+    "description": "",
+    "name": ""
+  }
+}

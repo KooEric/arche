@@ -1,0 +1,42 @@
+{
+  "backend/app/__init__.py": {
+    "description": "",
+    "name": ""
+  },
+  "backend/app/core/__init__.py": {
+    "description": "",
+    "name": ""
+  },
+  "backend/app/core/config.py": {
+    "name": "Settings",
+    "description": "Reads environment settings (database, CORS, SMTP, first superuser) and refuses default secrets outside local."
+  },
+  "backend/app/core/db.py": {
+    "name": "Database engine",
+    "description": "Creates the engine from DATABASE_URL and the first superuser if missing."
+  },
+  "backend/app/core/security.py": {
+    "name": "Password and token helpers",
+    "description": "Hashes and verifies passwords and signs JWT access tokens."
+  },
+  "backend/app/crud.py": {
+    "name": "Database helpers",
+    "description": "Creates and updates users and items and checks a login, running a dummy hash check for unknown emails."
+  },
+  "backend/app/initial_data.py": {
+    "name": "Seed first user",
+    "description": "Opens a session and runs init_db to create the first superuser."
+  },
+  "backend/app/main.py": {
+    "name": "Backend entry",
+    "description": "Creates the FastAPI app, sets CORS from settings and mounts the API router under /api/v1."
+  },
+  "backend/app/models.py": {
+    "name": "Data models",
+    "description": "SQLModel classes for the user and item tables and the request and response shapes built on them."
+  },
+  "backend/app/utils.py": {
+    "name": "Email helpers",
+    "description": "Fills the exported email templates and sends them over SMTP, and signs and checks password reset tokens."
+  }
+}

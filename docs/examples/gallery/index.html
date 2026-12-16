@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>arche map gallery: real public repositories</title>
+<meta name="description" content="arche maps of four public repositories: a production dbt package, a dbt sample, a FastAPI + React app and the click library. Open a map, follow a column or a flow, check the cited lines.">
+<meta property="og:title" content="arche map gallery">
+<meta property="og:description" content="Maps of real public repositories, each line a scan result or a cited source line.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://meerkatia.github.io/arche/gallery/">
+<meta property="og:image" content="https://meerkatia.github.io/arche/gallery/dbt_stripe/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { --bg: #ffffff; --fg: #111214; --muted: #5f6368; --card: #f5f5f6; --line: #e2e2e6; --link: #0e7a4f; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0c0d0e; --fg: #ececee; --muted: #a3a6ad; --card: #16181a; --line: #2a2d31; --link: #5fd49b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; word-break: keep-all; }
+  main { max-width: 1080px; margin: 0 auto; padding: 48px 20px 64px; }
+  h1 { font-size: 30px; line-height: 1.25; margin: 0 0 10px; }
+  p { margin: 0 0 12px; color: var(--muted); max-width: 760px; }
+  a { color: var(--link); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 22px; margin-top: 28px; }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+  .item { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .item > a img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; border-bottom: 1px solid var(--line); }
+  .item div { padding: 14px 18px 16px; }
+  .item h2 { font: 600 18px/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace; margin: 0 0 6px; }
+  .item p { font-size: 15px; margin: 0 0 4px; color: inherit; }
+  .item p[lang="ko"] { color: var(--muted); font-size: 14px; }
+  .links { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 14px; }
+  .links span { color: var(--muted); }
+  footer { margin-top: 36px; font-size: 14px; color: var(--muted); }
+  footer p { font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>arche map gallery</h1>
+  <p>Maps of real public repositories, made with the arche skill. The parts, summaries and flows were written by an agent that read the code; every line between cards is either an import, a file reference or a table read the scan resolved, or a claim pinned to a source line you can open. Click a card to open its map, then try a flow, the search box or a column.</p>
+  <p lang="ko">실제 공개 저장소를 arche 스킬로 그린 지도입니다. 부품 이름·요약·흐름은 코드를 읽은 에이전트가 썼고, 카드 사이의 모든 선은 스캔이 확인한 import·파일 참조·테이블 읽기이거나, 열어 볼 수 있는 소스 줄을 인용한 주장입니다. 카드를 눌러 지도를 열고 흐름, 검색, 컬럼 경로를 눌러 보세요.</p>
+  <div class="grid">
+    <section class="item">
+      <a href="dbt_stripe/map.html"><img src="dbt_stripe/card.png" alt="arche share card for dbt_stripe: 11 parts, 139 files, 463 columns traced; staging models read the Stripe connector tables and feed the analytics tables" width="1200" height="630" loading="lazy"></a>
+      <div>
+        <h2>fivetran/dbt_stripe</h2>
+        <p>Fivetran's production dbt package for Stripe: 139 files, column lineage from raw connector tables to the payout report.</p>
+        <p lang="ko">Fivetran이 운영하는 Stripe용 dbt 패키지. 파일 139개, 원천 테이블에서 지급 리포트까지 컬럼 lineage.</p>
+        <div class="links"><a href="dbt_stripe/map.html">Map</a><a href="dbt_stripe/map.html#flows">Payout flow</a><a href="dbt_stripe/report.html">Report</a><a href="https://github.com/fivetran/dbt_stripe/tree/348c8954b5517995e3e0a90e21b7ab2fc59d3bf2">Source @348c895</a><span>Apache-2.0 · <a href="dbt_stripe/LICENSE.txt">licence</a></span></div>
+      </div>
+    </section>
+    <section class="item">
+      <a href="full-stack-fastapi-template/map.html"><img src="full-stack-fastapi-template/card.png" alt="arche share card for full-stack-fastapi-template: a React dashboard calls the FastAPI backend, which reads and writes PostgreSQL and sends email" width="1200" height="630" loading="lazy"></a>
+      <div>
+        <h2>fastapi/full-stack-fastapi-template</h2>
+        <p>A React dashboard and a FastAPI backend: 23 endpoints described, and the login flow from the form to PostgreSQL.</p>
+        <p lang="ko">React 대시보드와 FastAPI 백엔드. 엔드포인트 23개 설명, 로그인 폼에서 PostgreSQL까지 흐름.</p>
+        <div class="links"><a href="full-stack-fastapi-template/map.html">Map</a><a href="full-stack-fastapi-template/map.html#flows">Login flow</a><a href="full-stack-fastapi-template/report.html">Report</a><a href="https://github.com/fastapi/full-stack-fastapi-template/tree/a79cf1cd4c4b3884b24a9361844726736ae423fb">Source @a79cf1c</a><span>MIT · <a href="full-stack-fastapi-template/LICENSE.txt">licence</a></span></div>
+      </div>
+    </section>
+    <section class="item">
+      <a href="jaffle_shop_duckdb/map.html"><img src="jaffle_shop_duckdb/card.png" alt="arche share card for jaffle_shop_duckdb: staging models read the seed CSV files and the analytics tables are built in DuckDB" width="1200" height="630" loading="lazy"></a>
+      <div>
+        <h2>dbt-labs/jaffle_shop_duckdb</h2>
+        <p>dbt Labs' sample shop on DuckDB: a small dbt project, every file described, a flow from a raw payment to customer lifetime value.</p>
+        <p lang="ko">dbt Labs의 DuckDB 예제 상점. 모든 파일에 설명이 있고, 원천 결제에서 고객 생애 가치까지 흐름 하나.</p>
+        <div class="links"><a href="jaffle_shop_duckdb/map.html">Map</a><a href="jaffle_shop_duckdb/map.html#col/%7B%7D.customers.customer_lifetime_value/up">Where lifetime value comes from</a><a href="jaffle_shop_duckdb/report.html">Report</a><a href="https://github.com/dbt-labs/jaffle_shop_duckdb/tree/20cc904370818ceab08cf19f8fd196e9e81def88">Source @20cc904</a><span>Apache-2.0 · <a href="jaffle_shop_duckdb/LICENSE.txt">licence</a></span></div>
+      </div>
+    </section>
+    <section class="item">
+      <a href="click/map.html"><img src="click/card.png" alt="arche share card for click: commands and options, value types, terminal output, shell completion and the test runner, with the imports between them" width="1200" height="630" loading="lazy"></a>
+      <div>
+        <h2>pallets/click</h2>
+        <p>The Python command line library: the engine split into commands, types, terminal output, completion and the test runner.</p>
+        <p lang="ko">Python 명령줄 라이브러리. 엔진을 명령, 값 타입, 터미널 출력, 자동완성, 테스트 러너로 나눴습니다.</p>
+        <div class="links"><a href="click/map.html">Map</a><a href="click/map.html#flows">Run a command</a><a href="click/report.html">Report</a><a href="https://github.com/pallets/click/tree/656c391b60c93f2cb052967f7e9c66a8d678900d">Source @656c391</a><span>BSD-3-Clause · <a href="click/LICENSE.txt">licence</a></span></div>
+      </div>
+    </section>
+  </div>
+  <footer>
+    <p>Each map is of the commit linked under it and belongs to that project's authors under its licence; arche read the files and ran none of them. The map.json and descriptions behind each map are in <a href="https://github.com/Meerkatia/arche/tree/main/docs/examples/gallery">docs/examples/gallery</a>, and <code>tools/gallery.py</code> rebuilds them. The images are the map's own Export › Share card.</p>
+    <p lang="ko">각 지도는 아래 링크한 커밋을 그린 것이고, 저작권과 라이선스는 해당 프로젝트에 있습니다. arche는 파일을 읽기만 하고 실행하지 않았습니다. 이미지는 지도의 내보내기 › 공유 카드로 만든 것입니다.</p>
+    <p><a href="../">Example reports</a> · <a href="https://meerkatia.github.io/projects/arche/">arche</a> · <a href="https://github.com/Meerkatia/arche">github.com/Meerkatia/arche</a></p>
+  </footer>
+</main>
+</body>
+</html>

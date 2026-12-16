@@ -1,0 +1,126 @@
+{
+  "DELETE /items/{id}": {
+    "name": "Delete item",
+    "description": "Deletes an item the caller owns or any item for a superuser."
+  },
+  "DELETE /users/me": {
+    "name": "Delete own account",
+    "description": "Deletes the signed-in user unless it is a superuser."
+  },
+  "DELETE /users/{user_id}": {
+    "name": "Delete a user",
+    "description": "Superuser only: deletes another user and their items."
+  },
+  "GET /items": {
+    "name": "List items",
+    "description": "Returns all items to a superuser, otherwise only the caller's own items."
+  },
+  "GET /items/{id}": {
+    "name": "Read an item",
+    "description": "Returns one item if the caller owns it or is a superuser."
+  },
+  "GET /users": {
+    "name": "List users",
+    "description": "Superuser only: returns a page of users and the total count."
+  },
+  "GET /users/me": {
+    "name": "Read own profile",
+    "description": "Returns the signed-in user."
+  },
+  "GET /users/{user_id}": {
+    "name": "Read a user",
+    "description": "Returns a user to themselves or to a superuser."
+  },
+  "GET /utils/health-check/": {
+    "name": "Health check",
+    "description": "Returns true; used by the container health check."
+  },
+  "PATCH /users/me": {
+    "name": "Update own profile",
+    "description": "Changes the signed-in user's name or email, refusing an email already in use."
+  },
+  "PATCH /users/me/password": {
+    "name": "Change own password",
+    "description": "Checks the current password and stores the new one."
+  },
+  "PATCH /users/{user_id}": {
+    "name": "Update a user",
+    "description": "Superuser only: changes another user's fields."
+  },
+  "POST /items": {
+    "name": "Create item",
+    "description": "Creates an item owned by the caller."
+  },
+  "POST /login/access-token": {
+    "name": "Log in",
+    "description": "Checks email and password with crud.authenticate and returns a JWT access token."
+  },
+  "POST /login/test-token": {
+    "name": "Check token",
+    "description": "Returns the user behind the bearer token, to test that it still works."
+  },
+  "POST /password-recovery-html-content/{email}": {
+    "name": "Preview reset email",
+    "description": "Superuser only: returns the HTML of the password reset email instead of sending it."
+  },
+  "POST /password-recovery/{email}": {
+    "name": "Request password reset",
+    "description": "Emails a reset link with a signed token when the address belongs to a user."
+  },
+  "POST /private/users/": {
+    "name": "Create user (local only)",
+    "description": "Creates a user without checks; only mounted when ENVIRONMENT is local, for tests."
+  },
+  "POST /reset-password/": {
+    "name": "Reset password",
+    "description": "Checks the reset token and stores the new password hash."
+  },
+  "POST /users": {
+    "name": "Create user",
+    "description": "Superuser only: creates a user and emails the account details when email is set up."
+  },
+  "POST /users/signup": {
+    "name": "Sign up",
+    "description": "Creates a regular user from the public sign-up form."
+  },
+  "POST /utils/test-email/": {
+    "name": "Send test email",
+    "description": "Superuser only: sends a test email to an address."
+  },
+  "PUT /items/{id}": {
+    "name": "Update item",
+    "description": "Changes an item the caller owns or any item for a superuser."
+  },
+  "backend/app/api/__init__.py": {
+    "description": "",
+    "name": ""
+  },
+  "backend/app/api/main.py": {
+    "name": "API router",
+    "description": "Collects the login, users, utils and items routers, and the private router in the local environment."
+  },
+  "backend/app/api/routes/__init__.py": {
+    "description": "",
+    "name": ""
+  },
+  "backend/app/api/routes/items.py": {
+    "name": "Item routes",
+    "description": "CRUD endpoints for items, limited to the owner unless the caller is a superuser."
+  },
+  "backend/app/api/routes/login.py": {
+    "name": "Login routes",
+    "description": "Login, token check, password recovery and reset endpoints."
+  },
+  "backend/app/api/routes/private.py": {
+    "description": "",
+    "name": ""
+  },
+  "backend/app/api/routes/users.py": {
+    "name": "User routes",
+    "description": "Sign-up, own-profile and superuser user management endpoints."
+  },
+  "backend/app/api/routes/utils.py": {
+    "name": "Utility routes",
+    "description": "Health check and test email endpoints."
+  }
+}

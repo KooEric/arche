@@ -1,0 +1,18 @@
+{
+  "src/click/__init__.py": {
+    "name": "Public API",
+    "description": "Re-exports commands, decorators, types, exceptions and terminal helpers as the click namespace, with a module __getattr__ for deprecated names."
+  },
+  "src/click/core.py": {
+    "name": "Command engine",
+    "description": "Defines Context, Command, Group, Parameter, Option and Argument; main() parses argv, handles completion and errors, and invokes callbacks."
+  },
+  "src/click/decorators.py": {
+    "name": "Decorators",
+    "description": "@command, @group, @option, @argument, pass_context and the version, help, password and confirmation options that build core objects from functions."
+  },
+  "src/click/globals.py": {
+    "name": "Current context",
+    "description": "Keeps a thread-local stack of contexts so get_current_context works inside callbacks."
+  }
+}

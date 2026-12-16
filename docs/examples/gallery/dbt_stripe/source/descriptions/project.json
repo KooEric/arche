@@ -1,0 +1,50 @@
+{
+  ".changes/1.11.0.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".changes/1.12.0.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/ISSUE_TEMPLATE/bug-report.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/ISSUE_TEMPLATE/config.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/ISSUE_TEMPLATE/feature-request.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/auto-release.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/check-docs-current.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/generate-docs.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/stale.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".quickstart/quickstart.yml": {
+    "description": "",
+    "name": ""
+  },
+  "dbt_project.yml": {
+    "description": "",
+    "name": ""
+  },
+  "packages.yml": {
+    "description": "",
+    "name": ""
+  }
+}

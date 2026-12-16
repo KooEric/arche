@@ -1,0 +1,42 @@
+{
+  ".github/ISSUE_TEMPLATE/config.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/lock.yaml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/nightly.yaml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/pre-commit.yaml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/publish.yaml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/tests.yaml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/zizmor.yaml": {
+    "description": "",
+    "name": ""
+  },
+  ".pre-commit-config.yaml": {
+    "description": "",
+    "name": ""
+  },
+  ".readthedocs.yaml": {
+    "description": "",
+    "name": ""
+  },
+  "docs/conf.py": {
+    "description": "",
+    "name": ""
+  }
+}

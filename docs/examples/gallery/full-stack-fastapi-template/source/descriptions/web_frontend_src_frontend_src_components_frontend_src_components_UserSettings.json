@@ -1,0 +1,18 @@
+{
+  "frontend/src/components/UserSettings/ChangePassword.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/UserSettings/DeleteAccount.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/UserSettings/DeleteConfirmation.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/UserSettings/UserInformation.tsx": {
+    "description": "",
+    "name": ""
+  }
+}
