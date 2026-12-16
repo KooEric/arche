@@ -101,6 +101,13 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 .card.seed { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent); }
 .card.changed { border-color: var(--warn); }
 .card.changed .colbadge { color: var(--warn); }
+.card.hot[data-type="file"] { box-shadow: inset 3px 0 0 var(--warn); }
+.card.hot .colbadge { color: var(--warn); }
+.hotspot { padding: .6rem 0 .8rem; border-bottom: 1px solid var(--line); }
+.hotspot h3 { margin: .2rem 0 .4rem; font-size: .92rem; }
+.hot-rank { margin-right: .5rem; font: 600 .8rem var(--mono); color: var(--warn); }
+.task summary { cursor: pointer; font-size: .84rem; color: var(--accent); margin-top: .4rem; }
+.task pre { margin: .5rem 0; padding: .6rem .7rem; background: var(--sunken, var(--line)); border-radius: 6px; font: .74rem/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 22rem; overflow: auto; }
 .card .colbadge { position: absolute; top: .3rem; right: .45rem; font: 600 .64rem var(--mono); color: var(--accent); }
 .legend i[data-status="path"] { border-top-width: 3px; }
 .legend i[data-status="pathweak"] { border-top: 3px dashed var(--warn); }
@@ -331,6 +338,8 @@ const prSeeds = C ? (D.column_seeds || []).map(id => colIndex.get(id)).filter(i 
 // Files a compared change touched that are still in this snapshot: the change's own path starts from them.
 const changedFiles = D.changes.map(item => fileIndex.get(item.path)).filter(i => i !== undefined);
 const changedSet = new Set(changedFiles);
+const HOT = (D.hotspots || []).filter(spot => fileIndex.has(spot.path));
+const hotOf = new Map(HOT.map(spot => [fileIndex.get(spot.path), spot]));
 const colName = i => C.ids[i].replace(/^(col|table):/, '');
 const STATUS_NAMES = ['unresolved', 'inferred', 'verified'];
 let pathCache = {key: null, path: null};
@@ -514,7 +523,7 @@ function editorLink(path, line) {
 }
 const partLabel = id => parts.has(id) ? parts.get(id).label : T.nopart;
 const partButton = id => parts.has(id) ? h('button', {type: 'button', class: 'link', text: partLabel(id), on: {click: () => go({view: 'map', at: parts.get(id).parent || '', sel: 'p:' + id})}}) : h('span', {text: T.nopart});
-const VIEWS = ['map', 'flows'].concat(D.screens.length ? ['screens'] : [], D.changes.length ? ['changes'] : [], D.findings.length ? ['findings'] : [], ['list']);
+const VIEWS = ['map', 'flows'].concat(D.screens.length ? ['screens'] : [], D.changes.length ? ['changes'] : [], D.findings.length ? ['findings'] : [], HOT.length ? ['hotspots'] : [], ['list']);
 const camera = {at: null, k: 1, x: 0, y: 0};
 
 const state = {view: 'map', at: '', sel: null, flow: 0, step: 0, col: null, dir: 'down', reach: null, rdir: 'impact'};
@@ -530,7 +539,7 @@ function level() {
   const partNode = (part, ghost) => add({id: 'p:' + part.id, type: ghost ? 'ghost' : 'part', part, label: part.label, sub: part.summary || factsLine(part) || (part.unnamed ? T.unnamed : part.folder || part.loose ? within(part.id).length + ' ' + T.files : ''), path: ''});
   for (const part of kids.get(at) || []) partNode(part, false);
   const own = [...(filesOf.get(at) || [])].sort((a, b) => weight[b.index] - weight[a.index] || a.index - b.index);
-  const shown = new Set((own.length > LIMIT ? own.slice(0, LIMIT - 1) : own).map(file => file.index));
+  const shown = new Set((own.length > LIMIT ? own.filter(file => hotOf.has(file.index)).concat(own.filter(file => !hotOf.has(file.index))).slice(0, LIMIT - 1) : own).map(file => file.index));
   const more = own.length - shown.size;
   for (const file of own) if (shown.has(file.index)) add({id: 'f:' + file.index, type: 'file', file, label: file.name || file.path.slice(file.path.lastIndexOf('/') + 1), sub: file.description || fileLine(file), path: file.path});
   if (more > 0) add({id: 'more', type: 'more', label: '+' + more + ' ' + T.files, sub: at ? '' : T.unassigned, path: ''});
@@ -596,7 +605,9 @@ function level() {
   }
   const changed = new Map();
   for (const file of changedFiles) { const id = repFile(file); if (id) changed.set(id, (changed.get(id) || 0) + 1); }
-  return {nodes: [...nodes.values()].filter(node => node.type !== 'ghost' || reached.has(node.id)), edges: kept, path, changed};
+  const hot = new Map();
+  for (const [file, spot] of hotOf) { const id = repFile(file); if (id) hot.set(id, (hot.get(id) || []).concat(spot.rank)); }
+  return {nodes: [...nodes.values()].filter(node => node.type !== 'ghost' || reached.has(node.id)), edges: kept, path, changed, hot};
 }
 
 // On a narrow screen the columns become rows, so the map reads top to bottom.
@@ -870,10 +881,17 @@ function drawMap() {
       if (onPath.cols.size) card.append(h('span', {class: 'colbadge', text: colCount(onPath.cols.size)}));
       else if (graph.path.reach && node.type !== 'file' && onPath.files.size) card.append(h('span', {class: 'colbadge', text: fill(T.r_files, {n: onPath.files.size})}));
     }
+    const marks = [];
     if (!onPath && graph.changed.has(node.id)) {
       card.classList.add('changed');
-      card.append(h('span', {class: 'colbadge', text: node.type === 'file' ? T.changed : T.changed + ' ' + graph.changed.get(node.id)}));
+      marks.push(node.type === 'file' ? T.changed : T.changed + ' ' + graph.changed.get(node.id));
     }
+    if (!onPath && graph.hot.has(node.id)) {
+      card.classList.add('hot');
+      const ranks = graph.hot.get(node.id);
+      marks.push(node.type === 'file' ? fill(T.h_rank, {n: ranks[0]}) : fill(T.h_count, {n: ranks.length}));
+    }
+    if (marks.length) card.append(h('span', {class: 'colbadge', text: marks.join(' · ')}));
     card.style.left = node.x + 'px';
     card.style.top = node.y + 'px';
     const light = on => {
@@ -1296,6 +1314,7 @@ function drawPanel(graph) {
       h('p', {text: file.description || T.undescribed}),
       h('div', {class: 'row'}, [h('span', {class: 'badge', text: file.lang}), h('span', {class: 'badge', text: file.lines + ' ' + T.lines}), h('span', {class: 'badge', text: file.symbols + ' ' + T.symbols})]),
       h('a', {class: 'enter', href: D.report + '#file-' + file.index, text: T.open}), D.editor ? h('p', {}, [editorLink(file.path, 1)]) : null, reachButtons(node.id));
+    if (hotOf.has(file.index)) out.push(hotBlock(hotOf.get(file.index), false));
     out.push(...list(T.routes, D.routes.filter(route => route.file === file.path).map(route => h('span', {}, [h('code', {text: route.method + ' ' + route.path}), document.createTextNode(route.description ? ' — ' + route.description : '')]))));
   } else if (part) {
     const all = within(part.id);
@@ -1304,7 +1323,9 @@ function drawPanel(graph) {
       h('div', {class: 'row'}, [h('span', {class: 'badge', text: T['kind_' + part.kind] || part.kind}), h('span', {class: 'badge', text: all.length + ' ' + T.files}),
         h('span', {class: 'badge', text: all.reduce((sum, file) => sum + file.lines, 0) + ' ' + T.lines}),
         part.changed ? h('span', {class: 'badge', 'data-tone': 'warn', text: T.changed + ' ' + part.changed}) : null,
-        part.findings ? h('span', {class: 'badge', 'data-tone': 'bad', text: T.audit + ' ' + part.findings}) : null]));
+        part.findings ? h('span', {class: 'badge', 'data-tone': 'bad', text: T.audit + ' ' + part.findings}) : null,
+        hotIn(all).length ? h('span', {class: 'badge', 'data-tone': 'warn', text: fill(T.h_count, {n: hotIn(all).length})}) : null]));
+    if (hotIn(all).length) out.push(...list(T.hotspots, hotIn(all).map(spot => hotLink(spot))));
     if (counted) out.push(h('h3', {text: T.facts}), h('ul', {}, factsList(part).map(text => h('li', {text}))), h('p', {class: 'muted', text: T.factsnote}));
     if (part.evidence) out.push(h('p', {}, [document.createTextNode(T.evidence + ' · '), evidenceLink(part.evidence)]));
     if (node && hasInside(part)) out.push(h('button', {type: 'button', class: 'enter', text: T.enter, on: {click: () => enter(node)}}));
@@ -1321,6 +1342,7 @@ function drawPanel(graph) {
     if (C && C.ids.length) out.push(h('p', {class: 'muted', text: T.p_hint}));
     if (prSeeds.length) out.push(h('button', {type: 'button', class: 'enter', text: fill(T.p_pr, {n: prSeeds.length}), on: {click: () => go({col: '~pr', dir: 'down'})}}));
     if (changedFiles.length) out.push(h('div', {class: 'reach'}, [h('button', {type: 'button', text: fill(T.r_prbutton, {n: changedFiles.length}), on: {click: () => go({reach: '~pr', rdir: 'impact', sel: null})}})]));
+    if (HOT.length) out.push(h('div', {class: 'reach'}, [h('button', {type: 'button', text: fill(T.h_button, {n: HOT.length}), on: {click: () => go({view: 'hotspots'})}})]));
     if (D.columns && D.columns.too_large) out.push(h('p', {class: 'muted', text: fill(T.p_toolarge, {n: D.columns.edges_total})}));
     if (D.warnings.length) out.push(h('ul', {class: 'warnings'}, D.warnings.map(text => h('li', {text}))));
   }
@@ -1389,6 +1411,40 @@ function drawReview(kind) {
   panel.replaceChildren(h('h2', {text: T[kind]}), h('p', {class: 'muted', text: T[kind + 'hint']}));
 }
 
+// Hotspots: complex files that are also coupled or often changed, each with a fix task to copy.
+const hotIn = files => files.map(file => hotOf.get(file.index)).filter(Boolean).sort((a, b) => a.rank - b.rank);
+function hotLink(spot, bare) {
+  const file = D.files[fileIndex.get(spot.path)];
+  return h('span', {}, [h('button', {type: 'button', class: 'link mono', text: spot.path, on: {click: () => go({view: 'map', at: file.part || '', sel: 'f:' + file.index, col: null, reach: null})}}),
+    bare ? null : h('span', {class: 'muted', text: ' · ' + fill(T.h_rank, {n: spot.rank})})]);
+}
+function hotFacts(spot) {
+  return [fill(T.h_branches, {n: spot.branches}), fill(T.h_coupling, {n: spot.fan_in, m: spot.fan_out})]
+    .concat(spot.churn !== null && spot.churn !== undefined ? [fill(T.h_churn, {n: spot.churn, m: spot.churn_window})] : [], spot.cycle ? [T.h_cycle] : []);
+}
+function copyTask(spot, button) {
+  const label = button.textContent;
+  const done = () => { button.textContent = T.h_copied; setTimeout(() => { button.textContent = label; }, 1400); };
+  const fail = () => { const range = document.createRange(); range.selectNodeContents(button.parentElement.querySelector('pre')); getSelection().removeAllRanges(); getSelection().addRange(range); };
+  if (navigator.clipboard) navigator.clipboard.writeText(spot.task).then(done, fail);
+  else fail();
+}
+function hotBlock(spot, page) {
+  const copy = h('button', {type: 'button', text: T.h_copy});
+  copy.addEventListener('click', () => copyTask(spot, copy));
+  const functions = spot.functions.map(item => item.name + ' (' + fill(T.h_fn, {l: item.line, n: item.branches}) + ')').join(', ');
+  return h('div', {class: 'hotspot'}, [
+    page ? h('h3', {}, [h('span', {class: 'hot-rank', text: '#' + spot.rank}), hotLink(spot, true)]) : h('h3', {text: fill(T.h_rank, {n: spot.rank})}),
+    h('div', {class: 'row'}, hotFacts(spot).map(text => h('span', {class: 'badge', 'data-tone': 'warn', text}))),
+    functions ? h('p', {class: 'muted', text: T.h_funcs + ': ' + functions}) : null,
+    spot.copies.length ? h('p', {class: 'muted', text: T.h_copies + ': ' + spot.copies.join(', ')}) : null,
+    h('details', {class: 'task', open: page ? null : ''}, [h('summary', {text: T.h_task}), h('pre', {text: spot.task}), h('div', {class: 'reach'}, [copy])])].filter(Boolean));
+}
+function drawHotspots() {
+  stage.replaceChildren(h('div', {class: 'page'}, [h('h2', {text: T.hotspots + ' ' + HOT.length}), h('p', {class: 'muted', text: T.hotspotshint})].concat(HOT.map(spot => hotBlock(spot, true)))));
+  panel.replaceChildren(h('h2', {text: T.hotspots}), h('p', {class: 'muted', text: T.hotspotshint}));
+}
+
 function render() {
   const crumbs = document.getElementById('crumbs');
   const trail = state.view === 'map' ? chain(state.at).reverse() : [];
@@ -1400,6 +1456,7 @@ function render() {
   else if (state.view === 'list') drawList();
   else if (state.view === 'screens') drawScreens();
   else if (state.view === 'changes' || state.view === 'findings') drawReview(state.view);
+  else if (state.view === 'hotspots') drawHotspots();
   else drawPanel(drawMap());
 }
 
