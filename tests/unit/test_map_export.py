@@ -36,3 +36,16 @@ def test_the_exported_picture_is_drawn_from_relative_paths_only():
     export = template[template.index("function buildSVG"):template.index("function download")]
     # The editor link carries the absolute checkout path; the picture must never read it.
     assert "D.editor" not in export and "editorLink" not in export
+
+
+def test_every_part_kind_has_an_icon_and_the_new_texts_exist_in_both_languages():
+    from pathlib import Path
+    from arche_lib.atlas import KINDS
+    template = (Path(__file__).resolve().parents[2] / "skills/arche/assets/map-template.html").read_text(encoding="utf-8")
+    icons = template[template.index("const ICONS = {"):template.index("function iconFor")]
+    for name in KINDS + ("loose", "folder", "file"):
+        assert f"  {name}: '" in icons, name
+    for key in ("kind_loose", "rootfiles", "otherfolders", "scanned", "loosenote"):
+        english, korean = _TEXT[key]
+        assert english and korean and english != korean
+    assert "{n}" in _TEXT["scanned"][0] and "{n}" in _TEXT["scanned"][1]

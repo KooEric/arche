@@ -12,20 +12,20 @@
   --c0: #0e7a4f; --c1: #c27a1a; --c2: #3b6fb6; --c3: #a2466f; --c4: #6a6f2a; --c5: #7a6fbf;
   --sans: "Pretendard Variable", "Pretendard", "SUIT", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", "Malgun Gothic", Roboto, sans-serif;
   --mono: "JetBrains Mono", "D2Coding", "SF Mono", ui-monospace, "Cascadia Code", Menlo, Consolas, "Apple SD Gothic Neo", "Noto Sans KR", monospace;
-  --radius: 8px;
+  --radius: 8px; --k-lib: #4b5563;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #0c0d0e; --surface: #0c0d0e; --sunken: #16181a; --ink: #ececee; --muted: #8f939b; --line: #202326; --line-strong: #33373c;
   --accent: #5fd49b; --accent-ink: #06130c; --accent-soft: #12241b; --warn: #e6b45c; --warn-soft: #2a2211; --bad: #f08a80; --bad-soft: #2e1717;
-  --c0: #5fd49b; --c1: #e6b45c; --c2: #7fb0f0; --c3: #e08bb0; --c4: #b9c16a; --c5: #b0a6f2;
+  --c0: #5fd49b; --c1: #e6b45c; --c2: #7fb0f0; --c3: #e08bb0; --c4: #b9c16a; --c5: #b0a6f2; --k-lib: #aeb4bd;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg: #0c0d0e; --surface: #0c0d0e; --sunken: #16181a; --ink: #ececee; --muted: #8f939b; --line: #202326; --line-strong: #33373c;
     --accent: #5fd49b; --accent-ink: #06130c; --accent-soft: #12241b; --warn: #e6b45c; --warn-soft: #2a2211; --bad: #f08a80; --bad-soft: #2e1717;
-    --c0: #5fd49b; --c1: #e6b45c; --c2: #7fb0f0; --c3: #e08bb0; --c4: #b9c16a; --c5: #b0a6f2;
+    --c0: #5fd49b; --c1: #e6b45c; --c2: #7fb0f0; --c3: #e08bb0; --c4: #b9c16a; --c5: #b0a6f2; --k-lib: #aeb4bd;
   }
 }
 * { box-sizing: border-box; }
@@ -107,19 +107,35 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 .dirs button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
 .steps-col li { padding: .45rem 0; border-bottom: 1px solid var(--line); font-size: .84rem; }
 .steps-col code { font: .78rem var(--mono); word-break: break-all; }
-.edge-label { font: 10.5px var(--mono); fill: var(--muted); paint-order: stroke; stroke: var(--sunken); stroke-width: 3px; stroke-linejoin: round; }
-.dim .edge-label:not(.on) { opacity: .25; }
-.dense .edge-label { display: none; }
-.dense .edge-label.on { display: inline; }
+.edge-label { font: 10.5px var(--mono); fill: var(--muted); paint-order: stroke; stroke: var(--sunken); stroke-width: 4px; stroke-linejoin: round; }
+.edge-label-bg { fill: var(--sunken); opacity: .92; }
+.dim .edge-label:not(.on), .dim .edge-label-bg:not(.on) { opacity: .25; }
+.dense .edge-label, .dense .edge-label-bg { display: none; }
+.dense .edge-label.on, .dense .edge-label-bg.on { display: inline; }
+.pathmode .edge-label-bg { opacity: .08; }
 .card { position: absolute; width: 214px; height: 66px; padding: .5rem .7rem; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: center; gap: .05rem; transition: opacity .12s; }
 .card strong { font-size: .88rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card span { font-size: .74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card .mono { font-size: .68rem; }
 .card:hover { border-color: var(--accent); }
 .card[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-.card[data-type="part"] { border-left: 3px solid var(--accent); }
+.card { --k: var(--accent); }
+.card[data-kind="ui"] { --k: var(--c2); }
+.card[data-kind="service"] { --k: var(--c0); }
+.card[data-kind="worker"] { --k: var(--c5); }
+.card[data-kind="library"] { --k: var(--k-lib); }
+.card[data-kind="data"] { --k: var(--c1); }
+.card[data-kind="test"] { --k: var(--c4); }
+.card[data-kind="script"] { --k: var(--c3); }
+.card[data-kind="config"], .card[data-kind="external"], .card[data-kind="loose"] { --k: var(--muted); }
+.card[data-type="part"] { border-left: 3px solid var(--k); }
 .card[data-kind="external"] { border-style: dashed; border-left-style: dashed; }
+.card[data-kind="loose"] { border-style: dashed; border-left-style: dashed; background: transparent; }
 .card[data-folder="true"] { border-left-color: var(--line-strong); }
+.card.has-icon { padding-left: 2.25rem; }
+.card .kicon { position: absolute; left: .7rem; top: calc(50% - 9px); width: 18px; height: 18px; color: var(--k); }
+.card[data-type="file"] .kicon, .card[data-folder="true"] .kicon { color: var(--muted); }
+.card .kicon svg { width: 18px; height: 18px; display: block; }
 .card[data-folder="true"] strong { font: 600 .84rem var(--mono); }
 .card[data-type="ghost"] { background: transparent; border-style: dashed; }
 .card[data-type="more"] { background: transparent; border-style: dashed; color: var(--muted); }
@@ -152,10 +168,12 @@ aside .row { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .5rem; }
 .tree li { padding: .25rem 0; }
 .tree details > summary { cursor: pointer; color: var(--muted); font-size: .82rem; }
 @media (max-width: 880px) {
-  main { grid-template-columns: 1fr; grid-template-rows: minmax(55vh, 1fr) auto; }
+  main { grid-template-columns: 1fr; grid-template-rows: minmax(64vh, 1fr) auto; }
   aside { border-left: 0; border-top: 1px solid var(--line); }
   .tabs { margin-left: 0; }
   .search input { width: 9rem; } .results { width: 18rem; }
+  .legend { gap: .1rem .8rem; padding: .35rem .8rem; font-size: .72rem; }
+  .legend span:nth-child(n+4) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -207,6 +225,15 @@ function s(tag, attrs, parent) {
   return node;
 }
 
+// Parts the scan made from folders get readable names; files no part claims share one card at the top.
+for (const part of D.parts) {
+  if (part.unnamed && part.label === '.') part.label = T.rootfiles;
+  else if (part.unnamed && part.id === 'other' && part.label === 'other folders') part.label = T.otherfolders;
+}
+if (D.parts.length && D.files.some(file => !file.part)) {
+  D.parts.push({id: '~loose', label: T.unassigned, kind: 'loose', summary: '', parent: null, evidence: null, unnamed: false, folder: false, loose: true, changed: 0, findings: 0});
+  for (const file of D.files) if (!file.part) file.part = '~loose';
+}
 const parts = new Map(D.parts.map(part => [part.id, part]));
 const kids = new Map();
 for (const part of D.parts) {
@@ -357,6 +384,32 @@ function edgeText(edge, full) {
   while (labelWidth(cut) > LABEL_ROOM) cut = cut.slice(0, -1);
   return cut === text ? text : cut.slice(0, -1) + '…';
 }
+// One small line icon per kind of card, drawn with the card's kind colour.
+const ICONS = {
+  ui: 'M3 4h18v12H3z M8 20h8 M12 16v4',
+  service: 'M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01',
+  worker: 'M20 12a8 8 0 1 1-2.3-5.7 M20 4v5h-5',
+  library: 'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z M5 18a2 2 0 0 1 2-2h12',
+  data: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
+  test: 'M9 12l2 2 4-4 M12 3a9 9 0 1 0 0.01 0',
+  script: 'M4 17l6-5-6-5 M12 19h8',
+  config: 'M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6',
+  external: 'M12 3a9 9 0 1 0 0.01 0 M3 12h18 M12 3c3 3.5 3 14.5 0 18 M12 3c-3 3.5-3 14.5 0 18',
+  loose: 'M8 3h8l3 3v11H8z M5 7v14h11',
+  folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  file: 'M7 3h7l5 5v13H7z M14 3v5h5'};
+function iconFor(node) {
+  if (node.type === 'file') return 'file';
+  if (!node.part) return null;
+  if (node.part.folder) return 'folder';
+  return ICONS[node.part.kind] ? node.part.kind : 'library';
+}
+function kindIcon(name) {
+  const svg = document.createElementNS(SVG, 'svg');
+  for (const [key, value] of [['viewBox', '0 0 24 24'], ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', '1.8'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round'], ['aria-hidden', 'true']]) svg.setAttribute(key, value);
+  s('path', {d: ICONS[name]}, svg);
+  return h('span', {class: 'kicon', 'data-icon': name}, [svg]);
+}
 function chain(id) {
   const out = [];
   for (let at = id; at; at = parts.get(at) ? parts.get(at).parent : null) out.push(at);
@@ -389,14 +442,14 @@ const camera = {at: null, k: 1, x: 0, y: 0};
 const state = {view: 'map', at: '', sel: null, flow: 0, step: 0, col: null, dir: 'down'};
 const stage = document.getElementById('stage');
 const panel = document.getElementById('panel');
-const LIMIT = 24, W = 214, H = 66, GX = 96, GY = 16, PAD = 28;
+const LIMIT = 24, W = 214, H = 66, GX = 96, GY = 16, GV = 56, PAD = 28;
 
 function level() {
   // The cards on screen: sub-parts and files of the current part, plus the neighbours outside it.
   const at = state.at, nodes = new Map();
   const inside = new Set(chain(at));
   const add = node => { if (!nodes.has(node.id)) nodes.set(node.id, node); return node.id; };
-  const partNode = (part, ghost) => add({id: 'p:' + part.id, type: ghost ? 'ghost' : 'part', part, label: part.label, sub: part.summary || factsLine(part) || (part.unnamed ? T.unnamed : part.folder ? within(part.id).length + ' ' + T.files : ''), path: ''});
+  const partNode = (part, ghost) => add({id: 'p:' + part.id, type: ghost ? 'ghost' : 'part', part, label: part.label, sub: part.summary || factsLine(part) || (part.unnamed ? T.unnamed : part.folder || part.loose ? within(part.id).length + ' ' + T.files : ''), path: ''});
   for (const part of kids.get(at) || []) partNode(part, false);
   const own = [...(filesOf.get(at) || [])].sort((a, b) => weight[b.index] - weight[a.index] || a.index - b.index);
   const shown = new Set((own.length > LIMIT ? own.slice(0, LIMIT - 1) : own).map(file => file.index));
@@ -465,7 +518,8 @@ function level() {
   return {nodes: [...nodes.values()].filter(node => node.type !== 'ghost' || reached.has(node.id)), edges: kept, path};
 }
 
-function layout(nodes, edges, room) {
+// On a narrow screen the columns become rows, so the map reads top to bottom.
+function layout(nodes, edges, room, vertical) {
   const byId = new Map(nodes.map(node => [node.id, node]));
   for (const node of nodes) { node.out = []; node.near = []; node.state = 0; node.group = -1; }
   for (const edge of edges) { byId.get(edge.from).out.push(edge.to); byId.get(edge.from).near.push(byId.get(edge.to)); byId.get(edge.to).near.push(byId.get(edge.from)); }
@@ -512,13 +566,24 @@ function layout(nodes, edges, room) {
     }
   }
   const tallest = Math.max(0, ...cols.map(col => col.length));
-  const height = tallest * (H + GY) - GY;
-  cols.forEach((col, x) => col.forEach((node, row) => {
-    node.x = PAD + x * (W + GX);
-    node.y = PAD + (height - (col.length * (H + GY) - GY)) / 2 + row * (H + GY);
-  }));
-  let width = PAD * 2 + Math.max(0, cols.length * (W + GX) - GX) + (cols.length ? 40 : 0);
-  let bottom = cols.length ? PAD + height : 0;
+  let width, bottom;
+  if (vertical) {
+    const across = tallest * (W + GY) - GY;
+    cols.forEach((col, y) => col.forEach((node, row) => {
+      node.x = PAD + (across - (col.length * (W + GY) - GY)) / 2 + row * (W + GY);
+      node.y = PAD + y * (H + GV);
+    }));
+    width = PAD * 2 + Math.max(0, across);
+    bottom = cols.length ? PAD + cols.length * (H + GV) - GV + 30 : 0;
+  } else {
+    const height = tallest * (H + GY) - GY;
+    cols.forEach((col, x) => col.forEach((node, row) => {
+      node.x = PAD + x * (W + GX);
+      node.y = PAD + (height - (col.length * (H + GY) - GY)) / 2 + row * (H + GY);
+    }));
+    width = PAD * 2 + Math.max(0, cols.length * (W + GX) - GX) + (cols.length ? 40 : 0);
+    bottom = cols.length ? PAD + height : 0;
+  }
   if (alone.length) {
     const per = Math.max(1, Math.floor((Math.max(width, room) - PAD * 2 + GY) / (W + GY)));
     const top = bottom + (cols.length ? 36 : PAD);
@@ -526,7 +591,7 @@ function layout(nodes, edges, room) {
     width = Math.max(width, PAD * 2 + Math.min(alone.length, per) * (W + GY) - GY);
     bottom = top + Math.ceil(alone.length / per) * (H + GY) - GY;
   }
-  return {width, height: bottom + PAD, byId};
+  return {width, height: bottom + PAD, byId, vertical};
 }
 
 function go(change) {
@@ -544,19 +609,97 @@ function enter(node) {
 }
 function hasInside(part) { return (kids.get(part.id) || []).length || (filesOf.get(part.id) || []).length; }
 
+// The line between two cards. Left to right (or top to bottom on a phone); a line that would run
+// behind the cards of the columns it skips goes around them instead. `path` lines sit a little apart
+// from the ordinary ones so both stay visible. Returns the SVG path and one cubic to hang a label on.
+function curve(from, to, box, nodes, path) {
+  const v = box.vertical, same = v ? to.y === from.y : to.x === from.x, out = c => ({d: 'M' + c[0].join(' ') + 'C' + c.slice(1).map(q => q.join(' ')).join(' '), label: c});
+  if (same) {
+    const o = path ? -8 : 8;
+    if (v) {
+      const y = from.y + H, x1 = from.x + W / 2 + o, x2 = to.x + W / 2 - o, bulge = Math.min(GV - 14, 22 + Math.abs(x2 - x1) * 0.06);
+      return out([[x1, y], [x1, y + bulge], [x2, y + bulge], [x2, y + 2]]);
+    }
+    const x = from.x + W, y1 = from.y + H / 2 + o, y2 = to.y + H / 2 - o, bulge = path ? Math.min(GX - 16, 34 + Math.abs(y2 - y1) * 0.14) : Math.min(GX - 20, 26 + Math.abs(y2 - y1) * 0.12);
+    return out([[x, y1], [x + bulge, y1], [x + bulge, y2], [x + 2, y2]]);
+  }
+  const forward = v ? to.y > from.y : to.x > from.x, shift = path && !forward ? 6 : 0;
+  let c;
+  if (v) {
+    const y1 = forward ? from.y + H : from.y, y2 = forward ? to.y - 2 : to.y + H + 2, x1 = from.x + W / 2 + shift, x2 = to.x + W / 2 + shift, bend = Math.max(24, Math.abs(y2 - y1) / 2) * (forward ? 1 : -1);
+    c = [[x1, y1], [x1, y1 + bend], [x2, y2 - bend], [x2, y2]];
+  } else {
+    const x1 = forward ? from.x + W : from.x, x2 = forward ? to.x - 2 : to.x + W + 2, y1 = from.y + H / 2 + shift, y2 = to.y + H / 2 + shift, bend = Math.max(36, Math.abs(x2 - x1) / 2) * (forward ? 1 : -1);
+    c = [[x1, y1], [x1 + bend, y1], [x2 - bend, y2], [x2, y2]];
+  }
+  if (!forward) return out(c);
+  // The cards strictly between the two ends' columns, and whether the curve would cross one of them.
+  const between = nodes.filter(node => v ? node.y > from.y + H && node.y + H < to.y : node.x > from.x + W && node.x + W < to.x);
+  const hit = point => between.some(node => point[0] > node.x - 4 && point[0] < node.x + W + 4 && point[1] > node.y - 4 && point[1] < node.y + H + 4);
+  if (!between.length || ![...Array(15).keys()].some(i => hit(bezier(c, (i + 1) / 16)))) return out(c);
+  const [x1, y1] = c[0], [x2, y2] = c[3];
+  if (v) {
+    const left = Math.min(...between.map(node => node.x)) - 16, right = Math.max(...between.map(node => node.x + W)) + 16;
+    const xd = lane(box, Math.abs(left - (x1 + x2) / 2) <= Math.abs(right - (x1 + x2) / 2) && left > 12 ? left : right, right);
+    const ya = from.y + H + GV / 2, yb = to.y - GV / 2;
+    return {d: 'M' + x1 + ' ' + y1 + 'C' + x1 + ' ' + (y1 + GV * 0.3) + ' ' + xd + ' ' + (ya - GV * 0.2) + ' ' + xd + ' ' + ya + 'L' + xd + ' ' + yb
+      + 'C' + xd + ' ' + (yb + GV * 0.2) + ' ' + x2 + ' ' + (y2 - GV * 0.3) + ' ' + x2 + ' ' + y2, label: [[xd, ya], [xd, ya], [xd, yb], [xd, yb]]};
+  }
+  const top = Math.min(...between.map(node => node.y)) - 14, low = Math.max(...between.map(node => node.y + H)) + 14;
+  const yd = lane(box, Math.abs(top - (y1 + y2) / 2) <= Math.abs(low - (y1 + y2) / 2) && top > 12 ? top : low, low);
+  const xa = from.x + W + GX / 2, xb = to.x - GX / 2;
+  return {d: 'M' + x1 + ' ' + y1 + 'C' + (x1 + GX * 0.3) + ' ' + y1 + ' ' + (xa - GX * 0.2) + ' ' + yd + ' ' + xa + ' ' + yd + 'L' + xb + ' ' + yd
+    + 'C' + (xb + GX * 0.2) + ' ' + yd + ' ' + (x2 - GX * 0.3) + ' ' + y2 + ' ' + x2 + ' ' + y2, label: [[xa, yd], [xa, yd], [xb, yd], [xb, yd]]};
+}
+// Detours around the same cards run side by side, nine pixels apart, instead of on top of each other.
+function lane(box, at, far) {
+  box.lanes = box.lanes || new Map();
+  const n = box.lanes.get(at) || 0;
+  box.lanes.set(at, n + 1);
+  return at === far ? at + n * 9 : at - n * 9;
+}
+// A point on a cubic curve, for putting a label on its line.
+function bezier(curve, t) {
+  const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, e = t * t * t;
+  return [a * curve[0][0] + b * curve[1][0] + c * curve[2][0] + e * curve[3][0], a * curve[0][1] + b * curve[1][1] + c * curve[2][1] + e * curve[3][1]];
+}
+// Each label sits on its own line, at the first spot that covers no card and no label placed before it;
+// a label with no free spot is left off (the side panel still names every link). Busier links go first.
+const SPOTS = [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78];
+function placeLabels(labels, nodes, dense, svg) {
+  measure.font = '10.5px ' + getComputedStyle(root).getPropertyValue('--mono');
+  const boxes = nodes.map(node => [node.x - 2, node.y - 2, node.x + W + 2, node.y + H + 2]);
+  const taken = [];
+  const free = (box, list) => list.every(other => box[2] <= other[0] || box[0] >= other[2] || box[3] <= other[1] || box[1] >= other[3]);
+  labels.sort((a, b) => b.edge.count - a.edge.count);
+  for (const item of labels) {
+    const width = measure.measureText(item.text).width + 6;
+    for (const t of SPOTS) {
+      const [x, y] = bezier(item.curve, t), box = [x - width / 2, y - 8, x + width / 2, y + 8];
+      if (!free(box, boxes) || (!dense && !free(box, taken))) continue;
+      taken.push(box);
+      item.edge.labelBg = s('rect', {x: box[0], y: y - 7, width: width, height: 14, rx: 3, class: 'edge-label-bg'}, svg);
+      item.edge.labelEl = s('text', {x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'edge-label'}, svg);
+      item.edge.labelEl.textContent = item.text;
+      break;
+    }
+  }
+}
+
 function drawMap() {
   const graph = level();
   stage.replaceChildren();
   if (!graph.nodes.length) { stage.append(h('p', {class: 'note', text: T.empty})); return graph; }
-  const box = layout(graph.nodes, graph.edges, stage.clientWidth);
+  const box = layout(graph.nodes, graph.edges, stage.clientWidth, stage.clientWidth < 600);
   const canvas = h('div', {class: 'canvas'});
   const viewport = h('div', {class: 'viewport'}, [canvas]);
   canvas.style.width = box.width + 'px';
   canvas.style.height = box.height + 'px';
   const apply = () => { canvas.style.transform = 'translate(' + camera.x + 'px,' + camera.y + 'px) scale(' + camera.k + ')'; };
   const fit = () => {
-    const k = Math.max(0.35, Math.min(1, viewport.clientWidth / box.width, viewport.clientHeight / box.height));
-    Object.assign(camera, {k, x: Math.max(0, (viewport.clientWidth - box.width * k) / 2) * (box.width * k < viewport.clientWidth * 0.6 ? 0 : 1), y: 0});
+    const vw = viewport.clientWidth, vh = viewport.clientHeight, narrow = vw < 600;
+    const k = Math.max(narrow ? 0.62 : 0.35, Math.min(1, vw / box.width, vh / box.height));
+    Object.assign(camera, {k, x: Math.max(0, (vw - box.width * k) / 2), y: Math.max(0, (vh - box.height * k) / 2)});
     apply();
   };
   const zoomAt = (factor, cx, cy) => {
@@ -612,43 +755,29 @@ function drawMap() {
     const marker = s('marker', {id: 'p-' + status, viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 9, markerHeight: 9, markerUnits: 'userSpaceOnUse', orient: 'auto'}, svg);
     s('path', {d: 'M0 0L8 4L0 8z', class: 'arrow', 'data-status': status === 'verified' ? 'verified' : 'inferred'}, marker);
   }
+  const dense = graph.edges.length > 40 || graph.edges.length > graph.nodes.length * 2.5;
+  const labels = [];
   for (const edge of graph.edges) {
-    const from = box.byId.get(edge.from), to = box.byId.get(edge.to);
-    let d, lx, ly;
-    if (to.x === from.x) {
-      const x = from.x + W, y1 = from.y + H / 2 + 8, y2 = to.y + H / 2 - 8, bulge = Math.min(GX - 20, 26 + Math.abs(y2 - y1) * 0.12);
-      d = 'M' + x + ' ' + y1 + 'C' + (x + bulge) + ' ' + y1 + ' ' + (x + bulge) + ' ' + y2 + ' ' + (x + 2) + ' ' + y2;
-      lx = x + bulge; ly = (y1 + y2) / 2;
-    } else {
-      const x1 = from.x + W, y1 = from.y + H / 2, x2 = to.x - 2, y2 = to.y + H / 2, bend = Math.max(36, (x2 - x1) / 2);
-      d = 'M' + x1 + ' ' + y1 + 'C' + (x1 + bend) + ' ' + y1 + ' ' + (x2 - bend) + ' ' + y2 + ' ' + x2 + ' ' + y2;
-      lx = (x1 + x2) / 2; ly = (y1 + y2) / 2 - 5;
-    }
-    edge.el = s('path', {class: 'edge' + (to.x === from.x ? ' loop' : ''), 'data-status': edge.status, d, 'marker-end': 'url(#a-' + edge.status + ')'}, svg);
+    const from = box.byId.get(edge.from), to = box.byId.get(edge.to), line = curve(from, to, box, graph.nodes, false);
+    const loop = box.vertical ? to.y === from.y : to.x === from.x;
+    edge.el = s('path', {class: 'edge' + (loop ? ' loop' : ''), 'data-status': edge.status, d: line.d, 'marker-end': 'url(#a-' + edge.status + ')'}, svg);
     const text = edgeText(edge, false);
-    if (text) { edge.labelEl = s('text', {x: lx, y: ly, 'text-anchor': 'middle', class: 'edge-label'}, svg); edge.labelEl.textContent = text; }
+    if (text) labels.push({edge, text, curve: line.label});
   }
+  placeLabels(labels, graph.nodes, dense, svg);
   if (graph.path) {
     canvas.classList.add('pathmode');
     for (const edge of graph.path.edges.values()) {
       const from = box.byId.get(edge.from), to = box.byId.get(edge.to), status = STATUS_NAMES[edge.status];
       if (!from || !to) continue;
-      let d;
-      if (to.x === from.x) {
-        const x = from.x + W, y1 = from.y + H / 2 - 8, y2 = to.y + H / 2 + 8, bulge = Math.min(GX - 16, 34 + Math.abs(y2 - y1) * 0.14);
-        d = 'M' + x + ' ' + y1 + 'C' + (x + bulge) + ' ' + y1 + ' ' + (x + bulge) + ' ' + y2 + ' ' + (x + 2) + ' ' + y2;
-      } else {
-        const forward = to.x > from.x, x1 = forward ? from.x + W : from.x, x2 = forward ? to.x - 2 : to.x + W + 2;
-        const y1 = from.y + H / 2 + (forward ? 0 : 6), y2 = to.y + H / 2 + (forward ? 0 : 6), bend = Math.max(36, Math.abs(x2 - x1) / 2) * (forward ? 1 : -1);
-        d = 'M' + x1 + ' ' + y1 + 'C' + (x1 + bend) + ' ' + y1 + ' ' + (x2 - bend) + ' ' + y2 + ' ' + x2 + ' ' + y2;
-      }
-      s('path', {class: 'edge path', 'data-status': status, d, 'marker-end': 'url(#p-' + status + ')'}, svg);
+      s('path', {class: 'edge path', 'data-status': status, d: curve(from, to, box, graph.nodes, true).d, 'marker-end': 'url(#p-' + status + ')'}, svg);
     }
   }
-  const lit = (edge, on) => { edge.el.classList.toggle('on', on); if (edge.labelEl) edge.labelEl.classList.toggle('on', on); };
+  const lit = (edge, on) => { edge.el.classList.toggle('on', on); if (edge.labelEl) { edge.labelEl.classList.toggle('on', on); edge.labelBg.classList.toggle('on', on); } };
   for (const node of graph.nodes) {
-    const card = h('button', {type: 'button', class: 'card', 'data-type': node.type, 'data-kind': node.part ? node.part.kind : null, 'data-folder': node.part && node.part.folder ? 'true' : null, 'aria-pressed': String(state.sel === node.id), title: node.path || node.label}, [
-      h('strong', {text: node.label}), node.sub ? h('span', {text: node.sub}) : null, node.path ? h('span', {class: 'mono', text: node.path}) : null]);
+    const icon = iconFor(node);
+    const card = h('button', {type: 'button', class: 'card' + (icon ? ' has-icon' : ''), 'data-type': node.type, 'data-kind': node.part ? node.part.kind : null, 'data-folder': node.part && node.part.folder ? 'true' : null, 'aria-pressed': String(state.sel === node.id), title: node.path || node.label}, [
+      icon ? kindIcon(icon) : null, h('strong', {text: node.label}), node.sub ? h('span', {text: node.sub}) : null, node.path ? h('span', {class: 'mono', text: node.path}) : null]);
     const onPath = graph.path && graph.path.cards.get(node.id);
     if (onPath) {
       card.classList.add('onpath');
@@ -671,7 +800,6 @@ function drawMap() {
     canvas.append(card);
   }
   // Many links at once: draw them faint, hide the loops inside a column, and bring out one card's links at a time.
-  const dense = graph.edges.length > 40 || graph.edges.length > graph.nodes.length * 2.5;
   canvas.classList.toggle('dense', dense);
   const chosen = graph.nodes.find(node => node.id === state.sel);
   const mark = node => {
@@ -775,13 +903,13 @@ function buildSVG() {
     paint(shape, copy.querySelector('path'), [['fill']]);
     defs.append(copy);
   }
-  for (const item of svg.querySelectorAll('path.edge, text.edge-label')) {
+  for (const item of svg.querySelectorAll('path.edge, rect.edge-label-bg, text.edge-label')) {
     const look = getComputedStyle(item);
     if (look.display === 'none' || Number(look.opacity) < 0.04) continue;
     const copy = item.cloneNode(true);
     copy.removeAttribute('class');
     paint(item, copy, item.tagName === 'text' ? TEXT_LOOK : LINE_LOOK);
-    if (item.tagName !== 'text') copy.setAttribute('fill', 'none');
+    if (item.tagName === 'path') copy.setAttribute('fill', 'none');
     out.append(copy);
   }
   for (const node of graph.nodes) {
@@ -793,6 +921,12 @@ function buildSVG() {
     const edgeWidth = parseFloat(look.borderLeftWidth);
     if (edgeWidth > 1) s('rect', {x: node.x, y: node.y + 3, width: edgeWidth, height: H - 6, rx: 1, fill: look.borderLeftColor}, group);
     for (const child of card.children) {
+      if (child.classList.contains('kicon')) {
+        const mark = s('g', {transform: 'translate(' + (node.x + child.offsetLeft) + ' ' + (node.y + child.offsetTop) + ') scale(0.75)', fill: 'none',
+          stroke: getComputedStyle(child).color, 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, group);
+        s('path', {d: ICONS[child.dataset.icon]}, mark);
+        continue;
+      }
       const text = child.textContent;
       if (!text) continue;
       const style = getComputedStyle(child), font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
@@ -902,6 +1036,13 @@ function drawPathPanel(path) {
   out.push(h('p', {class: 'muted', text: T.p_note}), h('button', {type: 'button', class: 'enter', text: T.p_off, on: {click: () => go({col: null})}}));
   panel.append(...out.filter(Boolean));
 }
+// Without a written summary, the top of the panel says what the scan read, by language.
+function scanned() {
+  const counts = new Map();
+  for (const file of D.files) counts.set(file.lang, (counts.get(file.lang) || 0) + 1);
+  const top = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 4).map(item => langName(item[0]) + ' ' + item[1]);
+  return fill(T.scanned, {n: D.files.length}) + (top.length ? ' · ' + top.join(' · ') : '');
+}
 function drawPanel(graph) {
   panel.replaceChildren();
   const walked = columnPath();
@@ -919,7 +1060,7 @@ function drawPanel(graph) {
   } else if (part) {
     const all = within(part.id);
     const counted = !part.summary && part.facts;
-    out.push(h('h2', {text: part.label}), counted ? null : h('p', {text: part.summary || (part.unnamed ? T.unnamed : part.folder ? '' : T.nosummary)}),
+    out.push(h('h2', {text: part.label}), counted ? null : h('p', {text: part.summary || (part.loose ? T.loosenote : part.unnamed ? T.unnamed : part.folder ? '' : T.nosummary)}),
       h('div', {class: 'row'}, [h('span', {class: 'badge', text: T['kind_' + part.kind] || part.kind}), h('span', {class: 'badge', text: all.length + ' ' + T.files}),
         h('span', {class: 'badge', text: all.reduce((sum, file) => sum + file.lines, 0) + ' ' + T.lines}),
         part.changed ? h('span', {class: 'badge', 'data-tone': 'warn', text: T.changed + ' ' + part.changed}) : null,
@@ -931,7 +1072,7 @@ function drawPanel(graph) {
     out.push(...list(T.routes, routes.slice(0, 40).map(route => h('span', {}, [h('code', {text: route.method + ' ' + route.path}), document.createTextNode(route.description ? ' — ' + route.description : '')]))));
     out.push(...list(T.files_title, all.slice(0, 40).map(file => h('a', {href: D.report + '#file-' + file.index, class: 'mono', text: file.path}))));
   } else {
-    out.push(h('h2', {text: D.project.name}), h('p', {text: D.project.summary || T.nosummary}),
+    out.push(h('h2', {text: D.project.name}), h('p', {text: D.project.summary || scanned()}),
       h('div', {class: 'row'}, [h('span', {class: 'badge', text: D.parts.filter(part => !part.folder).length + ' ' + T.parts}), h('span', {class: 'badge', text: D.stats.files + ' ' + T.files}),
         h('span', {class: 'badge', text: T.described + ' ' + D.stats.described_files + '/' + D.stats.files})]),
       h('p', {}, [h('a', {href: D.report, text: T.report})]));
