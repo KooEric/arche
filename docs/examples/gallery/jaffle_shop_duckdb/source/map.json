@@ -1,0 +1,159 @@
+{
+ "version": 1,
+ "project": {
+  "name": "jaffle_shop_duckdb",
+  "summary": "dbt Labs' sample shop: raw CSV orders, customers and payments become two analytics tables in DuckDB."
+ },
+ "parts": [
+  {
+   "id": "seeds",
+   "label": "Seed CSV files",
+   "kind": "external",
+   "summary": "Three CSV files under seeds/ stand in for the shop's app database; dbt seed loads them as tables."
+  },
+  {
+   "id": "staging",
+   "label": "Staging models",
+   "kind": "data",
+   "summary": "One view per raw table that renames columns and converts payment amounts from cents to dollars.",
+   "paths": [
+    "models/staging"
+   ],
+   "evidence": {
+    "path": "models/staging/stg_payments.sql",
+    "start_line": 13,
+    "end_line": 20
+   }
+  },
+  {
+   "id": "marts",
+   "label": "Analytics tables",
+   "kind": "data",
+   "summary": "customers and orders join the staging views into tables with lifetime value and per-method payment totals.",
+   "paths": [
+    "models/*.sql",
+    "models/*.yml",
+    "models/*.md"
+   ],
+   "evidence": {
+    "path": "models/customers.sql",
+    "start_line": 48,
+    "end_line": 69
+   }
+  },
+  {
+   "id": "project",
+   "label": "dbt project settings",
+   "kind": "config",
+   "summary": "Names the project, points dbt at DuckDB and builds staging as views and the rest as tables.",
+   "paths": [
+    "dbt_project.yml",
+    "profiles.yml"
+   ],
+   "evidence": {
+    "path": "dbt_project.yml",
+    "start_line": 26,
+    "end_line": 30
+   }
+  },
+  {
+   "id": "ci",
+   "label": "Platform check",
+   "kind": "config",
+   "summary": "Runs dbt build and dbt docs generate on macOS and Windows for every push to the duckdb branch.",
+   "paths": [
+    ".github"
+   ],
+   "evidence": {
+    "path": ".github/workflows/validate_on_platforms.yml",
+    "start_line": 19,
+    "end_line": 27
+   }
+  },
+  {
+   "id": "duckdb",
+   "label": "DuckDB file",
+   "kind": "external",
+   "summary": "The local jaffle_shop.duckdb database that dbt writes every model into."
+  }
+ ],
+ "edges": [
+  {
+   "from": "staging",
+   "to": "seeds",
+   "kind": "data",
+   "label": "ref() reads",
+   "evidence": {
+    "path": "models/staging/stg_orders.sql",
+    "start_line": 7,
+    "end_line": 7
+   }
+  },
+  {
+   "from": "project",
+   "to": "duckdb",
+   "kind": "data",
+   "label": "writes to",
+   "evidence": {
+    "path": "profiles.yml",
+    "start_line": 5,
+    "end_line": 7
+   }
+  },
+  {
+   "from": "marts",
+   "to": "duckdb",
+   "kind": "data",
+   "label": "built as tables in",
+   "evidence": {
+    "path": "dbt_project.yml",
+    "start_line": 26,
+    "end_line": 28
+   }
+  }
+ ],
+ "flows": [
+  {
+   "id": "ltv",
+   "title": "From a raw order to customer lifetime value",
+   "steps": [
+    {
+     "part": "seeds",
+     "note": "raw_payments.csv holds one row per payment, in cents.",
+     "evidence": {
+      "path": "models/staging/stg_payments.sql",
+      "start_line": 7,
+      "end_line": 7
+     }
+    },
+    {
+     "part": "staging",
+     "note": "stg_payments renames id to payment_id and divides amount by 100.",
+     "evidence": {
+      "path": "models/staging/stg_payments.sql",
+      "start_line": 13,
+      "end_line": 20
+     }
+    },
+    {
+     "part": "marts",
+     "note": "customers sums each customer's payments into customer_lifetime_value.",
+     "evidence": {
+      "path": "models/customers.sql",
+      "start_line": 33,
+      "end_line": 57
+     }
+    },
+    {
+     "part": "duckdb",
+     "note": "dbt build writes the customers table into jaffle_shop.duckdb.",
+     "evidence": {
+      "path": "profiles.yml",
+      "start_line": 5,
+      "end_line": 7
+     }
+    }
+   ]
+  }
+ ]
+}

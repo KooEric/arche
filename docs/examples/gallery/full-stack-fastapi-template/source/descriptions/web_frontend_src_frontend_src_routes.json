@@ -1,0 +1,42 @@
+{
+  "frontend/src/routes/__root.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/routes/_layout.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/routes/_layout/admin.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/routes/_layout/index.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/routes/_layout/items.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/routes/_layout/settings.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/routes/login.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/routes/recover-password.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/routes/reset-password.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/routes/signup.tsx": {
+    "description": "",
+    "name": ""
+  }
+}

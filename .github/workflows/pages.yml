@@ -1,6 +1,7 @@
 name: pages
 
-# Publishes the example reports in docs/examples/first-run to GitHub Pages.
+# Publishes the example reports in docs/examples/first-run and the map gallery (docs/examples/gallery,
+# served at /arche/gallery/) to GitHub Pages.
 # docs/blog only holds redirects: the posts live on kooeric.github.io. Since the move to
 # Meerkatia this site is served at meerkatia.github.io/arche/.
 # One-time setup: Settings → Pages → Build and deployment → Source: GitHub Actions.
@@ -11,6 +12,7 @@ on:
     paths:
       - docs/examples/first-run/**
       - docs/examples/pr-comment/**
+      - docs/examples/gallery/**
       - docs/blog/**
       - .github/workflows/pages.yml
   workflow_dispatch:
@@ -38,6 +40,8 @@ jobs:
           mkdir -p _site/blog
           cp -R docs/examples/first-run/. _site/
           cp -R docs/blog/. _site/blog/
+          mkdir -p _site/gallery
+          cp -R docs/examples/gallery/. _site/gallery/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

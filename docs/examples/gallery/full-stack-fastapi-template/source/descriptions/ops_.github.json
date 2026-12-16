@@ -1,0 +1,82 @@
+{
+  ".github/artifact-viewer.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/dependabot.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/latest-changes.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/pr-push.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/pr-submit.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/add-to-project.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/bump-pre-commit-hooks.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/coverage-status.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/create-draft-release.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/deploy-docker-compose.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/deploy.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/detect-conflicts.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/guard-dependencies.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/issue-manager.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/playwright.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/pre-commit.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/prepare-release.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/test-backend.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/test-docker-compose.yml": {
+    "description": "",
+    "name": ""
+  },
+  ".github/workflows/zizmor.yml": {
+    "description": "",
+    "name": ""
+  }
+}

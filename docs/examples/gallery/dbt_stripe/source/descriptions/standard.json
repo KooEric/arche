@@ -1,0 +1,10 @@
+{
+  "models/standardized_models/stripe__line_item_enhanced.sql": {
+    "name": "Standard line items",
+    "description": "Builds invoice line items, plus refunds and discounts, in Fivetran's common billing schema with customer, product, subscription and payment fields."
+  },
+  "models/standardized_models/stripe__standardized_models.yml": {
+    "description": "",
+    "name": ""
+  }
+}

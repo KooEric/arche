@@ -1,0 +1,6 @@
+{
+  "src/click/testing.py": {
+    "name": "CliRunner",
+    "description": "Runs a command in-process with given args, input and env, capturing stdout, stderr and the exit code into a Result."
+  }
+}

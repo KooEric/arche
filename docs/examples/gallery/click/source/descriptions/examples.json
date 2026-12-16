@@ -1,0 +1,58 @@
+{
+  "examples/aliases/aliases.py": {
+    "description": "",
+    "name": ""
+  },
+  "examples/colors/colors.py": {
+    "description": "",
+    "name": ""
+  },
+  "examples/completion/completion.py": {
+    "name": "Completion example",
+    "description": "A group whose ls option completes directories and whose show-env argument completes environment variable names."
+  },
+  "examples/complex/complex/__init__.py": {
+    "description": "",
+    "name": ""
+  },
+  "examples/complex/complex/cli.py": {
+    "name": "Lazy-loading CLI",
+    "description": "A Group subclass that lists cmd_*.py files and imports a command module only when it is called."
+  },
+  "examples/complex/complex/commands/__init__.py": {
+    "description": "",
+    "name": ""
+  },
+  "examples/complex/complex/commands/cmd_init.py": {
+    "name": "init example command",
+    "description": "The init subcommand of the complex example: logs that a repository was initialized at the given or home path."
+  },
+  "examples/complex/complex/commands/cmd_status.py": {
+    "name": "status example command",
+    "description": "The status subcommand of the complex example: logs changed files and verbose debug output."
+  },
+  "examples/imagepipe/imagepipe.py": {
+    "description": "",
+    "name": ""
+  },
+  "examples/inout/inout.py": {
+    "description": "",
+    "name": ""
+  },
+  "examples/naval/naval.py": {
+    "description": "",
+    "name": ""
+  },
+  "examples/repo/repo.py": {
+    "description": "",
+    "name": ""
+  },
+  "examples/termui/termui.py": {
+    "description": "",
+    "name": ""
+  },
+  "examples/validation/validation.py": {
+    "description": "",
+    "name": ""
+  }
+}

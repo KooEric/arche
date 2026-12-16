@@ -1,0 +1,289 @@
+{
+ "version": 1,
+ "project": {
+  "name": "full-stack-fastapi-template",
+  "summary": "A starter web app: a React dashboard talks to a FastAPI backend that stores users and items in PostgreSQL, all run with Docker Compose."
+ },
+ "parts": [
+  {
+   "id": "web",
+   "label": "React dashboard",
+   "kind": "ui",
+   "summary": "Login, sign-up, password reset, item list and user admin screens, routed with TanStack Router.",
+   "paths": [
+    "frontend/src",
+    "frontend/*.ts",
+    "frontend/*.json",
+    "frontend/index.html"
+   ],
+   "evidence": {
+    "path": "frontend/src/main.tsx",
+    "start_line": 17,
+    "end_line": 20
+   }
+  },
+  {
+   "id": "client",
+   "parent": "web",
+   "label": "Generated API client",
+   "kind": "library",
+   "summary": "TypeScript services generated from the backend's OpenAPI schema; every screen calls the API through them.",
+   "paths": [
+    "frontend/src/client"
+   ],
+   "evidence": {
+    "path": "frontend/src/client/sdk.gen.ts",
+    "start_line": 27,
+    "end_line": 32
+   }
+  },
+  {
+   "id": "web_tests",
+   "label": "Browser tests",
+   "kind": "test",
+   "summary": "Playwright tests for login, sign-up, password reset, items and admin flows.",
+   "paths": [
+    "frontend/tests"
+   ]
+  },
+  {
+   "id": "api",
+   "label": "FastAPI backend",
+   "kind": "service",
+   "summary": "Serves /api/v1 for login, users and items, hashes passwords, issues JWTs and sends account emails.",
+   "paths": [
+    "backend/app",
+    "backend/*.toml",
+    "backend/*.ini",
+    "backend/scripts"
+   ],
+   "evidence": {
+    "path": "backend/app/main.py",
+    "start_line": 35,
+    "end_line": 35
+   }
+  },
+  {
+   "id": "routes",
+   "parent": "api",
+   "label": "API routes",
+   "kind": "service",
+   "summary": "Login, users, items and utility endpoints, plus a private route only enabled locally.",
+   "paths": [
+    "backend/app/api"
+   ],
+   "evidence": {
+    "path": "backend/app/api/main.py",
+    "start_line": 7,
+    "end_line": 14
+   }
+  },
+  {
+   "id": "migrations",
+   "parent": "api",
+   "label": "Database migrations",
+   "kind": "data",
+   "summary": "Alembic revisions that create and change the user and item tables.",
+   "paths": [
+    "backend/app/alembic"
+   ]
+  },
+  {
+   "id": "api_tests",
+   "label": "Backend tests",
+   "kind": "test",
+   "summary": "pytest tests for each route and the CRUD helpers against a test database.",
+   "paths": [
+    "backend/tests"
+   ]
+  },
+  {
+   "id": "emails",
+   "label": "Email templates",
+   "kind": "library",
+   "summary": "React Email sources for the new-account and password-reset emails, exported as HTML with placeholders the backend fills in.",
+   "paths": [
+    "packages"
+   ],
+   "evidence": {
+    "path": "packages/react-email/emails/new_account.tsx",
+    "start_line": 15,
+    "end_line": 20
+   }
+  },
+  {
+   "id": "ops",
+   "label": "Compose and CI",
+   "kind": "config",
+   "summary": "Docker Compose for local and deployed stacks, GitHub workflows that test and deploy, and helper scripts.",
+   "paths": [
+    ".github",
+    "compose*.yml",
+    "scripts",
+    "hooks",
+    ".pre-commit-config.yaml"
+   ],
+   "evidence": {
+    "path": "compose.yml",
+    "start_line": 1,
+    "end_line": 21
+   }
+  },
+  {
+   "id": "postgres",
+   "label": "PostgreSQL",
+   "kind": "external",
+   "summary": "Stores users and items.",
+   "packages": [
+    "sqlmodel",
+    "alembic"
+   ]
+  },
+  {
+   "id": "smtp",
+   "label": "SMTP server",
+   "kind": "external",
+   "summary": "Delivers account and password-reset emails when SMTP settings are set."
+  }
+ ],
+ "edges": [
+  {
+   "from": "client",
+   "to": "routes",
+   "kind": "http",
+   "label": "calls /api/v1",
+   "evidence": {
+    "path": "frontend/src/client/sdk.gen.ts",
+    "start_line": 27,
+    "end_line": 32
+   }
+  },
+  {
+   "from": "api",
+   "to": "postgres",
+   "kind": "data",
+   "label": "reads and writes",
+   "evidence": {
+    "path": "backend/app/core/db.py",
+    "start_line": 7,
+    "end_line": 7
+   }
+  },
+  {
+   "from": "api",
+   "to": "smtp",
+   "kind": "calls",
+   "label": "sends email",
+   "evidence": {
+    "path": "backend/app/utils.py",
+    "start_line": 34,
+    "end_line": 47
+   }
+  },
+  {
+   "from": "emails",
+   "to": "api",
+   "kind": "data",
+   "label": "HTML templates for",
+   "evidence": {
+    "path": "packages/react-email/emails/new_account.tsx",
+    "start_line": 15,
+    "end_line": 20
+   }
+  }
+ ],
+ "links": [
+  {
+   "gap": "g-fa9506c60a08",
+   "outcome": "not_code",
+   "note": "Vite serves frontend/public at the site root, so this is the SVG asset frontend/public/assets/images/fastapi-icon.svg, which the scan does not parse."
+  },
+  {
+   "gap": "g-ba3dde95033d",
+   "outcome": "not_code",
+   "note": "Vite serves frontend/public at the site root, so this is the SVG asset frontend/public/assets/images/fastapi-icon-light.svg, which the scan does not parse."
+  },
+  {
+   "gap": "g-3d58a80638c1",
+   "outcome": "not_code",
+   "note": "Vite serves frontend/public at the site root, so this is the SVG asset frontend/public/assets/images/fastapi-logo.svg, which the scan does not parse."
+  },
+  {
+   "gap": "g-a1fcb2a13ef6",
+   "outcome": "not_code",
+   "note": "Vite serves frontend/public at the site root, so this is the SVG asset frontend/public/assets/images/fastapi-logo-light.svg, which the scan does not parse."
+  },
+  {
+   "gap": "g-a2848bb4a7f5",
+   "outcome": "runtime_only",
+   "note": "Coverage HTML folder that the backend test run writes; the volume copies it out of the container."
+  },
+  {
+   "gap": "g-ecbf9aa48a7c",
+   "outcome": "runtime_only",
+   "note": "Playwright blob report folder written by a test run; the volume copies it out of the container."
+  },
+  {
+   "gap": "g-9a4c693e180a",
+   "outcome": "runtime_only",
+   "note": "Playwright results folder written by a test run; the volume copies it out of the container."
+  },
+  {
+   "from": "frontend/src/client/sdk.gen.ts",
+   "to": [
+    "backend/app/api/routes/login.py"
+   ],
+   "kind": "HTTP",
+   "note": "loginAccessToken posts to /api/v1/login/access-token, which login.py serves under the /api/v1 prefix.",
+   "evidence": {
+    "path": "frontend/src/client/sdk.gen.ts",
+    "start_line": 27,
+    "end_line": 32
+   }
+  }
+ ],
+ "flows": [
+  {
+   "id": "login",
+   "title": "Log in",
+   "steps": [
+    {
+     "part": "web",
+     "note": "useAuth's login sends the form through LoginService.loginAccessToken.",
+     "evidence": {
+      "path": "frontend/src/hooks/useAuth.ts",
+      "start_line": 41,
+      "end_line": 42
+     }
+    },
+    {
+     "part": "client",
+     "note": "The generated client posts the form to /api/v1/login/access-token.",
+     "evidence": {
+      "path": "frontend/src/client/sdk.gen.ts",
+      "start_line": 27,
+      "end_line": 32
+     }
+    },
+    {
+     "part": "routes",
+     "note": "login_access_token checks the password with crud.authenticate and returns a JWT.",
+     "evidence": {
+      "path": "backend/app/api/routes/login.py",
+      "start_line": 23,
+      "end_line": 39
+     }
+    },
+    {
+     "part": "postgres",
+     "note": "authenticate looks the user up by email in PostgreSQL.",
+     "evidence": {
+      "path": "backend/app/crud.py",
+      "start_line": 45,
+      "end_line": 52
+     }
+    }
+   ]
+  }
+ ]
+}

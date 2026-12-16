@@ -1,0 +1,18 @@
+{
+  "frontend/src/hooks/useAuth.ts": {
+    "name": "Auth hook",
+    "description": "Logs in, signs up and logs out through the API client and keeps the token in localStorage."
+  },
+  "frontend/src/hooks/useCopyToClipboard.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/hooks/useCustomToast.ts": {
+    "name": "Toast hook",
+    "description": "Shows success and error toasts."
+  },
+  "frontend/src/hooks/useMobile.ts": {
+    "description": "",
+    "name": ""
+  }
+}

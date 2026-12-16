@@ -1,0 +1,6 @@
+{
+  "src/click/shell_completion.py": {
+    "name": "Shell completion",
+    "description": "Resolves the partial command line into a context and returns completion items, with bash, zsh, fish and PowerShell scripts."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  ".github/workflows/validate_on_platforms.yml": {
+    "name": "Platform check workflow",
+    "description": "On pushes and pull requests to the duckdb branch, installs the project with uv and runs dbt debug, build and docs generate on macOS and Windows."
+  }
+}

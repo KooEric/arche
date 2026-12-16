@@ -1,0 +1,38 @@
+{
+  "src/click/_base_utils.py": {
+    "name": "Dependency-free helpers",
+    "description": "Small helpers such as splitting an option prefix, kept free of package imports to avoid import cycles."
+  },
+  "src/click/_compat.py": {
+    "name": "Platform compatibility",
+    "description": "Finds stream encodings, wraps binary and text streams and strips ANSI codes, with Windows and Cygwin checks."
+  },
+  "src/click/_termui_impl.py": {
+    "name": "Terminal UI internals",
+    "description": "Progress bar drawing, pager process handling, editor launching and raw key reads, imported only when needed."
+  },
+  "src/click/_textwrap.py": {
+    "name": "Text wrapper",
+    "description": "A TextWrapper that ignores ANSI colour codes when measuring line width."
+  },
+  "src/click/_utils.py": {
+    "name": "Sentinel values",
+    "description": "The UNSET sentinel used to tell a missing value from None."
+  },
+  "src/click/_winconsole.py": {
+    "name": "Windows console",
+    "description": "Reads and writes the Windows console through its UTF-16 API so Unicode works there."
+  },
+  "src/click/formatting.py": {
+    "name": "Help formatter",
+    "description": "HelpFormatter writes usage, sections and two-column option tables, wrapping to the terminal width."
+  },
+  "src/click/termui.py": {
+    "name": "Terminal UI",
+    "description": "prompt, confirm, style, secho, progressbar, pager, edit, launch and getchar for interactive output."
+  },
+  "src/click/utils.py": {
+    "name": "I/O helpers",
+    "description": "echo, LazyFile, open_file, get_app_dir and other helpers that write text and bytes safely across platforms."
+  }
+}

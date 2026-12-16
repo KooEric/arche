@@ -1,0 +1,6 @@
+{
+  "frontend/src/lib/utils.ts": {
+    "name": "Class name helper",
+    "description": "Merges Tailwind class names for the UI components."
+  }
+}

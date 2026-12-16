@@ -1,0 +1,34 @@
+{
+  "packages/react-email/emails/new_account.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "packages/react-email/emails/reset_password.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "packages/react-email/emails/test_email.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "packages/react-email/ui/Button.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "packages/react-email/ui/Callout.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "packages/react-email/ui/Heading.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "packages/react-email/ui/Layout.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "packages/react-email/ui/Link.tsx": {
+    "description": "",
+    "name": ""
+  }
+}

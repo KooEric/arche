@@ -1,0 +1,14 @@
+{
+  "models/customers.sql": {
+    "name": "Customers table",
+    "description": "Joins staging customers, orders and payments into one row per customer with first and latest order, order count and lifetime value."
+  },
+  "models/orders.sql": {
+    "name": "Orders table",
+    "description": "Turns each order's payments into one amount column per payment method plus a total, using a Jinja loop over four methods."
+  },
+  "models/schema.yml": {
+    "name": "Mart column docs and tests",
+    "description": "Documents the customers and orders columns and declares unique, not_null, relationships and accepted_values tests on them."
+  }
+}

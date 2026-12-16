@@ -1,0 +1,114 @@
+{
+  "macros/staging/convert_values.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/does_table_exist.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_account_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_balance_transaction_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_card_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_charge_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_coupon_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_credit_note_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_credit_note_line_item_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_customer_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_discount_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_dispute_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_fee_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_invoice_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_invoice_line_item_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_payment_intent_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_payment_method_card_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_payment_method_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_payout_balance_transaction_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_payout_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_price_plan_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_product_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_refund_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_subscription_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_subscription_discount_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_subscription_item_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/get_transfer_columns.sql": {
+    "description": "",
+    "name": ""
+  },
+  "macros/staging/livemode_predicate.sql": {
+    "description": "",
+    "name": ""
+  }
+}

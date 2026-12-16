@@ -1,0 +1,16 @@
+{"version": 1,
+ "note": "Public repositories mapped with arche. tools/gallery.py rebuilds each entry from its pinned commit and the map.json and descriptions kept beside it.",
+ "repos": [
+  {"slug": "dbt_stripe", "repo": "https://github.com/fivetran/dbt_stripe", "commit": "348c8954b5517995e3e0a90e21b7ab2fc59d3bf2", "license": "Apache-2.0", "license_file": "LICENSE",
+   "en": "Fivetran's production dbt package for Stripe: 139 files, column lineage from raw connector tables to the payout report.",
+   "ko": "Fivetran이 운영하는 Stripe용 dbt 패키지. 파일 139개, 원천 테이블에서 지급 리포트까지 컬럼 lineage."},
+  {"slug": "jaffle_shop_duckdb", "repo": "https://github.com/dbt-labs/jaffle_shop_duckdb", "commit": "20cc904370818ceab08cf19f8fd196e9e81def88", "license": "Apache-2.0", "license_file": "LICENSE",
+   "en": "dbt Labs' sample shop on DuckDB: a small dbt project, every file described, a flow from a raw payment to customer lifetime value.",
+   "ko": "dbt Labs의 DuckDB 예제 상점. 모든 파일에 설명이 있고, 원천 결제에서 고객 생애 가치까지 흐름 하나."},
+  {"slug": "full-stack-fastapi-template", "repo": "https://github.com/fastapi/full-stack-fastapi-template", "commit": "a79cf1cd4c4b3884b24a9361844726736ae423fb", "license": "MIT", "license_file": "LICENSE",
+   "en": "A React dashboard and a FastAPI backend: 23 endpoints described, and the login flow from the form to PostgreSQL.",
+   "ko": "React 대시보드와 FastAPI 백엔드. 엔드포인트 23개 설명, 로그인 폼에서 PostgreSQL까지 흐름."},
+  {"slug": "click", "repo": "https://github.com/pallets/click", "commit": "656c391b60c93f2cb052967f7e9c66a8d678900d", "license": "BSD-3-Clause", "license_file": "LICENSE.txt",
+   "en": "The Python command line library: the engine split into commands, types, terminal output, completion and the test runner.",
+   "ko": "Python 명령줄 라이브러리. 엔진을 명령, 값 타입, 터미널 출력, 자동완성, 테스트 러너로 나눴습니다."}
+ ]}

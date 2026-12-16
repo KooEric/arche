@@ -1,0 +1,10 @@
+{
+  "dbt_project.yml": {
+    "name": "dbt project file",
+    "description": "Names the project jaffle_shop, sets the model and seed folders, and builds staging models as views and the rest as tables."
+  },
+  "profiles.yml": {
+    "name": "DuckDB connection",
+    "description": "Points the dev target at a local jaffle_shop.duckdb file with 24 threads."
+  }
+}

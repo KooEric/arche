@@ -1,0 +1,66 @@
+{
+  "frontend/src/client/client.gen.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/client/client/client.gen.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/client/client/index.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/client/client/types.gen.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/client/client/utils.gen.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/client/core/auth.gen.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/client/core/bodySerializer.gen.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/client/core/params.gen.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/client/core/pathSerializer.gen.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/client/core/queryKeySerializer.gen.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/client/core/serverSentEvents.gen.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/client/core/types.gen.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/client/core/utils.gen.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/client/index.ts": {
+    "name": "API client exports",
+    "description": "Re-exports the generated services, types and client."
+  },
+  "frontend/src/client/sdk.gen.ts": {
+    "name": "Generated API services",
+    "description": "One method per backend endpoint (login, users, items, utils) that sends the request through the shared client."
+  },
+  "frontend/src/client/types.gen.ts": {
+    "description": "",
+    "name": ""
+  }
+}

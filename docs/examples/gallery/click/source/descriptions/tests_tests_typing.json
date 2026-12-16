@@ -1,0 +1,50 @@
+{
+  "tests/typing/typing_aliased_group.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/typing/typing_confirmation_option.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/typing/typing_edit.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/typing/typing_group_kw_options.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/typing/typing_help_option.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/typing/typing_options.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/typing/typing_password_option.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/typing/typing_path.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/typing/typing_progressbar.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/typing/typing_prompt.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/typing/typing_simple_example.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/typing/typing_version_option.py": {
+    "description": "",
+    "name": ""
+  }
+}

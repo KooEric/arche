@@ -946,7 +946,8 @@ function exportControl() {
   const menu = h('div', {class: 'exportmenu', hidden: '', role: 'menu'}, [
     h('button', {type: 'button', role: 'menuitem', text: T.x_svg, on: {click: () => { menu.hidden = true; saveSVG(); }}}),
     h('button', {type: 'button', role: 'menuitem', text: T.x_png, on: {click: () => { menu.hidden = true; savePNG(false); }}}),
-    h('button', {type: 'button', role: 'menuitem', text: T.x_copy, on: {click: () => { menu.hidden = true; savePNG(true); }}})]);
+    h('button', {type: 'button', role: 'menuitem', text: T.x_copy, on: {click: () => { menu.hidden = true; savePNG(true); }}}),
+    h('button', {type: 'button', role: 'menuitem', text: T.x_card, title: T.x_cardhint, on: {click: () => { menu.hidden = true; saveCard(); }}})]);
   const button = h('button', {type: 'button', title: T.x_title, 'aria-haspopup': 'menu', text: T.x_button, on: {click: () => { menu.hidden = !menu.hidden; }}});
   return h('span', {class: 'xwrap'}, [button, menu]);
 }
@@ -1097,6 +1098,118 @@ function savePNG(copy) {
         const name = exportName('png');
         made.then(blob => { download(blob, name); say(fill(T.x_saved, {f: name})); }, fail);
       }
+    } catch (error) { fail(); }
+  };
+  image.src = url;
+}
+
+// Share card: the view on screen in a 1200×630 frame (the size link previews use) beside the project's
+// name, its summary and what the scan counted. Colours follow the theme on screen; text stays relative.
+const CARD = {width: 1200, height: 630};
+function wrapText(text, font, room, most) {
+  measure.font = font;
+  const lines = [''];
+  for (const word of String(text).split(/\s+/).filter(Boolean)) {
+    const last = lines[lines.length - 1], next = last ? last + ' ' + word : word;
+    if (!last || measure.measureText(next).width <= room) lines[lines.length - 1] = next;
+    else if (lines.length < most) lines.push(word);
+    else { lines[most - 1] = clip(next, font, room); break; }
+  }
+  return lines.map(line => clip(line, font, room));
+}
+function cardFacts() {
+  const facts = [[D.parts.filter(part => !part.folder && !part.loose).length, T.c_parts], [D.stats.files, T.c_files]];
+  const columns = C ? C.ids.filter(id => id.startsWith('col:')).length : 0;
+  if (columns) facts.push([columns, T.c_columns]);
+  if (D.stats.routes) facts.push([D.stats.routes, T.c_routes]);
+  facts.push([D.file_links.filter(link => link[2] === 'verified').length, T.c_links]);
+  return facts.slice(0, 4);
+}
+// A wide map gets the full width under the title; a tall one sits beside it.
+function cardLayout(ratio) {
+  return ratio > 1.9
+    ? {room: 640, name: 116, summary: 156, text: 18, lead: 26, lines: 3, facts: [744, 96, 200, 70], panel: {x: 40, y: 236, width: 1120, height: 352}}
+    : {room: 352, name: 172, summary: 218, text: 19, lead: 29, lines: 5, facts: [56, 432, 184, 78], panel: {x: 448, y: 36, width: 716, height: 552}};
+}
+function buildCard() {
+  const map = buildSVG(), root = getComputedStyle(document.documentElement);
+  const color = name => root.getPropertyValue('--' + name).trim();
+  const sans = root.getPropertyValue('--sans').trim(), mono = root.getPropertyValue('--mono').trim();
+  const {width, height} = CARD, left = 56, base = height - 22, look = cardLayout(map.width / shown.box.height);
+  const out = document.createElementNS(SVG, 'svg');
+  for (const [key, value] of [['xmlns', SVG], ['width', width], ['height', height], ['viewBox', '0 0 ' + width + ' ' + height], ['font-family', sans]]) out.setAttribute(key, value);
+  s('rect', {width, height, fill: color('bg')}, out);
+  const brand = s('g', {transform: 'translate(' + left + ' 40)'}, out);
+  const arch = s('g', {transform: 'scale(1.1)', fill: 'none', stroke: color('accent'), 'stroke-width': 2, 'stroke-linecap': 'round'}, brand);
+  s('path', {d: 'M3 20V12a9 9 0 0 1 18 0v8'}, arch);
+  s('path', {d: 'M8 20v-7a4 4 0 0 1 8 0v7'}, arch);
+  const word = s('text', {x: 38, y: 19, fill: color('ink'), 'font-size': 14, 'font-weight': 600, 'letter-spacing': 3}, brand);
+  word.textContent = 'ARCHE';
+  // The project name: the largest size that fits, clipped only at the smallest.
+  let size = 46;
+  measure.font = '700 ' + size + 'px ' + mono;
+  while (size > 24 && measure.measureText(D.project.name).width > look.room) { size -= 4; measure.font = '700 ' + size + 'px ' + mono; }
+  const name = s('text', {x: left, y: look.name, fill: color('ink'), 'font-family': mono, 'font-size': size, 'font-weight': 700}, out);
+  name.textContent = clip(D.project.name, '700 ' + size + 'px ' + mono, look.room);
+  const summary = D.project.summary || fill(T.scanned, {n: D.stats.files});
+  wrapText(summary, '400 ' + look.text + 'px ' + sans, look.room, look.lines).forEach((line, i) => {
+    s('text', {x: left, y: look.summary + i * look.lead, fill: color('ink'), 'font-size': look.text, opacity: 0.82}, out).textContent = line;
+  });
+  const [fx, fy, fw, fh] = look.facts;
+  cardFacts().forEach(([value, label], i) => {
+    const x = fx + (i % 2) * fw, y = fy + Math.floor(i / 2) * fh;
+    s('text', {x, y, fill: color('accent'), 'font-size': 34, 'font-weight': 700}, out).textContent = Number(value).toLocaleString('en-US');
+    s('text', {x, y: y + 24, fill: color('muted'), 'font-size': 13}, out).textContent = clip(label, '400 13px ' + sans, fw - 12);
+  });
+  const repo = D.repo || {};
+  const foot = s('text', {x: left, y: base, 'dominant-baseline': 'central', fill: color('muted'), 'font-family': mono, 'font-size': 12}, out);
+  foot.textContent = [repo.commit ? String(repo.commit).slice(0, 7) + (repo.dirty ? '+' : '') : null, 'arche ' + D.arche_version].filter(Boolean).join(' · ');
+  // The map, cut above its own footer and scaled to fit the panel.
+  const panel = look.panel;
+  s('rect', {x: panel.x, y: panel.y, width: panel.width, height: panel.height, rx: 14, fill: color('sunken'), stroke: color('line')}, out);
+  let top = panel.y + 16;
+  if (state.at) {
+    const where = (parts.get(state.at) || {label: state.at}).label;
+    s('text', {x: panel.x + 24, y: panel.y + 30, fill: color('muted'), 'font-size': 13, 'font-weight': 600}, out).textContent = clip(where, '600 13px ' + sans, panel.width - 48);
+    top = panel.y + 44;
+  }
+  // One pixel short of the layout's height leaves out the rule above the picture's own footer.
+  const room = {width: panel.width - 32, height: panel.y + panel.height - 16 - top}, tall = shown.box.height - 1;
+  const scale = Math.min(room.width / map.width, room.height / tall);
+  const frame = {width: map.width * scale, height: tall * scale};
+  frame.x = panel.x + 16 + (room.width - frame.width) / 2;
+  frame.y = top + (room.height - frame.height) / 2;
+  s('rect', frame, s('clipPath', {id: 'card-map'}, s('defs', {}, out)));
+  const picture = document.importNode(new DOMParser().parseFromString(map.text, 'image/svg+xml').documentElement, true);
+  for (const [key, value] of [...Object.entries(frame), ['viewBox', '0 0 ' + map.width + ' ' + tall]]) picture.setAttribute(key, value);
+  s('g', {'clip-path': 'url(#card-map)'}, out).append(picture);
+  // The line legend, right-aligned under the panel.
+  measure.font = '400 12px ' + sans;
+  const keys = [[T.p_verified, color('accent'), 'none'], [T.p_inferred, color('warn'), '7 5'], [T.k_cited, color('c2'), 'none']];
+  let x = panel.x + panel.width - keys.reduce((sum, key) => sum + 48 + measure.measureText(key[0]).width, -20);
+  for (const [label, stroke, dash] of keys) {
+    s('line', {x1: x, x2: x + 22, y1: base, y2: base, stroke, 'stroke-width': 2, 'stroke-dasharray': dash}, out);
+    s('text', {x: x + 28, y: base, 'dominant-baseline': 'central', fill: color('muted'), 'font-size': 12}, out).textContent = label;
+    x += 48 + measure.measureText(label).width;
+  }
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(out);
+}
+function saveCard() {
+  if (!shown) return;
+  let text;
+  try { text = buildCard(); } catch (error) { say(T.x_failed); return; }
+  const url = URL.createObjectURL(new Blob([text], {type: 'image/svg+xml'})), image = new Image();
+  const fail = () => { URL.revokeObjectURL(url); say(T.x_failed); };
+  image.onerror = fail;
+  image.onload = () => {
+    try {
+      const board = document.createElement('canvas');
+      board.width = CARD.width;
+      board.height = CARD.height;
+      board.getContext('2d').drawImage(image, 0, 0, CARD.width, CARD.height);
+      URL.revokeObjectURL(url);
+      const name = exportName('png').replace(/^arche-/, 'arche-card-');
+      board.toBlob(blob => { if (!blob) { say(T.x_failed); return; } download(blob, name); say(fill(T.x_saved, {f: name})); }, 'image/png');
     } catch (error) { fail(); }
   };
   image.src = url;

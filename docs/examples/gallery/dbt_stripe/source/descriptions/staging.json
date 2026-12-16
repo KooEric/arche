@@ -1,0 +1,110 @@
+{
+  "models/staging/src_stripe.yml": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe.yml": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__account.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__balance_transaction.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__card.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__charge.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__coupon.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__credit_note.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__credit_note_line_item.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__customer.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__discount.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__dispute.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__fee.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__invoice.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__invoice_line_item.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__payment_intent.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__payment_method.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__payment_method_card.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__payout.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__payout_balance_transaction.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__price_plan.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__product.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__refund.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__subscription.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__subscription_discount.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__subscription_item.sql": {
+    "description": "",
+    "name": ""
+  },
+  "models/staging/stg_stripe__transfer.sql": {
+    "description": "",
+    "name": ""
+  }
+}

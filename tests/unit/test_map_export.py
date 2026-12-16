@@ -59,3 +59,15 @@ def test_part_and_file_path_texts_exist_in_both_languages():
         assert english and korean and english != korean
     for key in ("r_files", "r_seeds", "r_hop", "r_prseeds", "r_prbutton"):
         assert "{n}" in _TEXT[key][0] and "{n}" in _TEXT[key][1]
+
+
+def test_the_share_card_has_texts_in_both_languages_and_reads_no_absolute_path():
+    from pathlib import Path
+    for key in ("x_card", "x_cardhint", "c_parts", "c_files", "c_columns", "c_routes", "c_links", "c_top"):
+        english, korean = _TEXT[key]
+        assert english and korean and english != korean
+    assert "1200×630" in _TEXT["x_card"][0] and "1200×630" in _TEXT["x_card"][1]
+    template = (Path(__file__).resolve().parents[2] / "skills/arche/assets/map-template.html").read_text(encoding="utf-8")
+    card = template[template.index("const CARD = "):template.index("let mapKeys")]
+    assert "D.editor" not in card and "editorLink" not in card
+    assert "{width: 1200, height: 630}" in card and "saveCard()" in template

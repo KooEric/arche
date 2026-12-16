@@ -1,0 +1,90 @@
+{
+  "tests/conftest.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_abort_interrupt.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_arguments.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_basic.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_chain.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_command_decorators.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_commands.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_compat.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_context.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_custom_classes.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_defaults.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_deprecations.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_formatting.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_imports.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_info_dict.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_normalization.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_options.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_parser.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_shell_completion.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_stream_lifecycle.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_termui.py": {
+    "description": "",
+    "name": ""
+  },
+  "tests/test_testing.py": {
+    "description": "",
+    "name": ""
+  }
+}

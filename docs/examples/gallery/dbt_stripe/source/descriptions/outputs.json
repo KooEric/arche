@@ -1,0 +1,34 @@
+{
+  "models/stripe.yml": {
+    "name": "Final model docs",
+    "description": "Describes the package's final and intermediate models and their columns, and declares their tests."
+  },
+  "models/stripe__balance_transactions.sql": {
+    "name": "Balance transactions table",
+    "description": "One row per change to the Stripe balance, joined with its charge, refund, dispute, payout, invoice, customer and card details; the base for the finance reports and daily totals."
+  },
+  "models/stripe__customer_overview.sql": {
+    "name": "Customer overview",
+    "description": "One row per customer with sales, refund, fee and failed-charge totals overall and for the last 30 days, built from balance transactions and incomplete charges."
+  },
+  "models/stripe__daily_overview.sql": {
+    "name": "Daily overview",
+    "description": "Per account per day, daily and rolling totals of sales, refunds, payouts and other transactions, read from the partitioned rolling totals."
+  },
+  "models/stripe__invoice_details.sql": {
+    "name": "Invoice details",
+    "description": "One row per invoice with its charge, customer and subscription, and the count and total of its line items."
+  },
+  "models/stripe__invoice_line_item_details.sql": {
+    "name": "Invoice line item details",
+    "description": "One row per invoice line item with its invoice, subscription and price plan fields."
+  },
+  "models/stripe__subscription_details.sql": {
+    "name": "Subscription details",
+    "description": "One row per subscription with customer fields and invoice and charge aggregates such as count and average invoice amount."
+  },
+  "models/stripe__subscription_item_mrr_report.sql": {
+    "name": "MRR report",
+    "description": "One row per subscription item per month with MRR and a movement label: new, expansion, contraction, churned, reactivation or unchanged."
+  }
+}

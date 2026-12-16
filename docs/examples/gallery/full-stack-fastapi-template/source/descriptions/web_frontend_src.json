@@ -1,0 +1,18 @@
+{
+  "frontend/src/main.tsx": {
+    "name": "Dashboard entry",
+    "description": "Points the API client at VITE_API_URL with the stored token, sends 401 and 403 back to login, and starts the router."
+  },
+  "frontend/src/routeTree.gen.ts": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/utils.ts": {
+    "name": "Error helpers",
+    "description": "Turns an API error into a readable message and shows it as a toast."
+  },
+  "frontend/src/vite-env.d.ts": {
+    "description": "",
+    "name": ""
+  }
+}

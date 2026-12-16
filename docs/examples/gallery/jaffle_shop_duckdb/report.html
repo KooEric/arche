@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-nWYevUjC7NFAOexQHnUHRyqx+qa31F8w+3d6MZvgOZ8='; script-src 'sha256-aZUv1vSNW684oOpEgbEb36Cp+LW/Y9n8t608suNO+3M='">
+<title>jaffle_shop_duckdb · Arche</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #ffffff; --surface: #ffffff; --sunken: #f5f5f6; --ink: #111214; --muted: #6a6d75; --line: #e9e9ec; --line-strong: #d3d4d9;
+  --accent: #0e7a4f; --accent-ink: #ffffff; --accent-soft: #ebf6f0; --warn: #94590a; --warn-soft: #fdf4e3; --bad: #b4342c; --bad-soft: #fceceb;
+  --c0: #0e7a4f; --c1: #c27a1a; --c2: #3b6fb6; --c3: #a2466f; --c4: #6a6f2a; --c5: #7a6fbf;
+  --sans: "Pretendard Variable", "Pretendard", "SUIT", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", "Malgun Gothic", Roboto, sans-serif;
+  --mono: "JetBrains Mono", "D2Coding", "SF Mono", ui-monospace, "Cascadia Code", Menlo, Consolas, "Apple SD Gothic Neo", "Noto Sans KR", monospace;
+  --radius: 8px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0c0d0e; --surface: #0c0d0e; --sunken: #16181a; --ink: #ececee; --muted: #8f939b; --line: #202326; --line-strong: #33373c;
+  --accent: #5fd49b; --accent-ink: #06130c; --accent-soft: #12241b; --warn: #e6b45c; --warn-soft: #2a2211; --bad: #f08a80; --bad-soft: #2e1717;
+  --c0: #5fd49b; --c1: #e6b45c; --c2: #7fb0f0; --c3: #e08bb0; --c4: #b9c16a; --c5: #b0a6f2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0c0d0e; --surface: #0c0d0e; --sunken: #16181a; --ink: #ececee; --muted: #8f939b; --line: #202326; --line-strong: #33373c;
+    --accent: #5fd49b; --accent-ink: #06130c; --accent-soft: #12241b; --warn: #e6b45c; --warn-soft: #2a2211; --bad: #f08a80; --bad-soft: #2e1717;
+    --c0: #5fd49b; --c1: #e6b45c; --c2: #7fb0f0; --c3: #e08bb0; --c4: #b9c16a; --c5: #b0a6f2;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14.5px/1.65 var(--sans); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: anywhere; font-feature-settings: "tnum"; }
+[hidden] { display: none !important; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: .18em; }
+a:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+code { font: .88em var(--mono); }
+button, input, select { font: inherit; color: inherit; }
+h1, h2, h3, h4, p, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+.shell { display: grid; grid-template-columns: 14rem minmax(0, 1fr); min-height: 100vh; max-width: 88rem; margin: 0 auto; }
+.side { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: 1.6rem 1rem 1rem 1.4rem; display: flex; flex-direction: column; gap: 1.1rem; }
+.brand { display: flex; align-items: center; gap: .5rem; font: 600 .74rem var(--mono); letter-spacing: .16em; color: var(--ink); }
+.brand svg { width: 1.25rem; height: 1.25rem; color: var(--accent); flex: none; }
+.side-repo { font: 500 .85rem/1.4 var(--mono); color: var(--muted); }
+nav { display: flex; flex-direction: column; gap: 1px; }
+nav a { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .3rem .6rem; border-radius: 6px; color: var(--muted); font-size: .88rem; }
+nav a:hover { background: var(--sunken); color: var(--ink); text-decoration: none; }
+nav a[aria-current="true"] { background: var(--sunken); color: var(--ink); font-weight: 600; }
+.count { display: inline-block; padding: 0 .3em; color: var(--muted); font: 400 .72rem/1.6 var(--mono); vertical-align: middle; }
+.theme { margin-top: auto; align-self: flex-start; display: flex; align-items: center; gap: .45rem; padding: .3rem .6rem; border: 0; border-radius: 6px; background: transparent; cursor: pointer; color: var(--muted); font-size: .82rem; }
+.theme:hover { background: var(--sunken); color: var(--ink); }
+.theme svg { width: 1rem; height: 1rem; }
+main { padding: 3rem clamp(1.1rem, 4vw, 3.5rem) 4rem; max-width: 72rem; width: 100%; }
+section { margin-top: 3.6rem; }
+section:first-child { margin-top: 0; }
+h1 { font: 600 clamp(1.7rem, 3.4vw, 2.3rem)/1.2 var(--mono); letter-spacing: -.03em; }
+h2 { font: 600 1.02rem var(--mono); letter-spacing: -.01em; margin-bottom: .4rem; padding-bottom: .7rem; border-bottom: 1px solid var(--line); }
+h3 { font: 500 .76rem var(--mono); color: var(--muted); margin: 1.2rem 0 .4rem; }
+h4 { font: 500 .8rem var(--mono); margin: .9rem 0 .3rem; }
+h1, h2, h3, h4, .eyebrow { word-spacing: -.22em; }
+.eyebrow { font: 500 .72rem var(--mono); letter-spacing: .04em; color: var(--muted); }
+.lead { color: var(--muted); max-width: 44rem; margin: .7rem 0 1rem; font-size: .9rem; }
+.empty { color: var(--muted); font-size: .9rem; padding: .2rem 0; }
+.label { color: var(--muted); font-size: .82rem; }
+.prose p { max-width: 46rem; margin-bottom: .7rem; white-space: pre-line; }
+.prose p:last-child { margin-bottom: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: .8rem 0 2rem; }
+.chip { display: inline-flex; align-items: center; gap: .35rem; font-size: .8rem; color: var(--muted); }
+.chip code { color: var(--ink); }
+.chip[data-state="dirty"], .chip[data-check="changed"] { color: var(--warn); }
+.chip[data-state="dirty"] code, .chip[data-check="changed"] code { color: inherit; }
+.chip[data-check="match"] code { color: var(--accent); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 1.4rem 2rem; padding: 1.3rem 0; border-top: 1px solid var(--line); }
+.stat { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+.stats.pair { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); border-bottom: 1px solid var(--line); }
+.stat > strong { font: 500 1.55rem/1.25 var(--mono); letter-spacing: -.03em; }
+.stat-label { font-size: .76rem; color: var(--muted); }
+.stat-note { font-size: .78rem; color: var(--muted); margin-top: .3rem; }
+.split { display: block; width: 100%; height: 4px; border-radius: 99px; margin-top: .5rem; background: var(--sunken); }
+.split.tall { height: 4px; }
+.seg[data-state="verified"] { fill: var(--accent); } .seg[data-state="inferred"] { fill: var(--warn); } .seg[data-state="unresolved"] { fill: var(--bad); }
+.legend { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; margin-top: .55rem; font-size: .85rem; }
+.legend li { display: flex; align-items: center; gap: .4rem; }
+.dot { width: .55rem; height: .55rem; flex: none; }
+.lang-0 { fill: var(--c0); } .lang-1 { fill: var(--c1); } .lang-2 { fill: var(--c2); } .lang-3 { fill: var(--c3); } .lang-4 { fill: var(--c4); } .lang-5 { fill: var(--c5); }
+.status { display: inline-flex; align-items: center; gap: .3rem; font: 500 .76rem var(--mono); color: var(--accent); white-space: nowrap; }
+.status::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; }
+.status[data-state="inferred"] { color: var(--warn); }
+.status[data-state="inferred"]::before { background: transparent; border: 2px solid currentColor; }
+.status[data-state="unresolved"] { color: var(--bad); }
+.status[data-state="unresolved"]::before { background: transparent; border: 2px dotted currentColor; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1.5rem 2.5rem; }
+.card { min-width: 0; }
+.card h3 { margin-top: 0; color: var(--ink); font: 600 .86rem var(--sans); word-spacing: normal; }
+.card .lead { font-size: .8rem; margin: .2rem 0 .6rem; }
+.rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .8rem; align-items: baseline; padding: .32rem 0; }
+.rank-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }
+.rank-name code { direction: ltr; unicode-bidi: embed; }
+.rank-value { font: .78rem var(--mono); color: var(--muted); white-space: nowrap; }
+.bar { grid-column: 1 / -1; display: block; width: 100%; height: 2px; border-radius: 99px; background: var(--line); }
+.bar rect { fill: var(--accent); }
+.map { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.map-bar { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .55rem .7rem; border-bottom: 1px solid var(--line); }
+.map-crumbs { display: flex; flex-wrap: wrap; gap: .35rem; min-height: 1.8rem; align-items: center; }
+.map-bar button { padding: .12rem .6rem; border: 1px solid var(--line-strong); border-radius: 6px; background: transparent; cursor: pointer; font: .76rem var(--mono); color: var(--muted); }
+.map-bar button:hover { border-color: var(--accent); color: var(--accent); }
+.map-canvas { overflow: auto; max-height: 44rem; padding: .4rem; background: var(--sunken); }
+.map-canvas svg { display: block; }
+.map-note { padding: 1.2rem; color: var(--muted); }
+.edge { fill: none; stroke: var(--line-strong); opacity: .75; transition: opacity .12s; }
+.edge.back { stroke: var(--warn); opacity: .6; }
+.edge.soft { stroke-dasharray: 4 4; }
+.arrow { fill: var(--line-strong); }
+.node { cursor: pointer; transition: opacity .12s; }
+.node rect { fill: var(--surface); stroke: var(--line-strong); }
+.node text { font: 11.5px var(--mono); fill: var(--ink); }
+.node .badge { fill: var(--muted); font-size: 10.5px; }
+.node.dir rect { fill: var(--surface); stroke: var(--accent); }
+.node.dir text { fill: var(--accent); font-weight: 500; }
+.node.more rect { stroke-dasharray: 4 3; fill: var(--sunken); }
+.node.more text { fill: var(--muted); }
+.node:hover rect, .node:focus rect { stroke: var(--accent); stroke-width: 1.5; }
+.node:focus { outline: none; }
+.caption { font: 500 11px var(--mono); fill: var(--muted); }
+.hl .node:not(.on) { opacity: .28; }
+.hl .edge:not(.on) { opacity: .1; }
+.hl .edge.on { stroke: var(--accent); opacity: 1; }
+.modules { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr)); gap: .6rem; }
+.module { text-align: left; padding: .7rem .85rem .75rem; border: 1px solid var(--line); border-radius: var(--radius); background: transparent; cursor: pointer; display: grid; gap: .1rem; }
+.module strong { font: 500 .88rem var(--mono); }
+.module span { font-size: .78rem; color: var(--muted); }
+.module .bar { margin-top: .4rem; }
+.module:hover { border-color: var(--accent); }
+.module[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+details > summary { cursor: pointer; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: ""; flex: none; display: inline-block; width: .45rem; height: .45rem; margin-right: .6rem; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg) translateY(-1px); transition: transform .12s; }
+details[open] > summary::before { transform: rotate(45deg) translate(-1px, -1px); }
+.screen, .group { border-bottom: 1px solid var(--line); }
+.screen > summary, .group > summary { padding: .7rem 0; font-weight: 600; }
+.group > summary { font-weight: 500; }
+.controls { padding: 0 0 1rem 1.05rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .6rem; }
+.controls li { border: 1px solid var(--line); border-radius: var(--radius); padding: .8rem .9rem; display: flex; flex-direction: column; gap: .35rem; }
+.controls strong { display: inline-block; align-self: flex-start; padding: .05rem .55rem; border-radius: 5px; background: var(--sunken); font: 500 .8rem var(--mono); }
+.controls p { font-size: .92rem; }
+.evidence { font-size: .82rem; color: var(--muted); }
+.columns { padding: 0 0 1rem 1.05rem; columns: 20rem; column-gap: 1.5rem; font-size: .86rem; }
+.columns li { break-inside: avoid; padding: .1rem 0; }
+.tour-list { position: relative; display: grid; gap: 0; }
+.tour-step { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .8rem; position: relative; padding: 1rem 0; border-bottom: 1px solid var(--line); }
+.step-number { font: 500 .8rem/1.9 var(--mono); color: var(--accent); }
+.step-body { min-width: 0; }
+.step-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; margin-bottom: .3rem; }
+.step-title { font-size: .96rem; }
+.step-head code { color: var(--muted); }
+.step-body .prose { margin: .3rem 0 .5rem; }
+.step-body ul { font-size: .88rem; }
+.sha { margin-top: .6rem; font-size: .72rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.focus-controls { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .6rem; }
+.focus-controls button { padding: .22rem .7rem; border: 1px solid var(--line-strong); border-radius: 6px; background: transparent; cursor: pointer; font-size: .82rem; }
+.focus-controls button:hover { border-color: var(--accent); }
+.focus-controls button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.focus-nodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .6rem; }
+.focus-nodes li, .cards > li { border: 1px solid var(--line); border-radius: var(--radius); padding: .75rem .9rem; }
+.focus-nodes p { margin-top: .35rem; font-size: .9rem; }
+.cards { display: grid; gap: .6rem; }
+.cards ul { margin-top: .3rem; font-size: .88rem; }
+.method code { padding: .1rem .45rem; border-radius: 5px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.change { font: 600 .76rem var(--mono); padding: .1rem .5rem; border-radius: 5px; background: var(--sunken); }
+.change[data-kind="added"] { background: var(--accent-soft); color: var(--accent); }
+.change[data-kind="deleted"] { background: var(--bad-soft); color: var(--bad); }
+.change[data-kind="modified"], .change[data-kind="renamed"] { background: var(--warn-soft); color: var(--warn); }
+select { padding: .25rem .5rem; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); }
+.callout { padding: .1rem 0 .1rem .8rem; border-left: 2px solid var(--line-strong); margin: .8rem 0; }
+.callout[data-tone="ok"] { border-left-color: var(--accent); }
+.callout[data-tone="warn"] { border-left-color: var(--warn); color: var(--warn); }
+#audit ul, #changes ul ul { font-size: .9rem; }
+#audit li { padding: .25rem 0; }
+.filter-bar { display: flex; gap: .7rem; align-items: center; flex-wrap: wrap; margin: .6rem 0 .7rem; }
+#search { flex: 1 1 18rem; max-width: 28rem; padding: .45rem .75rem; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); font: .84rem var(--mono); }
+#module-filter { font-size: .85rem; color: var(--muted); }
+#clear-module { padding: .15rem .6rem; border: 1px solid var(--line-strong); border-radius: 6px; background: transparent; cursor: pointer; font-size: .8rem; }
+.file-list { border-top: 1px solid var(--line); }
+.file-list > .empty { border: 0; }
+.file { border-bottom: 1px solid var(--line); }
+.file > summary { display: flex; align-items: baseline; gap: .15rem .5rem; flex-wrap: wrap; padding: .42rem .3rem; }
+.file > summary:hover { background: var(--sunken); }
+.file[open] > summary { background: var(--sunken); }
+.file:target > summary { box-shadow: inset 4px 0 0 var(--accent); background: var(--accent-soft); }
+.path { font: .84rem var(--mono); }
+.degree { margin-left: auto; font: .76rem var(--mono); color: var(--muted); white-space: nowrap; }
+.detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0 2rem; padding: .2rem .3rem 1rem 1.35rem; font-size: .86rem; }
+.detail > div { min-width: 0; }
+.detail li { padding: .14rem 0; }
+.detail .empty { font-size: .84rem; }
+.history li { display: flex; flex-wrap: wrap; gap: .2rem .7rem; align-items: baseline; padding: .45rem 0; border-bottom: 1px solid var(--line); }
+.history code { color: var(--accent); }
+.history time { margin-left: auto; font-family: var(--mono); }
+footer { margin-top: 4rem; color: var(--muted); font-size: .78rem; }
+@media (max-width: 880px) {
+  .shell { display: block; }
+  .side { position: sticky; z-index: 5; height: auto; flex-direction: row; align-items: center; gap: .8rem; padding: .5rem .8rem; border-bottom: 1px solid var(--line); background: var(--bg); overflow: visible; }
+  .side-repo { display: none; }
+  .brand span { display: none; }
+  nav { flex-direction: row; overflow-x: auto; flex: 1; scrollbar-width: none; }
+  nav a { white-space: nowrap; }
+  .theme { margin: 0; } .theme span { display: none; }
+  html { scroll-padding-top: 4rem; }
+  .detail { padding-left: 1rem; }
+}
+@media print {
+  .side, .map-bar, .filter-bar { display: none; }
+  .shell { display: block; }
+  body { background: #fff; }
+  .map-canvas { max-height: none; overflow: visible; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+.chart { margin: 1.2rem 0; padding: 1rem 1.1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.chart-takeaway { margin: 0 0 .7rem; color: var(--ink); font: 600 1rem/1.4 var(--sans); }
+.chart-svg { display: block; width: 100%; max-width: 720px; height: auto; overflow: visible; }
+.chart[data-chart="stacked"] .chart-svg { max-width: 640px; }
+.chart-label, .chart-value, .chart-axis, .point-label { fill: var(--muted); font: 11px var(--sans); }
+.cell-label { fill: var(--ink); font: 600 11px var(--sans); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.chart-value { fill: var(--ink); font-family: var(--mono); }
+.chart-grid { stroke: var(--line); stroke-width: 1; }
+.chart-hot { fill: var(--warn-soft); stroke: var(--line-strong); stroke-dasharray: 3 3; }
+.chart-note { margin: .5rem 0 0; color: var(--muted); font-size: .8rem; }
+.chart-data { margin-top: .6rem; font-size: .82rem; }
+.chart-data summary { cursor: pointer; color: var(--muted); }
+.chart-data table { width: 100%; border-collapse: collapse; margin-top: .4rem; }
+.chart-data th, .chart-data td { padding: .2rem .5rem; border-bottom: 1px solid var(--line); text-align: left; }
+.swatch[data-tone="accent"], .mark[data-tone="accent"] { fill: var(--accent); }
+.swatch[data-tone="warn"], .mark[data-tone="warn"] { fill: var(--warn); }
+.swatch[data-tone="bad"], .mark[data-tone="bad"] { fill: var(--bad); }
+.swatch[data-tone="c0"], .mark[data-tone="c0"] { fill: var(--c0); }
+.swatch[data-tone="c1"], .mark[data-tone="c1"] { fill: var(--c1); }
+.swatch[data-tone="c2"], .mark[data-tone="c2"] { fill: var(--c2); }
+.swatch[data-tone="c3"], .mark[data-tone="c3"] { fill: var(--c3); }
+.swatch[data-tone="c4"], .mark[data-tone="c4"] { fill: var(--c4); }
+.swatch[data-tone="c5"], .mark[data-tone="c5"] { fill: var(--c5); }
+.mark { transition: opacity .15s; }
+.mark:hover { opacity: .82; }
+.mark[data-select-module] { cursor: pointer; }
+.mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chart a:focus-visible { outline: none; }
+.chart a:focus-visible > .mark, .mark:focus-visible { stroke: var(--ink); stroke-width: 2px; paint-order: stroke; }
+.chart a:focus-visible > .mark { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mark[data-origin] { transform-box: fill-box; }
+.mark[data-origin="left"] { transform-origin: left center; }
+.mark[data-origin="bottom"] { transform-origin: center bottom; }
+.chart.is-playing .mark[data-origin="left"] { animation: chart-grow-x .3s ease-out backwards; }
+.chart.is-playing .mark[data-origin="bottom"] { animation: chart-grow-y .3s ease-out backwards; }
+.chart.is-playing .mark:not([data-origin]) { animation: chart-fade .3s ease-out backwards; }
+@keyframes chart-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes chart-grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes chart-fade { from { opacity: 0; } to { opacity: 1; } }
+#chart-tip { position: fixed; z-index: 10; max-width: 20rem; padding: .3rem .55rem; background: var(--ink); color: var(--bg); border-radius: 6px; font: 12px/1.4 var(--sans); pointer-events: none; transform: translate(-50%, -100%); }
+@media (max-width: 600px) { .chart { overflow-x: auto; } .chart-svg { min-width: 520px; } }
+@media (prefers-reduced-motion: reduce) { .chart .mark { animation: none !important; transition: none !important; } }
+</style>
+<body>
+<div class="shell" data-t-symbols="Symbols" data-t-imports="Imports" data-t-importedby="Imported by" data-t-packages="External packages" data-t-line="line" data-t-nosymbols="No extracted symbols." data-t-noimports="No recorded imports." data-t-noimporters="No recorded importers." data-t-nopackages="No recorded external packages." data-t-all="All modules" data-t-module="Module: " data-t-close="Close" data-t-more="more files" data-t-files="files" data-t-isolated="No connections" data-t-none="No resolved imports between these files.">
+  <aside class="side">
+    <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 20V12a9 9 0 0 1 18 0v8"/><path d="M8 20v-7a4 4 0 0 1 8 0v7"/></svg><span>ARCHE</span></div>
+    <div class="side-repo">jaffle_shop_duckdb</div>
+    <nav aria-label="Report sections"><a href="#overview">Overview</a><a href="#key-files">Key files</a><a href="#dependency-map">Dependency map</a><a href="#modules">Modules <span class="count">7</span></a><a href="#tour">Tour</a><a href="#gaps">Gaps</a><a href="#file-references">SQL file references</a><a href="#config-references">Configuration references <span class="count">5</span></a><a href="#tables">Tables</a><a href="#files">Dependencies <span class="count">10</span></a><a href="#changes">Changes</a><a href="#audit">Audit</a><a href="#history">History</a><a href="#excluded">Excluded files <span class="count">26</span></a></nav>
+    <button type="button" class="theme" id="theme" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span>Theme</span></button>
+  </aside>
+  <main>
+    <section id="overview">
+      <span class="eyebrow">Arche · Repository report</span>
+      <h1>jaffle_shop_duckdb</h1>
+      <div class="chips"><span class="chip">Commit <code title="20cc904370818ceab08cf19f8fd196e9e81def88">20cc904370</code></span><span class="chip" data-state="clean">worktree clean</span><span class="chip" data-check="match">Git status comparison <code>match</code></span></div>
+      <div class="stats" title="10 parsed files · 26 excluded · 10 verified · 0 inferred · 3 unresolved"><div class="stat"><span class="stat-label">Parsed files</span><strong>10</strong></div><div class="stat"><span class="stat-label">Lines</span><strong>463</strong></div><div class="stat"><span class="stat-label">Symbols</span><strong>0</strong></div><div class="stat"><span class="stat-label">External packages</span><strong>3</strong></div><div class="stat"><span class="stat-label">Excluded</span><strong>26</strong></div></div><div class="stats pair"><div class="stat"><span class="stat-label">Dependencies</span><strong>13</strong><svg class="split" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="seg" data-state="verified" x="0.0" width="76.92" height="6"/><rect class="seg" data-state="inferred" x="76.92" width="0.0" height="6"/><rect class="seg" data-state="unresolved" x="76.92" width="23.08" height="6"/></svg><span class="stat-note">10 <span class="status" data-state="verified">verified</span> · 0 <span class="status" data-state="inferred">inferred</span> · 3 <span class="status" data-state="unresolved">unresolved</span></span></div><div class="stat"><span class="stat-label">Languages by lines</span><svg class="split tall" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="lang-0" x="0.0" width="57.88" height="8"/><rect class="lang-1" x="57.88" width="42.12" height="8"/></svg><ul class="legend"><li><svg class="dot lang-0" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4"/></svg>yaml <span class="label">58%</span></li><li><svg class="dot lang-1" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4"/></svg>sql <span class="label">42%</span></li></ul></div></div>
+      <figure class="chart" data-chart="stacked"><figcaption class="chart-takeaway">77% of 13 links were verified statically; 23% are unresolved</figcaption><svg class="chart-svg" viewBox="0 0 640 72" role="img" aria-labelledby="c1-t c1-d"><title id="c1-t">Evidence status of dependencies</title><desc id="c1-d">verified: 10; inferred: 0; unresolved: 3</desc><rect class="mark" data-tone="accent" x="0" y="0" width="492.3" height="40" data-origin="left" tabindex="0" data-tip="verified: 10" aria-label="verified: 10"/><rect class="mark" data-tone="bad" x="492.3" y="0" width="147.7" height="40" data-origin="left" tabindex="0" data-tip="unresolved: 3" aria-label="unresolved: 3"/><rect class="swatch" data-tone="accent" x="0" y="45" width="10" height="10"/><text class="chart-label" x="14" y="54">verified 76.9%</text><rect class="swatch" data-tone="bad" x="213" y="45" width="10" height="10"/><text class="chart-label" x="227" y="54">unresolved 23.1%</text></svg><details class="chart-data"><summary>Show data</summary><table><thead><tr><th>Status</th><th>Links</th></tr></thead><tbody><tr><td>verified</td><td>10</td></tr><tr><td>inferred</td><td>0</td></tr><tr><td>unresolved</td><td>3</td></tr></tbody></table></details></figure>
+    </section>
+    <section id="key-files"><h2>Key files</h2><p class="lead">Where to start reading. Ranked from the static import graph.</p><figure class="chart" data-chart="scatter"><figcaption class="chart-takeaway">File size and importers</figcaption><svg class="chart-svg" viewBox="0 0 640 276" role="img" aria-labelledby="c2-t c2-d"><title id="c2-t">File size and importers</title><desc id="c2-d">models/staging/stg_payments.sql: 25 · 3; models/staging/stg_orders.sql: 23 · 3; models/staging/stg_customers.sql: 22 · 2; models/customers.sql: 69 · 1; models/orders.sql: 56 · 1; +1 more items</desc><line class="chart-grid" x1="48" y1="28" x2="48" y2="232"/><text class="chart-axis" x="48" y="246" text-anchor="middle">0</text><line class="chart-grid" x1="144.7" y1="28" x2="144.7" y2="232"/><text class="chart-axis" x="144.7" y="246" text-anchor="middle">20</text><line class="chart-grid" x1="241.3" y1="28" x2="241.3" y2="232"/><text class="chart-axis" x="241.3" y="246" text-anchor="middle">40</text><line class="chart-grid" x1="338" y1="28" x2="338" y2="232"/><text class="chart-axis" x="338" y="246" text-anchor="middle">60</text><line class="chart-grid" x1="434.7" y1="28" x2="434.7" y2="232"/><text class="chart-axis" x="434.7" y="246" text-anchor="middle">80</text><line class="chart-grid" x1="531.3" y1="28" x2="531.3" y2="232"/><text class="chart-axis" x="531.3" y="246" text-anchor="middle">100</text><line class="chart-grid" x1="628" y1="28" x2="628" y2="232"/><text class="chart-axis" x="628" y="246" text-anchor="middle">120</text><line class="chart-grid" x1="48" y1="232" x2="628" y2="232"/><text class="chart-axis" x="42" y="236" text-anchor="end">0</text><line class="chart-grid" x1="48" y1="164" x2="628" y2="164"/><text class="chart-axis" x="42" y="168" text-anchor="end">1</text><line class="chart-grid" x1="48" y1="96" x2="628" y2="96"/><text class="chart-axis" x="42" y="100" text-anchor="end">2</text><line class="chart-grid" x1="48" y1="28" x2="628" y2="28"/><text class="chart-axis" x="42" y="32" text-anchor="end">3</text><text class="chart-axis" x="628" y="260" text-anchor="end">Lines</text><text class="chart-axis" x="0" y="12">Imported by (files)</text><g aria-hidden="true"><circle class="mark" data-tone="accent" cx="574.8" cy="232" r="3"/><circle class="mark" data-tone="accent" cx="212.3" cy="232" r="3"/><circle class="mark" data-tone="accent" cx="381.5" cy="164" r="3"/><circle class="mark" data-tone="accent" cx="318.7" cy="164" r="3"/><circle class="mark" data-tone="accent" cx="454" cy="232" r="3"/><circle class="mark" data-tone="accent" cx="207.5" cy="232" r="3"/><circle class="mark" data-tone="accent" cx="154.3" cy="96" r="3"/><circle class="mark" data-tone="accent" cx="159.2" cy="28" r="3"/><circle class="mark" data-tone="accent" cx="168.8" cy="28" r="3"/><circle class="mark" data-tone="accent" cx="86.7" cy="232" r="3"/></g></svg><details class="chart-data"><summary>Show data</summary><table><thead><tr><th>File</th><th>Lines · importers</th></tr></thead><tbody><tr><td>models/staging/stg_payments.sql</td><td>25 · 3</td></tr><tr><td>models/staging/stg_orders.sql</td><td>23 · 3</td></tr><tr><td>models/staging/stg_customers.sql</td><td>22 · 2</td></tr><tr><td>models/customers.sql</td><td>69 · 1</td></tr><tr><td>models/orders.sql</td><td>56 · 1</td></tr><tr><td>The 5 highest points are listed</td><td></td></tr></tbody></table></details></figure><div class="card-grid"><div class="card"><h3>Entry point candidates</h3><p class="lead">Nothing imports these files, and they import others. Tests are left out.</p><ul class="rank"><li><span class="rank-name"><a href="#file-5"><code>models/staging/schema.yml</code></a></span><span class="rank-value">3 imports</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="100.0" height="4"/></svg></li><li><span class="rank-name"><a href="#file-4"><code>models/schema.yml</code></a></span><span class="rank-value">2 imports</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="66.7" height="4"/></svg></li></ul></div><div class="card"><h3>Most depended on</h3><p class="lead">Changes here reach the most files.</p><ul class="rank"><li><span class="rank-name"><a href="#file-7"><code>models/staging/stg_orders.sql</code></a></span><span class="rank-value">3 importers</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="100.0" height="4"/></svg></li><li><span class="rank-name"><a href="#file-8"><code>models/staging/stg_payments.sql</code></a></span><span class="rank-value">3 importers</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="100.0" height="4"/></svg></li><li><span class="rank-name"><a href="#file-6"><code>models/staging/stg_customers.sql</code></a></span><span class="rank-value">2 importers</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="66.7" height="4"/></svg></li><li><span class="rank-name"><a href="#file-2"><code>models/customers.sql</code></a></span><span class="rank-value">1 importers</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="33.3" height="4"/></svg></li><li><span class="rank-name"><a href="#file-3"><code>models/orders.sql</code></a></span><span class="rank-value">1 importers</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="33.3" height="4"/></svg></li></ul></div><div class="card"><h3>Largest files</h3><p class="lead">Most lines among parsed files.</p><ul class="rank"><li><span class="rank-name"><a href="#file-0"><code>.github/workflows/validate_on_platforms.yml</code></a></span><span class="rank-value">109 lines</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="100.0" height="4"/></svg></li><li><span class="rank-name"><a href="#file-4"><code>models/schema.yml</code></a></span><span class="rank-value">84 lines</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="77.1" height="4"/></svg></li><li><span class="rank-name"><a href="#file-2"><code>models/customers.sql</code></a></span><span class="rank-value">69 lines</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="63.3" height="4"/></svg></li><li><span class="rank-name"><a href="#file-3"><code>models/orders.sql</code></a></span><span class="rank-value">56 lines</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="51.4" height="4"/></svg></li><li><span class="rank-name"><a href="#file-1"><code>dbt_project.yml</code></a></span><span class="rank-value">34 lines</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="31.2" height="4"/></svg></li><li><span class="rank-name"><a href="#file-5"><code>models/staging/schema.yml</code></a></span><span class="rank-value">33 lines</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="30.3" height="4"/></svg></li><li><span class="rank-name"><a href="#file-8"><code>models/staging/stg_payments.sql</code></a></span><span class="rank-value">25 lines</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="22.9" height="4"/></svg></li><li><span class="rank-name"><a href="#file-7"><code>models/staging/stg_orders.sql</code></a></span><span class="rank-value">23 lines</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="21.1" height="4"/></svg></li></ul></div></div></section><section id="dependency-map"><h2>Dependency map</h2><p class="lead">An arrow from A to B means A imports B. Select a folder to open it, or a file to jump to its details.</p><div id="map" class="map" hidden><div class="map-bar"><div class="map-crumbs" data-map-crumbs></div><button type="button" data-map-reset>Reset</button></div><div class="map-canvas" data-map-canvas tabindex="0"></div></div><noscript><p class="empty">The dependency map needs JavaScript.</p></noscript></section><section id="modules"><h2>Module map</h2><p class="lead">Select a module to explore its parsed files. Excluded counts include unsupported files.</p><figure class="chart" data-chart="treemap"><figcaption class="chart-takeaway">The top 3 modules hold 100% of the code</figcaption><svg class="chart-svg" viewBox="0 0 640 260" role="img" aria-labelledby="c3-t c3-d"><title id="c3-t">Code lines by module</title><desc id="c3-d">models: 312 lines; .github: 109 lines; .: 42 lines</desc><rect class="mark" data-tone="c0" x="0" y="0" width="431.3" height="260" tabindex="0" data-tip="models: 312 lines" aria-label="models: 312 lines" data-select-module="models" role="button"/><text class="cell-label" x="6" y="14">models</text><rect class="mark" data-tone="c1" x="431.3" y="0" width="208.7" height="187.7" tabindex="0" data-tip=".github: 109 lines" aria-label=".github: 109 lines" data-select-module=".github" role="button"/><text class="cell-label" x="437.3" y="14">.github</text><rect class="mark" data-tone="c2" x="431.3" y="187.7" width="208.7" height="72.3" tabindex="0" data-tip=".: 42 lines" aria-label=".: 42 lines" data-select-module="." role="button"/><text class="cell-label" x="437.3" y="201.7">.</text></svg><details class="chart-data"><summary>Show data</summary><table><thead><tr><th>Module</th><th>Lines</th></tr></thead><tbody><tr><td>models</td><td>312 lines</td></tr><tr><td>.github</td><td>109 lines</td></tr><tr><td>.</td><td>42 lines</td></tr></tbody></table></details></figure><div class="modules"><button type="button" class="module" data-select-module="."><strong>.</strong><span>2 parsed · 13 excluded</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="13.3" height="4"/></svg></button><button type="button" class="module" data-select-module=".github"><strong>.github</strong><span>1 parsed · 1 excluded</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="6.7" height="4"/></svg></button><button type="button" class="module" data-select-module=".vscode"><strong>.vscode</strong><span>0 parsed · 1 excluded</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="0.0" height="4"/></svg></button><button type="button" class="module" data-select-module="etc"><strong>etc</strong><span>0 parsed · 2 excluded</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="0.0" height="4"/></svg></button><button type="button" class="module" data-select-module="images"><strong>images</strong><span>0 parsed · 3 excluded</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="0.0" height="4"/></svg></button><button type="button" class="module" data-select-module="models"><strong>models</strong><span>7 parsed · 2 excluded</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="46.7" height="4"/></svg></button><button type="button" class="module" data-select-module="seeds"><strong>seeds</strong><span>0 parsed · 4 excluded</span><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="0.0" height="4"/></svg></button></div></section><section id="tour"><h2>Evidence tour</h2><p class="empty">No tour available for this snapshot.</p></section><section id="gaps"><h2>Gaps</h2><p class="lead">What the scan could not settle</p><p class="empty">No gaps: the scan settled every import, reference and request.</p></section><section id="file-references"><h2>SQL file references</h2><p class="lead">A reference is a SQL file path written as text in a parsed Python or YAML file. Includes inside SQL are not read, so a file listed here may still be used. Open a SQL file under File dependencies to see what names it. Which operator or task runs it is not read.</p><h3>SQL files with no static reference <span class="count">5</span></h3><details class="group"><summary><code>models/staging/</code> <span class="count">3</span></summary><ul class="columns"><li><a href="#file-6"><code>models/staging/stg_customers.sql</code></a></li><li><a href="#file-7"><code>models/staging/stg_orders.sql</code></a></li><li><a href="#file-8"><code>models/staging/stg_payments.sql</code></a></li></ul></details><details class="group"><summary><code>models/</code> <span class="count">2</span></summary><ul class="columns"><li><a href="#file-2"><code>models/customers.sql</code></a></li><li><a href="#file-3"><code>models/orders.sql</code></a></li></ul></details></section><section id="config-references"><h2>Configuration references</h2><p class="lead">Paths that Docker Compose, GitHub Actions, Helm chart and dbt files write, and files Terraform or Python reads, grouped by the key or function that holds them. A folder links to its action.yml, Chart.yaml or dbt_project.yml when present, else to its first parsed file. A path_value entry is a value in a YAML file no schema describes that names an existing file; it is inferred. Remote images, actions, charts and packages are listed with the external packages.</p><details class="group"><summary><code>dbt:models.name</code> <span class="count">5</span></summary><ul><li><a href="#file-4"><code>models/schema.yml</code></a> → <a href="#file-2"><code>models/customers.sql</code></a> · <code>models/schema.yml:4</code></li><li><a href="#file-4"><code>models/schema.yml</code></a> → <a href="#file-3"><code>models/orders.sql</code></a> · <code>models/schema.yml:32</code></li><li><a href="#file-5"><code>models/staging/schema.yml</code></a> → <a href="#file-6"><code>models/staging/stg_customers.sql</code></a> · <code>models/staging/schema.yml:4</code></li><li><a href="#file-5"><code>models/staging/schema.yml</code></a> → <a href="#file-7"><code>models/staging/stg_orders.sql</code></a> · <code>models/staging/schema.yml:11</code></li><li><a href="#file-5"><code>models/staging/schema.yml</code></a> → <a href="#file-8"><code>models/staging/stg_payments.sql</code></a> · <code>models/staging/schema.yml:23</code></li></ul></details></section><section id="tables"><h2>Tables</h2><p class="lead">A table is external when no scanned SQL file writes it. Only table names written in SQL files are read. SQL inside Python, default schemas and tables inside views are not, so a table listed here may still be made in this repository. Open a SQL file under File dependencies to see which files read what it writes.</p><h3>Column lineage <span class="count">5</span></h3><p>SQL statements 5 · parsed 5</p><p>Column lineage reads only SELECT statements in SQL files. It does not follow SQL inside views or Python, names changed by ALTER, PIVOT, or macro output.</p><p>An inferred link needs checking before you rely on it.</p><p class="empty"><code>{{…}}</code> stands for a name part set at run time (a template).</p><h3>Columns not followed <span class="count">6</span></h3><details class="group"><summary>Tables not matched <code>table_target_skipped</code> <span class="count">3</span></summary><ul class="columns"><li><code>{{ ref(&#x27;raw_customers&#x27;) }}</code> · <code>{{…}}.stg_customers</code> · source <code>{{ ref(&#x27;raw_customers&#x27;) }}</code> · <a href="#file-6"><code>models/staging/stg_customers.sql</code></a>:7</li><li><code>{{ ref(&#x27;raw_orders&#x27;) }}</code> · <code>{{…}}.stg_orders</code> · source <code>{{ ref(&#x27;raw_orders&#x27;) }}</code> · <a href="#file-7"><code>models/staging/stg_orders.sql</code></a>:7</li><li><code>{{ ref(&#x27;raw_payments&#x27;) }}</code> · <code>{{…}}.stg_payments</code> · source <code>{{ ref(&#x27;raw_payments&#x27;) }}</code> · <a href="#file-8"><code>models/staging/stg_payments.sql</code></a>:7</li></ul></details><details class="group"><summary>SELECT * from tables with unknown columns <code>unknown_star</code> <span class="count">3</span></summary><ul class="columns"><li><code>*</code> · <code>{{…}}.stg_customers</code> · <a href="#file-6"><code>models/staging/stg_customers.sql</code></a>:7</li><li><code>*</code> · <code>{{…}}.stg_orders</code> · <a href="#file-7"><code>models/staging/stg_orders.sql</code></a>:7</li><li><code>*</code> · <code>{{…}}.stg_payments</code> · <a href="#file-8"><code>models/staging/stg_payments.sql</code></a>:7</li></ul></details><h3>dbt model tables <span class="count">5</span></h3><p>A dbt model&#x27;s schema is chosen by the target at run time, so links from other SQL and from data to a model table are inferred.</p><details class="group table-data" id="table----customers-466948"><summary><code>{{…}}.customers</code> <span class="badge" data-tone="ok">dbt</span> <span class="label">This table has basic information about a customer, as well as some derived facts based on a customer&#x27;s orders</span></summary><p>Written by: <a href="#file-2"><code>models/customers.sql</code></a></p><p>Read by: none scanned</p><p>Model file: <a href="#file-2"><code>models/customers.sql</code></a> · Documented in: <a href="#file-4"><code>models/schema.yml</code></a>:4</p><table class="data-columns docs-columns"><thead><tr><th>Column</th><th>Documented type</th><th>Data type</th><th>Description</th><th>Tests</th><th>Null</th><th>Distinct</th><th>Range</th><th>Shape</th></tr></thead><tbody><tr><td><code>customer_id</code> </td><td></td><td></td><td>This is a unique identifier for a customer</td><td><code>unique</code>, <code>not_null</code></td><td></td><td></td><td></td><td></td></tr><tr><td><code>first_name</code> </td><td></td><td></td><td>Customer&#x27;s first name. PII.</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td><code>last_name</code> </td><td></td><td></td><td>Customer&#x27;s last name. PII.</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td><code>first_order</code> </td><td></td><td></td><td>Date (UTC) of a customer&#x27;s first order</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td><code>most_recent_order</code> </td><td></td><td></td><td>Date (UTC) of a customer&#x27;s most recent order</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td><code>number_of_orders</code> </td><td></td><td></td><td>Count of the number of orders a customer has placed</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td><code>total_order_amount</code> </td><td></td><td></td><td>Total value (AUD) of a customer&#x27;s orders</td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table><details class="group column-lineage"><summary>Column lineage <span class="count">7</span></summary><table class="data-columns"><thead><tr><th>Column</th><th>Sources</th><th>Kind</th><th>Expression</th><th>Status</th><th>Evidence</th></tr></thead><tbody><tr><td><details id="column-0"><summary><code>customer_id</code></summary><p class="label">If this column is removed</p><p class="empty">No downstream column or use found.</p><p><a href="map.html#col/%7B%7D.customers.customer_id/down">Show the path on the map</a></p></details></td><td><a href="#column-12"><code>{{…}}.stg_customers.customer_id</code></a></td><td><span class="badge" data-kind="direct">direct</span></td><td><code>*</code></td><td><span class="status" data-state="inferred">inferred</span></td><td><a href="#file-2"><code>models/customers.sql</code></a>:69</td></tr><tr><td><details id="column-1"><summary><code>customer_lifetime_value</code></summary><p class="label">If this column is removed</p><p class="empty">No downstream column or use found.</p><p><a href="map.html#col/%7B%7D.customers.customer_lifetime_value/down">Show the path on the map</a></p></details></td><td><a href="#column-19"><code>{{…}}.stg_payments.amount</code></a></td><td><span class="badge" data-kind="aggregate">aggregate</span></td><td><code>*</code></td><td><span class="status" data-state="inferred">inferred</span></td><td><a href="#file-2"><code>models/customers.sql</code></a>:69</td></tr><tr><td><details id="column-2"><summary><code>first_name</code></summary><p class="label">If this column is removed</p><p class="empty">No downstream column or use found.</p><p><a href="map.html#col/%7B%7D.customers.first_name/down">Show the path on the map</a></p></details></td><td><a href="#column-13"><code>{{…}}.stg_customers.first_name</code></a></td><td><span class="badge" data-kind="direct">direct</span></td><td><code>*</code></td><td><span class="status" data-state="inferred">inferred</span></td><td><a href="#file-2"><code>models/customers.sql</code></a>:69</td></tr><tr><td><details id="column-3"><summary><code>first_order</code></summary><p class="label">If this column is removed</p><p class="empty">No downstream column or use found.</p><p><a href="map.html#col/%7B%7D.customers.first_order/down">Show the path on the map</a></p></details></td><td><a href="#column-16"><code>{{…}}.stg_orders.order_date</code></a></td><td><span class="badge" data-kind="aggregate">aggregate</span></td><td><code>*</code></td><td><span class="status" data-state="inferred">inferred</span></td><td><a href="#file-2"><code>models/customers.sql</code></a>:69</td></tr><tr><td><details id="column-4"><summary><code>last_name</code></summary><p class="label">If this column is removed</p><p class="empty">No downstream column or use found.</p><p><a href="map.html#col/%7B%7D.customers.last_name/down">Show the path on the map</a></p></details></td><td><a href="#column-14"><code>{{…}}.stg_customers.last_name</code></a></td><td><span class="badge" data-kind="direct">direct</span></td><td><code>*</code></td><td><span class="status" data-state="inferred">inferred</span></td><td><a href="#file-2"><code>models/customers.sql</code></a>:69</td></tr><tr><td><details id="column-5"><summary><code>most_recent_order</code></summary><p class="label">If this column is removed</p><p class="empty">No downstream column or use found.</p><p><a href="map.html#col/%7B%7D.customers.most_recent_order/down">Show the path on the map</a></p></details></td><td><a href="#column-16"><code>{{…}}.stg_orders.order_date</code></a></td><td><span class="badge" data-kind="aggregate">aggregate</span></td><td><code>*</code></td><td><span class="status" data-state="inferred">inferred</span></td><td><a href="#file-2"><code>models/customers.sql</code></a>:69</td></tr><tr><td><details id="column-6"><summary><code>number_of_orders</code></summary><p class="label">If this column is removed</p><p class="empty">No downstream column or use found.</p><p><a href="map.html#col/%7B%7D.customers.number_of_orders/down">Show the path on the map</a></p></details></td><td><a href="#column-17"><code>{{…}}.stg_orders.order_id</code></a></td><td><span class="badge" data-kind="aggregate">aggregate</span></td><td><code>*</code></td><td><span class="status" data-state="inferred">inferred</span></td><td><a href="#file-2"><code>models/customers.sql</code></a>:69</td></tr></tbody></table><p class="label">Columns used to build this table</p><span class="badge" data-kind="join_key">join_key</span> <a href="#column-12"><code>{{…}}.stg_customers.customer_id</code></a>, <span class="badge" data-kind="group_key">group_key</span> <a href="#column-15"><code>{{…}}.stg_orders.customer_id</code></a>, <span class="badge" data-kind="join_key">join_key</span> <a href="#column-15"><code>{{…}}.stg_orders.customer_id</code></a>, <span class="badge" data-kind="join_key">join_key</span> <a href="#column-17"><code>{{…}}.stg_orders.order_id</code></a>, <span class="badge" data-kind="join_key">join_key</span> <a href="#column-20"><code>{{…}}.stg_payments.order_id</code></a></details></details><details class="group table-data" id="table----orders-134425"><summary><code>{{…}}.orders</code> <span class="badge" data-tone="ok">dbt</span> <span class="label">This table has basic information about orders, as well as some derived facts based on payments</span></summary><p>Written by: <a href="#file-3"><code>models/orders.sql</code></a></p><p>Read by: none scanned</p><p>Model file: <a href="#file-3"><code>models/orders.sql</code></a> · Documented in: <a href="#file-4"><code>models/schema.yml</code></a>:32</p><table class="data-columns docs-columns"><thead><tr><th>Column</th><th>Documented type</th><th>Data type</th><th>Description</th><th>Tests</th><th>Null</th><th>Distinct</th><th>Range</th><th>Shape</th></tr></thead><tbody><tr><td><code>order_id</code> </td><td></td><td></td><td>This is a unique identifier for an order</td><td><code>unique</code>, <code>not_null</code></td><td></td><td></td><td></td><td></td></tr><tr><td><code>customer_id</code> </td><td></td><td></td><td>Foreign key to the customers table</td><td><code>not_null</code>, <code>relationships</code> → <code>customers</code>.<code>customer_id</code></td><td></td><td></td><td></td><td></td></tr><tr><td><code>order_date</code> </td><td></td><td></td><td>Date (UTC) that the order was placed</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td><code>status</code> </td><td></td><td></td><td></td><td><code>accepted_values</code> (<code>placed</code>, <code>shipped</code>, <code>completed</code>, <code>return_pending</code>, <code>returned</code>)</td><td></td><td></td><td></td><td></td></tr><tr><td><code>amount</code> </td><td></td><td></td><td>Total amount (AUD) of the order</td><td><code>not_null</code></td><td></td><td></td><td></td><td></td></tr><tr><td><code>credit_card_amount</code> </td><td></td><td></td><td>Amount of the order (AUD) paid for by credit card</td><td><code>not_null</code></td><td></td><td></td><td></td><td></td></tr><tr><td><code>coupon_amount</code> </td><td></td><td></td><td>Amount of the order (AUD) paid for by coupon</td><td><code>not_null</code></td><td></td><td></td><td></td><td></td></tr><tr><td><code>bank_transfer_amount</code> </td><td></td><td></td><td>Amount of the order (AUD) paid for by bank transfer</td><td><code>not_null</code></td><td></td><td></td><td></td><td></td></tr><tr><td><code>gift_card_amount</code> </td><td></td><td></td><td>Amount of the order (AUD) paid for by gift card</td><td><code>not_null</code></td><td></td><td></td><td></td><td></td></tr></tbody></table><details class="group column-lineage"><summary>Column lineage <span class="count">5</span></summary><table class="data-columns"><thead><tr><th>Column</th><th>Sources</th><th>Kind</th><th>Expression</th><th>Status</th><th>Evidence</th></tr></thead><tbody><tr><td><details id="column-7"><summary><code>amount</code></summary><p class="label">If this column is removed</p><p class="empty">No downstream column or use found.</p><p><a href="map.html#col/%7B%7D.orders.amount/down">Show the path on the map</a></p></details></td><td><a href="#column-19"><code>{{…}}.stg_payments.amount</code></a></td><td><span class="badge" data-kind="aggregate">aggregate</span></td><td><code>*</code></td><td><span class="status" data-state="inferred">inferred</span></td><td><a href="#file-3"><code>models/orders.sql</code></a>:56</td></tr><tr><td><details id="column-8"><summary><code>customer_id</code></summary><p class="label">If this column is removed</p><p class="empty">No downstream column or use found.</p><p><a href="map.html#col/%7B%7D.orders.customer_id/down">Show the path on the map</a></p></details></td><td><a href="#column-15"><code>{{…}}.stg_orders.customer_id</code></a></td><td><span class="badge" data-kind="direct">direct</span></td><td><code>*</code></td><td><span class="status" data-state="inferred">inferred</span></td><td><a href="#file-3"><code>models/orders.sql</code></a>:56</td></tr><tr><td><details id="column-9"><summary><code>order_date</code></summary><p class="label">If this column is removed</p><p class="empty">No downstream column or use found.</p><p><a href="map.html#col/%7B%7D.orders.order_date/down">Show the path on the map</a></p></details></td><td><a href="#column-16"><code>{{…}}.stg_orders.order_date</code></a></td><td><span class="badge" data-kind="direct">direct</span></td><td><code>*</code></td><td><span class="status" data-state="inferred">inferred</span></td><td><a href="#file-3"><code>models/orders.sql</code></a>:56</td></tr><tr><td><details id="column-10"><summary><code>order_id</code></summary><p class="label">If this column is removed</p><p class="empty">No downstream column or use found.</p><p><a href="map.html#col/%7B%7D.orders.order_id/down">Show the path on the map</a></p></details></td><td><a href="#column-17"><code>{{…}}.stg_orders.order_id</code></a></td><td><span class="badge" data-kind="direct">direct</span></td><td><code>*</code></td><td><span class="status" data-state="inferred">inferred</span></td><td><a href="#file-3"><code>models/orders.sql</code></a>:56</td></tr><tr><td><details id="column-11"><summary><code>status</code></summary><p class="label">If this column is removed</p><p class="empty">No downstream column or use found.</p><p><a href="map.html#col/%7B%7D.orders.status/down">Show the path on the map</a></p></details></td><td><a href="#column-18"><code>{{…}}.stg_orders.status</code></a></td><td><span class="badge" data-kind="direct">direct</span></td><td><code>*</code></td><td><span class="status" data-state="inferred">inferred</span></td><td><a href="#file-3"><code>models/orders.sql</code></a>:56</td></tr></tbody></table><p class="label">Columns used to build this table</p><span class="badge" data-kind="join_key">join_key</span> <a href="#column-17"><code>{{…}}.stg_orders.order_id</code></a>, <span class="badge" data-kind="group_key">group_key</span> <a href="#column-20"><code>{{…}}.stg_payments.order_id</code></a>, <span class="badge" data-kind="join_key">join_key</span> <a href="#column-20"><code>{{…}}.stg_payments.order_id</code></a></details></details><details class="group table-data" id="table----stg-customers-14de78"><summary><code>{{…}}.stg_customers</code> <span class="badge" data-tone="ok">dbt</span></summary><p>Written by: <a href="#file-6"><code>models/staging/stg_customers.sql</code></a></p><p>Read by: none scanned</p><p>Model file: <a href="#file-6"><code>models/staging/stg_customers.sql</code></a> · Documented in: <a href="#file-5"><code>models/staging/schema.yml</code></a>:4</p><table class="data-columns docs-columns"><thead><tr><th>Column</th><th>Documented type</th><th>Data type</th><th>Description</th><th>Tests</th><th>Null</th><th>Distinct</th><th>Range</th><th>Shape</th></tr></thead><tbody><tr><td><code>customer_id</code> </td><td></td><td></td><td></td><td><code>unique</code>, <code>not_null</code></td><td></td><td></td><td></td><td></td></tr></tbody></table><details class="group column-lineage"><summary>Column lineage <span class="count">3</span></summary><table class="data-columns"><thead><tr><th>Column</th><th>Sources</th><th>Kind</th><th>Expression</th><th>Status</th><th>Evidence</th></tr></thead><tbody><tr><td><details id="column-12"><summary><code>customer_id</code></summary><p class="label">If this column is removed</p><p class="label">Depth 1</p><ul><li><a href="#column-0"><code>{{…}}.customers.customer_id</code></a> <span class="badge" data-kind="direct">direct</span> <span class="status" data-state="inferred">inferred</span></li><li>used by <code>{{…}}.customers</code> <span class="badge" data-kind="join_key">join_key</span> <span class="status" data-state="inferred">inferred</span></li></ul><p>Files: <a href="#file-2"><code>models/customers.sql</code></a></p><p>Tables: <code>{{…}}.customers</code></p><p><a href="map.html#col/%7B%7D.stg_customers.customer_id/down">Show the path on the map</a></p></details></td><td></td><td></td><td></td><td></td><td><a href="#file-6"><code>models/staging/stg_customers.sql</code></a>:22</td></tr><tr><td><details id="column-13"><summary><code>first_name</code></summary><p class="label">If this column is removed</p><p class="label">Depth 1</p><ul><li><a href="#column-2"><code>{{…}}.customers.first_name</code></a> <span class="badge" data-kind="direct">direct</span> <span class="status" data-state="inferred">inferred</span></li></ul><p>Files: <a href="#file-2"><code>models/customers.sql</code></a></p><p>Tables: <code>{{…}}.customers</code></p><p><a href="map.html#col/%7B%7D.stg_customers.first_name/down">Show the path on the map</a></p></details></td><td></td><td></td><td></td><td></td><td><a href="#file-6"><code>models/staging/stg_customers.sql</code></a>:22</td></tr><tr><td><details id="column-14"><summary><code>last_name</code></summary><p class="label">If this column is removed</p><p class="label">Depth 1</p><ul><li><a href="#column-4"><code>{{…}}.customers.last_name</code></a> <span class="badge" data-kind="direct">direct</span> <span class="status" data-state="inferred">inferred</span></li></ul><p>Files: <a href="#file-2"><code>models/customers.sql</code></a></p><p>Tables: <code>{{…}}.customers</code></p><p><a href="map.html#col/%7B%7D.stg_customers.last_name/down">Show the path on the map</a></p></details></td><td></td><td></td><td></td><td></td><td><a href="#file-6"><code>models/staging/stg_customers.sql</code></a>:22</td></tr></tbody></table></details></details><details class="group table-data" id="table----stg-orders-097024"><summary><code>{{…}}.stg_orders</code> <span class="badge" data-tone="ok">dbt</span></summary><p>Written by: <a href="#file-7"><code>models/staging/stg_orders.sql</code></a></p><p>Read by: none scanned</p><p>Model file: <a href="#file-7"><code>models/staging/stg_orders.sql</code></a> · Documented in: <a href="#file-5"><code>models/staging/schema.yml</code></a>:11</p><table class="data-columns docs-columns"><thead><tr><th>Column</th><th>Documented type</th><th>Data type</th><th>Description</th><th>Tests</th><th>Null</th><th>Distinct</th><th>Range</th><th>Shape</th></tr></thead><tbody><tr><td><code>order_id</code> </td><td></td><td></td><td></td><td><code>unique</code>, <code>not_null</code></td><td></td><td></td><td></td><td></td></tr><tr><td><code>status</code> </td><td></td><td></td><td></td><td><code>accepted_values</code> (<code>placed</code>, <code>shipped</code>, <code>completed</code>, <code>return_pending</code>, <code>returned</code>)</td><td></td><td></td><td></td><td></td></tr></tbody></table><details class="group column-lineage"><summary>Column lineage <span class="count">4</span></summary><table class="data-columns"><thead><tr><th>Column</th><th>Sources</th><th>Kind</th><th>Expression</th><th>Status</th><th>Evidence</th></tr></thead><tbody><tr><td><details id="column-15"><summary><code>customer_id</code></summary><p class="label">If this column is removed</p><p class="label">Depth 1</p><ul><li><a href="#column-8"><code>{{…}}.orders.customer_id</code></a> <span class="badge" data-kind="direct">direct</span> <span class="status" data-state="inferred">inferred</span></li><li>used by <code>{{…}}.customers</code> <span class="badge" data-kind="group_key">group_key</span> <span class="status" data-state="inferred">inferred</span></li><li>used by <code>{{…}}.customers</code> <span class="badge" data-kind="join_key">join_key</span> <span class="status" data-state="inferred">inferred</span></li></ul><p>Files: <a href="#file-2"><code>models/customers.sql</code></a>, <a href="#file-3"><code>models/orders.sql</code></a></p><p>Tables: <code>{{…}}.customers</code>, <code>{{…}}.orders</code></p><p><a href="map.html#col/%7B%7D.stg_orders.customer_id/down">Show the path on the map</a></p></details></td><td></td><td></td><td></td><td></td><td><a href="#file-7"><code>models/staging/stg_orders.sql</code></a>:23</td></tr><tr><td><details id="column-16"><summary><code>order_date</code></summary><p class="label">If this column is removed</p><p class="label">Depth 1</p><ul><li><a href="#column-3"><code>{{…}}.customers.first_order</code></a> <span class="badge" data-kind="aggregate">aggregate</span> <span class="status" data-state="inferred">inferred</span></li><li><a href="#column-5"><code>{{…}}.customers.most_recent_order</code></a> <span class="badge" data-kind="aggregate">aggregate</span> <span class="status" data-state="inferred">inferred</span></li><li><a href="#column-9"><code>{{…}}.orders.order_date</code></a> <span class="badge" data-kind="direct">direct</span> <span class="status" data-state="inferred">inferred</span></li></ul><p>Files: <a href="#file-2"><code>models/customers.sql</code></a>, <a href="#file-3"><code>models/orders.sql</code></a></p><p>Tables: <code>{{…}}.customers</code>, <code>{{…}}.orders</code></p><p><a href="map.html#col/%7B%7D.stg_orders.order_date/down">Show the path on the map</a></p></details></td><td></td><td></td><td></td><td></td><td><a href="#file-7"><code>models/staging/stg_orders.sql</code></a>:23</td></tr><tr><td><details id="column-17"><summary><code>order_id</code></summary><p class="label">If this column is removed</p><p class="label">Depth 1</p><ul><li><a href="#column-6"><code>{{…}}.customers.number_of_orders</code></a> <span class="badge" data-kind="aggregate">aggregate</span> <span class="status" data-state="inferred">inferred</span></li><li><a href="#column-10"><code>{{…}}.orders.order_id</code></a> <span class="badge" data-kind="direct">direct</span> <span class="status" data-state="inferred">inferred</span></li><li>used by <code>{{…}}.customers</code> <span class="badge" data-kind="join_key">join_key</span> <span class="status" data-state="inferred">inferred</span></li><li>used by <code>{{…}}.orders</code> <span class="badge" data-kind="join_key">join_key</span> <span class="status" data-state="inferred">inferred</span></li></ul><p>Files: <a href="#file-2"><code>models/customers.sql</code></a>, <a href="#file-3"><code>models/orders.sql</code></a></p><p>Tables: <code>{{…}}.customers</code>, <code>{{…}}.orders</code></p><p><a href="map.html#col/%7B%7D.stg_orders.order_id/down">Show the path on the map</a></p></details></td><td></td><td></td><td></td><td></td><td><a href="#file-7"><code>models/staging/stg_orders.sql</code></a>:23</td></tr><tr><td><details id="column-18"><summary><code>status</code></summary><p class="label">If this column is removed</p><p class="label">Depth 1</p><ul><li><a href="#column-11"><code>{{…}}.orders.status</code></a> <span class="badge" data-kind="direct">direct</span> <span class="status" data-state="inferred">inferred</span></li></ul><p>Files: <a href="#file-3"><code>models/orders.sql</code></a></p><p>Tables: <code>{{…}}.orders</code></p><p><a href="map.html#col/%7B%7D.stg_orders.status/down">Show the path on the map</a></p></details></td><td></td><td></td><td></td><td></td><td><a href="#file-7"><code>models/staging/stg_orders.sql</code></a>:23</td></tr></tbody></table></details></details><details class="group table-data" id="table----stg-payments-1f3ebe"><summary><code>{{…}}.stg_payments</code> <span class="badge" data-tone="ok">dbt</span></summary><p>Written by: <a href="#file-8"><code>models/staging/stg_payments.sql</code></a></p><p>Read by: none scanned</p><p>Model file: <a href="#file-8"><code>models/staging/stg_payments.sql</code></a> · Documented in: <a href="#file-5"><code>models/staging/schema.yml</code></a>:23</p><table class="data-columns docs-columns"><thead><tr><th>Column</th><th>Documented type</th><th>Data type</th><th>Description</th><th>Tests</th><th>Null</th><th>Distinct</th><th>Range</th><th>Shape</th></tr></thead><tbody><tr><td><code>payment_id</code> </td><td></td><td></td><td></td><td><code>unique</code>, <code>not_null</code></td><td></td><td></td><td></td><td></td></tr><tr><td><code>payment_method</code> </td><td></td><td></td><td></td><td><code>accepted_values</code> (<code>credit_card</code>, <code>coupon</code>, <code>bank_transfer</code>, <code>gift_card</code>)</td><td></td><td></td><td></td><td></td></tr></tbody></table><details class="group column-lineage"><summary>Column lineage <span class="count">4</span></summary><table class="data-columns"><thead><tr><th>Column</th><th>Sources</th><th>Kind</th><th>Expression</th><th>Status</th><th>Evidence</th></tr></thead><tbody><tr><td><details id="column-19"><summary><code>amount</code></summary><p class="label">If this column is removed</p><p class="label">Depth 1</p><ul><li><a href="#column-1"><code>{{…}}.customers.customer_lifetime_value</code></a> <span class="badge" data-kind="aggregate">aggregate</span> <span class="status" data-state="inferred">inferred</span></li><li><a href="#column-7"><code>{{…}}.orders.amount</code></a> <span class="badge" data-kind="aggregate">aggregate</span> <span class="status" data-state="inferred">inferred</span></li></ul><p>Files: <a href="#file-2"><code>models/customers.sql</code></a>, <a href="#file-3"><code>models/orders.sql</code></a></p><p>Tables: <code>{{…}}.customers</code>, <code>{{…}}.orders</code></p><p><a href="map.html#col/%7B%7D.stg_payments.amount/down">Show the path on the map</a></p></details></td><td></td><td></td><td></td><td></td><td><a href="#file-8"><code>models/staging/stg_payments.sql</code></a>:25</td></tr><tr><td><details id="column-20"><summary><code>order_id</code></summary><p class="label">If this column is removed</p><p class="label">Depth 1</p><ul><li>used by <code>{{…}}.customers</code> <span class="badge" data-kind="join_key">join_key</span> <span class="status" data-state="inferred">inferred</span></li><li>used by <code>{{…}}.orders</code> <span class="badge" data-kind="group_key">group_key</span> <span class="status" data-state="inferred">inferred</span></li><li>used by <code>{{…}}.orders</code> <span class="badge" data-kind="join_key">join_key</span> <span class="status" data-state="inferred">inferred</span></li></ul><p>Files: <a href="#file-2"><code>models/customers.sql</code></a>, <a href="#file-3"><code>models/orders.sql</code></a></p><p>Tables: <code>{{…}}.customers</code>, <code>{{…}}.orders</code></p><p><a href="map.html#col/%7B%7D.stg_payments.order_id/down">Show the path on the map</a></p></details></td><td></td><td></td><td></td><td></td><td><a href="#file-8"><code>models/staging/stg_payments.sql</code></a>:25</td></tr><tr><td><details id="column-21"><summary><code>payment_id</code></summary><p class="label">If this column is removed</p><p class="empty">No downstream column or use found.</p><p><a href="map.html#col/%7B%7D.stg_payments.payment_id/down">Show the path on the map</a></p></details></td><td></td><td></td><td></td><td></td><td><a href="#file-8"><code>models/staging/stg_payments.sql</code></a>:25</td></tr><tr><td><details id="column-22"><summary><code>payment_method</code></summary><p class="label">If this column is removed</p><p class="empty">No downstream column or use found.</p><p><a href="map.html#col/%7B%7D.stg_payments.payment_method/down">Show the path on the map</a></p></details></td><td></td><td></td><td></td><td></td><td><a href="#file-8"><code>models/staging/stg_payments.sql</code></a>:25</td></tr></tbody></table></details></details><h3>External tables <span class="count">0</span></h3><p class="empty">Every table read here is written by a scanned SQL file.</p><details class="group"><summary>dbt refs to seeds or files that were not parsed <code>target_skipped</code> <span class="count">3</span></summary><ul class="columns"><li><code>raw_customers</code> · <code>models/staging/stg_customers.sql:7</code></li><li><code>raw_orders</code> · <code>models/staging/stg_orders.sql:7</code></li><li><code>raw_payments</code> · <code>models/staging/stg_payments.sql:7</code></li></ul></details></section><section id="files"><h2>File dependencies</h2><div class="filter-bar"><label for="search" hidden>Filter by file path</label><input type="search" id="search" placeholder="Filter by file path…" hidden><p id="module-filter">All modules</p><button type="button" id="clear-module" hidden>Show all modules</button></div><p id="empty" class="empty" role="status" hidden>No matching files.</p><div class="file-list"><details class="file" id="file-0" data-file=".github/workflows/validate_on_platforms.yml" data-module=".github"><summary><span class="path">.github/workflows/validate_on_platforms.yml</span> <span class="label">· yaml · 109 lines</span><span class="degree" title="Imported by / Imports">0 in · 0 out</span></summary><div class="detail"><div><h3>Symbols <span class="count">0</span></h3><p class="empty">No extracted symbols.</p></div><div><h3>Imports <span class="count">0</span></h3><p class="empty">No recorded imports.</p><h3>Imported by <span class="count">0</span></h3><p class="empty">No recorded importers.</p><h3>External packages <span class="count">3</span></h3><ul><li><code>actions/checkout</code> · line 14</li><li><code>actions/setup-python</code> · line 16</li><li><code>astral-sh/setup-uv</code> · line 18</li></ul></div></div></details><details class="file" id="file-1" data-file="dbt_project.yml" data-module="."><summary><span class="path">dbt_project.yml</span> <span class="label">· yaml · 34 lines</span><span class="degree" title="Imported by / Imports">0 in · 0 out</span></summary><div class="detail"><div><h3>Symbols <span class="count">0</span></h3><p class="empty">No extracted symbols.</p></div><div><h3>Imports <span class="count">0</span></h3><p class="empty">No recorded imports.</p><h3>Imported by <span class="count">0</span></h3><p class="empty">No recorded importers.</p><h3>External packages <span class="count">0</span></h3><p class="empty">No recorded external packages.</p></div></div></details><details class="file" id="file-2" data-file="models/customers.sql" data-module="models"><summary><span class="path">models/customers.sql</span> <span class="label">· sql · 69 lines</span><span class="degree" title="Imported by / Imports">1 in · 3 out</span></summary><div class="detail"><div><h3>Symbols <span class="count">0</span></h3><p class="empty">No extracted symbols.</p></div><div><h3>Imports <span class="count">3</span></h3><ul><li><a href="#file-6"><code>models/staging/stg_customers.sql</code></a> · <code>stg_customers</code> · <span class="status" data-state="verified">verified</span> · <code>models/customers.sql:3</code></li><li><a href="#file-7"><code>models/staging/stg_orders.sql</code></a> · <code>stg_orders</code> · <span class="status" data-state="verified">verified</span> · <code>models/customers.sql:9</code></li><li><a href="#file-8"><code>models/staging/stg_payments.sql</code></a> · <code>stg_payments</code> · <span class="status" data-state="verified">verified</span> · <code>models/customers.sql:15</code></li></ul><h3>Imported by <span class="count">1</span></h3><ul><li><a href="#file-4"><code>models/schema.yml</code></a> · <span class="status" data-state="verified">verified</span> · <code>models/schema.yml:4</code></li></ul><h3>External packages <span class="count">0</span></h3><p class="empty">No recorded external packages.</p></div></div></details><details class="file" id="file-3" data-file="models/orders.sql" data-module="models"><summary><span class="path">models/orders.sql</span> <span class="label">· sql · 56 lines</span><span class="degree" title="Imported by / Imports">1 in · 2 out</span></summary><div class="detail"><div><h3>Symbols <span class="count">0</span></h3><p class="empty">No extracted symbols.</p></div><div><h3>Imports <span class="count">2</span></h3><ul><li><a href="#file-7"><code>models/staging/stg_orders.sql</code></a> · <code>stg_orders</code> · <span class="status" data-state="verified">verified</span> · <code>models/orders.sql:5</code></li><li><a href="#file-8"><code>models/staging/stg_payments.sql</code></a> · <code>stg_payments</code> · <span class="status" data-state="verified">verified</span> · <code>models/orders.sql:11</code></li></ul><h3>Imported by <span class="count">1</span></h3><ul><li><a href="#file-4"><code>models/schema.yml</code></a> · <span class="status" data-state="verified">verified</span> · <code>models/schema.yml:32</code></li></ul><h3>External packages <span class="count">0</span></h3><p class="empty">No recorded external packages.</p></div></div></details><details class="file" id="file-4" data-file="models/schema.yml" data-module="models"><summary><span class="path">models/schema.yml</span> <span class="label">· yaml · 84 lines</span><span class="degree" title="Imported by / Imports">0 in · 2 out</span></summary><div class="detail"><div><h3>Symbols <span class="count">0</span></h3><p class="empty">No extracted symbols.</p></div><div><h3>Imports <span class="count">2</span></h3><ul><li><a href="#file-2"><code>models/customers.sql</code></a> · <span class="status" data-state="verified">verified</span> · <code>models/schema.yml:4</code></li><li><a href="#file-3"><code>models/orders.sql</code></a> · <span class="status" data-state="verified">verified</span> · <code>models/schema.yml:32</code></li></ul><h3>Imported by <span class="count">0</span></h3><p class="empty">No recorded importers.</p><h3>External packages <span class="count">0</span></h3><p class="empty">No recorded external packages.</p></div></div></details><details class="file" id="file-5" data-file="models/staging/schema.yml" data-module="models"><summary><span class="path">models/staging/schema.yml</span> <span class="label">· yaml · 33 lines</span><span class="degree" title="Imported by / Imports">0 in · 3 out</span></summary><div class="detail"><div><h3>Symbols <span class="count">0</span></h3><p class="empty">No extracted symbols.</p></div><div><h3>Imports <span class="count">3</span></h3><ul><li><a href="#file-6"><code>models/staging/stg_customers.sql</code></a> · <span class="status" data-state="verified">verified</span> · <code>models/staging/schema.yml:4</code></li><li><a href="#file-7"><code>models/staging/stg_orders.sql</code></a> · <span class="status" data-state="verified">verified</span> · <code>models/staging/schema.yml:11</code></li><li><a href="#file-8"><code>models/staging/stg_payments.sql</code></a> · <span class="status" data-state="verified">verified</span> · <code>models/staging/schema.yml:23</code></li></ul><h3>Imported by <span class="count">0</span></h3><p class="empty">No recorded importers.</p><h3>External packages <span class="count">0</span></h3><p class="empty">No recorded external packages.</p></div></div></details><details class="file" id="file-6" data-file="models/staging/stg_customers.sql" data-module="models"><summary><span class="path">models/staging/stg_customers.sql</span> <span class="label">· sql · 22 lines</span><span class="degree" title="Imported by / Imports">2 in · 0 out</span></summary><div class="detail"><div><h3>Symbols <span class="count">0</span></h3><p class="empty">No extracted symbols.</p></div><div><h3>Imports <span class="count">1</span></h3><ul><li><code>raw_customers</code> · <span class="status" data-state="unresolved">unresolved</span> · <code>models/staging/stg_customers.sql:7</code> · target_skipped</li></ul><h3>Imported by <span class="count">2</span></h3><ul><li><a href="#file-2"><code>models/customers.sql</code></a> · <code>stg_customers</code> · <span class="status" data-state="verified">verified</span> · <code>models/customers.sql:3</code></li><li><a href="#file-5"><code>models/staging/schema.yml</code></a> · <span class="status" data-state="verified">verified</span> · <code>models/staging/schema.yml:4</code></li></ul><h3>External packages <span class="count">0</span></h3><p class="empty">No recorded external packages.</p></div></div></details><details class="file" id="file-7" data-file="models/staging/stg_orders.sql" data-module="models"><summary><span class="path">models/staging/stg_orders.sql</span> <span class="label">· sql · 23 lines</span><span class="degree" title="Imported by / Imports">3 in · 0 out</span></summary><div class="detail"><div><h3>Symbols <span class="count">0</span></h3><p class="empty">No extracted symbols.</p></div><div><h3>Imports <span class="count">1</span></h3><ul><li><code>raw_orders</code> · <span class="status" data-state="unresolved">unresolved</span> · <code>models/staging/stg_orders.sql:7</code> · target_skipped</li></ul><h3>Imported by <span class="count">3</span></h3><ul><li><a href="#file-2"><code>models/customers.sql</code></a> · <code>stg_orders</code> · <span class="status" data-state="verified">verified</span> · <code>models/customers.sql:9</code></li><li><a href="#file-3"><code>models/orders.sql</code></a> · <code>stg_orders</code> · <span class="status" data-state="verified">verified</span> · <code>models/orders.sql:5</code></li><li><a href="#file-5"><code>models/staging/schema.yml</code></a> · <span class="status" data-state="verified">verified</span> · <code>models/staging/schema.yml:11</code></li></ul><h3>External packages <span class="count">0</span></h3><p class="empty">No recorded external packages.</p></div></div></details><details class="file" id="file-8" data-file="models/staging/stg_payments.sql" data-module="models"><summary><span class="path">models/staging/stg_payments.sql</span> <span class="label">· sql · 25 lines</span><span class="degree" title="Imported by / Imports">3 in · 0 out</span></summary><div class="detail"><div><h3>Symbols <span class="count">0</span></h3><p class="empty">No extracted symbols.</p></div><div><h3>Imports <span class="count">1</span></h3><ul><li><code>raw_payments</code> · <span class="status" data-state="unresolved">unresolved</span> · <code>models/staging/stg_payments.sql:7</code> · target_skipped</li></ul><h3>Imported by <span class="count">3</span></h3><ul><li><a href="#file-2"><code>models/customers.sql</code></a> · <code>stg_payments</code> · <span class="status" data-state="verified">verified</span> · <code>models/customers.sql:15</code></li><li><a href="#file-3"><code>models/orders.sql</code></a> · <code>stg_payments</code> · <span class="status" data-state="verified">verified</span> · <code>models/orders.sql:11</code></li><li><a href="#file-5"><code>models/staging/schema.yml</code></a> · <span class="status" data-state="verified">verified</span> · <code>models/staging/schema.yml:23</code></li></ul><h3>External packages <span class="count">0</span></h3><p class="empty">No recorded external packages.</p></div></div></details><details class="file" id="file-9" data-file="profiles.yml" data-module="."><summary><span class="path">profiles.yml</span> <span class="label">· yaml · 8 lines</span><span class="degree" title="Imported by / Imports">0 in · 0 out</span></summary><div class="detail"><div><h3>Symbols <span class="count">0</span></h3><p class="empty">No extracted symbols.</p></div><div><h3>Imports <span class="count">0</span></h3><p class="empty">No recorded imports.</p><h3>Imported by <span class="count">0</span></h3><p class="empty">No recorded importers.</p><h3>External packages <span class="count">0</span></h3><p class="empty">No recorded external packages.</p></div></div></details></div></section><section id="changes"><h2>Changes and impact</h2><p class="empty">No change comparison available for this snapshot.</p></section><section id="audit"><h2>Audit</h2><p class="callout" data-tone="ok">No cycle found among verified unconditional static imports.</p><h3>Repeated static imports <span class="count">0</span></h3><p class="lead">Distinct locations importing the same target may be redundant; aliases and separate uses can be intentional. Review each location before changing it.</p><p class="empty">No repeated verified unconditional imports at distinct locations.</p><h3>Source-backed candidates <span class="count">0</span></h3><p class="lead">Review candidates, not confirmed defects. For Python, public exports are protected by default; explicitly opted-in internal directories are checked against declared Python exports. External consumers cannot be ruled out. Tests, fixtures, generated and vendor paths, package entry points, decorated definitions and referenced names are excluded. Dynamic loading and unscanned code can hide uses. Compare the cited source and callers before editing. For Java and Kotlin, the candidates are private members and non-public top-level types whose name appears nowhere else, including strings and configuration files; annotated declarations are left out, and reflection or generated code can still use them. For TypeScript, JavaScript, Dart and Go, the candidates are declarations that are not exported and whose name appears once in their file, library or package.</p><p class="empty">No candidates identified within these controls.</p></section><section id="history"><h2>Recent Git history</h2><ul class="history"><li><code title="20cc904370818ceab08cf19f8fd196e9e81def88">20cc904370</code> <span class="subject">Merge pull request #72 from dbt-labs/mirnawong1-patch-1</span> <time class="label" datetime="2026-09-28T13:40:19+02:00">2026-09-28</time></li></ul></section><section id="excluded"><h2>Excluded files</h2><p class="lead">Files left out of parsing, grouped by reason.</p><details class="group"><summary>Unsupported language <code>unsupported_lang</code> <span class="count">21</span></summary><ul class="columns"><li><code>.devcontainer.json</code></li><li><code>.github/CODEOWNERS</code></li><li><code>.gitignore</code></li><li><code>.python-version</code></li><li><code>.sqlfluff</code></li><li><code>.sqlfluffignore</code></li><li><code>.vscode/extensions.json</code></li><li><code>Dockerfile</code></li><li><code>LICENSE</code></li><li><code>README.md</code></li><li><code>RELEASE.md</code></li><li><code>dbt-completion.bash</code></li><li><code>etc/dbdiagram_definition.txt</code></li><li><code>models/docs.md</code></li><li><code>models/overview.md</code></li><li><code>pyproject.toml</code></li><li><code>requirements.txt</code></li><li><code>seeds/.gitkeep</code></li><li><code>seeds/raw_customers.csv</code></li><li><code>seeds/raw_orders.csv</code></li><li><code>seeds/raw_payments.csv</code></li></ul></details><details class="group"><summary>Binary file <code>binary</code> <span class="count">4</span></summary><ul class="columns"><li><code>etc/jaffle_shop_erd.png</code></li><li><code>images/dbt_full_deploy_commands.png</code></li><li><code>images/dbt_performance.png</code></li><li><code>images/open_in_codespaces.png</code></li></ul></details><details class="group"><summary>Generated file <code>generated</code> <span class="count">1</span></summary><ul class="columns"><li><code>uv.lock</code></li></ul></details></section>
+    <footer>Generated offline by Arche. Static analysis shows candidates, not runtime behavior.</footer>
+  </main>
+</div>
+<script type="application/json" id="graph-data">{"files":[[".github/workflows/validate_on_platforms.yml",109],["dbt_project.yml",34],["models/customers.sql",69],["models/orders.sql",56],["models/schema.yml",84],["models/staging/schema.yml",33],["models/staging/stg_customers.sql",22],["models/staging/stg_orders.sql",23],["models/staging/stg_payments.sql",25],["profiles.yml",8]],"edges":[[2,6,1,0],[2,7,1,0],[2,8,1,0],[3,7,1,0],[3,8,1,0],[4,2,1,0],[4,3,1,0],[5,6,1,0],[5,7,1,0],[5,8,1,0]]}</script>
+<script type="application/json" id="file-details">null</script>
+<script>
+const root = document.documentElement;
+const shell = document.querySelector('.shell');
+const text = shell.dataset;
+function stored(key, value) {
+  try {
+    if (value === undefined) return localStorage.getItem(key);
+    localStorage.setItem(key, value);
+  } catch (error) { /* storage can be unavailable for local files */ }
+  return null;
+}
+const savedTheme = stored('arche-theme');
+if (savedTheme) root.dataset.theme = savedTheme;
+document.getElementById('theme').addEventListener('click', () => {
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+  stored('arche-theme', root.dataset.theme);
+});
+const navLinks = [...document.querySelectorAll('nav a')];
+const navTargets = navLinks.map(link => document.getElementById(link.hash.slice(1))).filter(Boolean);
+function markCurrent() {
+  let current = navTargets[0];
+  for (const target of navTargets) if (target.getBoundingClientRect().top <= 120) current = target;
+  for (const link of navLinks) link.setAttribute('aria-current', String(current && link.hash === '#' + current.id));
+}
+let ticking = false;
+addEventListener('scroll', () => {
+  if (ticking) return;
+  ticking = true;
+  requestAnimationFrame(() => { ticking = false; markCurrent(); });
+}, {passive: true});
+markCurrent();
+const focusButtons = [...document.querySelectorAll('[data-focus-select]')];
+const focusPanels = [...document.querySelectorAll('[data-focus-panel]')];
+for (const button of focusButtons) button.addEventListener('click', () => {
+  const choice = button.dataset.focusSelect;
+  for (const item of focusButtons) item.setAttribute('aria-pressed', String(item.dataset.focusSelect === choice));
+  for (const panel of focusPanels) panel.hidden = panel.dataset.focusPanel !== choice;
+});
+const changeFilter = document.getElementById('change-filter');
+if (changeFilter) {
+  const changeRows = [...document.querySelectorAll('[data-change-status]')];
+  changeFilter.addEventListener('change', () => {
+    for (const row of changeRows) row.hidden = !!changeFilter.value && row.dataset.changeStatus !== changeFilter.value;
+    document.getElementById('change-empty').hidden = changeRows.some(row => !row.hidden);
+  });
+}
+const search = document.getElementById('search');
+const rows = [...document.querySelectorAll('[data-file]')];
+const empty = document.getElementById('empty');
+const fileList = document.querySelector('.file-list');
+const moduleButtons = [...document.querySelectorAll('[data-select-module]')];
+const clearModule = document.getElementById('clear-module');
+const moduleFilter = document.getElementById('module-filter');
+let selectedModule = null;
+function filter() {
+  const query = search.value.trim().toLowerCase();
+  let found = false;
+  for (const row of rows) {
+    row.hidden = (selectedModule !== null && row.dataset.module !== selectedModule) || !row.dataset.file.toLowerCase().includes(query);
+    found ||= !row.hidden;
+  }
+  empty.hidden = found || (!rows.length && selectedModule === null);
+  fileList.hidden = !found && rows.length > 0;
+}
+function selectModule(name) {
+  selectedModule = name;
+  moduleFilter.textContent = name === null ? text.tAll : text.tModule + name;
+  clearModule.hidden = name === null;
+  for (const button of moduleButtons) button.setAttribute('aria-pressed', String(button.dataset.selectModule === name));
+  filter();
+}
+for (const button of moduleButtons) {
+  button.setAttribute('aria-pressed', 'false');
+  button.addEventListener('click', () => {
+    selectModule(button.dataset.selectModule);
+    document.getElementById('files').scrollIntoView({block: 'start'});
+  });
+}
+clearModule.addEventListener('click', () => selectModule(null));
+// Large reports carry file details as data and draw them the first time a file is opened.
+const fileDetails = JSON.parse(document.getElementById('file-details').textContent);
+if (fileDetails) {
+  const incoming = fileDetails.map(() => []);
+  fileDetails.forEach((detail, from) => { for (const edge of detail.o) if (edge[0] >= 0) incoming[edge[0]].push([from, '', edge[2], edge[3], edge[4], edge[5]]); });
+  const make = (tag, text, className) => { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (className) node.className = className; return node; };
+  const block = (parent, title, items, empty) => {
+    const heading = make('h3', title + ' ');
+    heading.append(make('span', String(items.length), 'count'));
+    parent.append(heading);
+    if (!items.length) { parent.append(make('p', empty, 'empty')); return; }
+    const list = make('ul');
+    for (const item of items) { const row = make('li'); row.append(...item); list.append(row); }
+    parent.append(list);
+  };
+  const relation = (edge, evidenceFile) => {
+    const parts = [];
+    if (edge[0] >= 0) { const link = make('a'); link.href = '#file-' + edge[0]; link.append(make('code', rows[edge[0]].dataset.file)); parts.push(link); if (edge[5]) parts.push(' · ', make('code', edge[5])); }
+    else parts.push(make('code', edge[1]));
+    const status = make('span', edge[2], 'status');
+    status.dataset.state = edge[2];
+    parts.push(' · ', status, ' · ', make('code', rows[evidenceFile].dataset.file + ':' + edge[3]));
+    if (edge[4]) parts.push(' · ' + edge[4]);
+    return parts;
+  };
+  rows.forEach((row, index) => row.addEventListener('toggle', () => {
+    if (!row.open || row.querySelector('.detail')) return;
+    const detail = fileDetails[index], box = make('div', undefined, 'detail'), left = make('div'), right = make('div');
+    block(left, text.tSymbols, detail.s.map(item => [make('code', item[0]), ' · ' + item[1] + ' · ' + text.tLine + ' ' + item[2]]), text.tNosymbols);
+    block(right, text.tImports, detail.o.map(edge => relation(edge, index)), text.tNoimports);
+    block(right, text.tImportedby, incoming[index].map(edge => relation(edge, edge[0])), text.tNoimporters);
+    block(right, text.tPackages, detail.x.map(item => [make('code', item[0]), ' · ' + text.tLine + ' ' + item[1]]), text.tNopackages);
+    box.append(left, right);
+    row.append(box);
+  }));
+}
+function revealTarget() {
+  const row = document.getElementById(location.hash.slice(1));
+  if (!row?.matches('[data-file]')) return;
+  if (row.hidden) {
+    search.value = '';
+    selectModule(null);
+  }
+  row.open = true;
+  row.scrollIntoView({block: 'nearest'});
+}
+if (rows.length) {
+  search.hidden = false;
+  search.addEventListener('input', filter);
+  document.addEventListener('click', event => {
+    if (event.target.closest('a')?.hash === location.hash) revealTarget();
+  });
+  addEventListener('hashchange', revealTarget);
+  revealTarget();
+}
+
+// Dependency map: folders collapse into one node; arrows point from importer to imported.
+const mapRoot = document.getElementById('map');
+if (mapRoot) {
+  const data = JSON.parse(document.getElementById('graph-data').textContent);
+  const SVG = 'http://www.w3.org/2000/svg';
+  const LIMIT = 12, W = 196, H = 34, GAP_X = 76, GAP_Y = 12, PAD = 18;
+  const canvas = mapRoot.querySelector('[data-map-canvas]');
+  const crumbs = mapRoot.querySelector('[data-map-crumbs]');
+  const tree = {path: '', dirs: new Map(), files: [], count: 0};
+  const weight = data.files.map(() => 0);
+  for (const edge of data.edges) { weight[edge[0]] += edge[2]; weight[edge[1]] += edge[2]; }
+  data.files.forEach((file, index) => {
+    const parts = file[0].split('/');
+    let dir = tree;
+    dir.count += 1;
+    for (let depth = 0; depth < parts.length - 1; depth += 1) {
+      if (!dir.dirs.has(parts[depth])) dir.dirs.set(parts[depth], {path: parts.slice(0, depth + 1).join('/'), dirs: new Map(), files: [], count: 0});
+      dir = dir.dirs.get(parts[depth]);
+      dir.count += 1;
+    }
+    dir.files.push(index);
+  });
+  const initial = new Set(['']);
+  for (let dir = tree; dir.dirs.size === 1 && !dir.files.length;) {
+    dir = [...dir.dirs.values()][0];
+    initial.add(dir.path);
+  }
+
+  let open = new Set(initial);
+  function el(name, attrs, parent) {
+    const node = document.createElementNS(SVG, name);
+    for (const key in attrs) node.setAttribute(key, attrs[key]);
+    if (parent) parent.append(node);
+    return node;
+  }
+  function shorten(label, room) {
+    if (label.length <= room) return label;
+    const tail = Math.ceil((room - 1) * 0.6);
+    return label.slice(0, room - 1 - tail) + '…' + label.slice(-tail);
+  }
+  function visible() {
+    const nodes = [], owner = new Array(data.files.length);
+    const claim = (dir, id) => { for (const i of dir.files) owner[i] = id; for (const child of dir.dirs.values()) claim(child, id); };
+    const walk = dir => {
+      const base = dir.path ? dir.path + '/' : '';
+      for (const child of dir.dirs.values()) {
+        if (open.has(child.path)) { walk(child); continue; }
+        const id = 'd:' + child.path;
+        nodes.push({id, kind: 'dir', dir: child, label: child.path + '/', badge: String(child.count), title: child.path + '/ · ' + child.count + ' ' + text.tFiles});
+        claim(child, id);
+      }
+      const ranked = [...dir.files].sort((a, b) => weight[b] - weight[a] || a - b);
+      const shown = ranked.length > LIMIT + 1 ? ranked.slice(0, LIMIT) : ranked;
+      for (const i of shown) {
+        const id = 'f:' + i;
+        nodes.push({id, kind: 'file', index: i, label: data.files[i][0], badge: '', title: data.files[i][0] + ' · ' + data.files[i][1] + ' lines'});
+        owner[i] = id;
+      }
+      if (shown.length < ranked.length) {
+        const id = 'm:' + dir.path, rest = ranked.length - shown.length;
+        nodes.push({id, kind: 'more', dir, label: base + '… +' + rest, badge: '', title: '+' + rest + ' ' + text.tMore});
+        for (const i of ranked.slice(shown.length)) owner[i] = id;
+      }
+    };
+    walk(tree);
+    const links = new Map();
+    for (const edge of data.edges) {
+      const from = owner[edge[0]], to = owner[edge[1]];
+      if (from === to) continue;
+      const key = from + '>' + to;
+      const link = links.get(key) || {from, to, count: 0, soft: true};
+      link.count += edge[2];
+      link.soft = link.soft && !!edge[3];
+      links.set(key, link);
+    }
+    return {nodes, links: [...links.values()]};
+  }
+  function layout(nodes, links) {
+    const byId = new Map(nodes.map(node => [node.id, node]));
+    for (const node of nodes) { node.out = []; node.near = []; node.layer = 0; node.state = 0; node.group = -1; }
+    for (const link of links) { byId.get(link.from).out.push(link); byId.get(link.from).near.push(byId.get(link.to)); byId.get(link.to).near.push(byId.get(link.from)); }
+    // Files that import each other in a cycle share one column, so the columns always read left to right.
+    let counter = 0, groups = 0;
+    const trail = [];
+    for (const start of nodes) {
+      if (start.state) continue;
+      const stack = [[start, 0]];
+      start.state = start.low = counter += 1;
+      trail.push(start);
+      start.onTrail = true;
+      while (stack.length) {
+        const frame = stack[stack.length - 1], node = frame[0];
+        const link = node.out[frame[1]];
+        frame[1] += 1;
+        if (link) {
+          const next = byId.get(link.to);
+          if (!next.state) {
+            next.state = next.low = counter += 1;
+            trail.push(next);
+            next.onTrail = true;
+            stack.push([next, 0]);
+          } else if (next.onTrail) node.low = Math.min(node.low, next.state);
+          continue;
+        }
+        stack.pop();
+        if (stack.length) stack[stack.length - 1][0].low = Math.min(stack[stack.length - 1][0].low, node.low);
+        if (node.low !== node.state) continue;
+        for (let member = null; member !== node;) {
+          member = trail.pop();
+          member.onTrail = false;
+          member.group = groups;
+        }
+        groups += 1;
+      }
+    }
+    const depth = new Array(groups).fill(0);
+    const across = links.filter(link => byId.get(link.from).group !== byId.get(link.to).group);
+    for (let pass = 0, moved = true; moved && pass <= groups; pass += 1) {
+      moved = false;
+      for (const link of across) {
+        const from = byId.get(link.from).group, to = byId.get(link.to).group;
+        if (depth[to] < depth[from] + 1) { depth[to] = depth[from] + 1; moved = true; }
+      }
+    }
+    for (const node of nodes) node.layer = depth[node.group];
+    const linked = nodes.filter(node => node.near.length), alone = nodes.filter(node => !node.near.length);
+    const layers = [];
+    for (const node of linked) (layers[node.layer] ||= []).push(node);
+    const columns = layers.filter(Boolean);
+    for (const column of columns) column.sort((a, b) => a.label < b.label ? -1 : 1);
+    const place = () => columns.forEach(column => column.forEach((node, row) => { node.row = (row + 0.5) / column.length; }));
+    place();
+    for (let sweep = 0; sweep < 6; sweep += 1) {
+      const order = sweep % 2 ? [...columns].reverse() : columns;
+      for (const column of order) {
+        for (const node of column) node.pull = node.near.reduce((sum, other) => sum + other.row, 0) / node.near.length;
+        column.sort((a, b) => a.pull - b.pull || (a.label < b.label ? -1 : 1));
+        place();
+      }
+    }
+    const tallest = Math.max(0, ...columns.map(column => column.length));
+    const height = tallest * (H + GAP_Y) - GAP_Y;
+    columns.forEach((column, x) => column.forEach((node, row) => {
+      node.x = PAD + x * (W + GAP_X);
+      node.y = PAD + (height - (column.length * (H + GAP_Y) - GAP_Y)) / 2 + row * (H + GAP_Y);
+    }));
+    let width = PAD * 2 + Math.max(0, columns.length * (W + GAP_X) - GAP_X) + (links.length > across.length ? GAP_X - PAD : 0);
+    let bottom = columns.length ? PAD + height : 0;
+    let captionY = null;
+    if (alone.length) {
+      const room = Math.max(width, canvas.clientWidth - 12, W + PAD * 2);
+      const perRow = Math.max(1, Math.floor((room - PAD * 2 + 14) / (W + 14)));
+      captionY = bottom + (columns.length ? 34 : PAD + 4);
+      alone.forEach((node, i) => {
+        node.x = PAD + (i % perRow) * (W + 14);
+        node.y = captionY + 12 + Math.floor(i / perRow) * (H + GAP_Y);
+      });
+      width = Math.max(width, PAD * 2 + Math.min(alone.length, perRow) * (W + 14) - 14);
+      bottom = captionY + 12 + Math.ceil(alone.length / perRow) * (H + GAP_Y) - GAP_Y;
+    }
+    return {width, height: bottom + PAD, captionY: columns.length && alone.length ? captionY : null, byId};
+  }
+  function draw() {
+    const graph = visible();
+    const box = layout(graph.nodes, graph.links);
+    canvas.replaceChildren();
+    crumbs.replaceChildren();
+    for (const path of [...open].filter(path => !initial.has(path)).sort()) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.textContent = path + '/ ×';
+      chip.title = text.tClose;
+      chip.addEventListener('click', () => { open = new Set([...open].filter(item => item !== path && !item.startsWith(path + '/'))); draw(); });
+      crumbs.append(chip);
+    }
+    if (!graph.nodes.length) return;
+    const svg = el('svg', {width: box.width, height: box.height, viewBox: '0 0 ' + box.width + ' ' + box.height, role: 'group'}, canvas);
+    const marker = el('marker', {id: 'arrow', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 8, markerHeight: 8, markerUnits: 'userSpaceOnUse', orient: 'auto'}, el('defs', {}, svg));
+    el('path', {d: 'M0 0L8 4L0 8z', class: 'arrow'}, marker);
+    const lines = el('g', {}, svg);
+    for (const link of graph.links) {
+      const from = box.byId.get(link.from), to = box.byId.get(link.to);
+      let path;
+      const cycle = to.x === from.x;
+      if (cycle) {
+        // Same column means both files sit on one import cycle; arc around the side.
+        const x = from.x + W, y1 = from.y + H / 2 + 5, y2 = to.y + H / 2 - 5, bulge = Math.min(GAP_X - 16, 22 + Math.abs(y2 - y1) * 0.12);
+        path = 'M' + x + ' ' + y1 + 'C' + (x + bulge) + ' ' + y1 + ' ' + (x + bulge) + ' ' + y2 + ' ' + (x + 2) + ' ' + y2;
+      } else {
+        const x1 = from.x + W, y1 = from.y + H / 2, x2 = to.x - 2, y2 = to.y + H / 2, bend = Math.max(34, (x2 - x1) / 2);
+        path = 'M' + x1 + ' ' + y1 + 'C' + (x1 + bend) + ' ' + y1 + ' ' + (x2 - bend) + ' ' + y2 + ' ' + x2 + ' ' + y2;
+      }
+      link.el = el('path', {class: 'edge' + (link.soft ? ' soft' : '') + (cycle ? ' back' : ''), 'marker-end': 'url(#arrow)',
+        'stroke-width': Math.min(3, 1 + Math.log2(link.count) * 0.35).toFixed(2), d: path}, lines);
+      el('title', {}, link.el).textContent = from.label + ' → ' + to.label + ' · ' + link.count;
+    }
+    if (box.captionY !== null || !graph.links.length) {
+      el('text', {x: PAD, y: (box.captionY ?? PAD + 4), class: 'caption'}, svg).textContent = graph.links.length ? text.tIsolated : text.tNone;
+    }
+    for (const node of graph.nodes) {
+      const group = el('g', {class: 'node ' + node.kind, transform: 'translate(' + node.x + ' ' + node.y + ')', tabindex: 0, role: node.kind === 'file' ? 'link' : 'button', 'aria-label': node.title}, svg);
+      el('title', {}, group).textContent = node.title;
+      el('rect', {width: W, height: H, rx: 8}, group);
+      const room = node.badge ? 20 : 24;
+      el('text', {x: 12, y: 21.5}, group).textContent = node.kind === 'file' && node.label.length > room ? '…' + node.label.slice(1 - room) : shorten(node.label, room);
+      if (node.badge) el('text', {x: W - 10, y: 21.5, 'text-anchor': 'end', class: 'badge'}, group).textContent = node.badge;
+      node.el = group;
+      const light = on => {
+        svg.classList.toggle('hl', on);
+        for (const other of graph.nodes) other.el.classList.toggle('on', on && (other === node || node.near.includes(other)));
+        for (const link of graph.links) link.el.classList.toggle('on', on && (link.from === node.id || link.to === node.id));
+      };
+      const act = () => {
+        if (node.kind === 'dir') { open.add(node.dir.path); draw(); }
+        else if (node.kind === 'file') { location.hash = 'file-' + node.index; revealTarget(); }
+        else { selectModule(null); search.value = node.dir.path ? node.dir.path + '/' : ''; filter(); document.getElementById('files').scrollIntoView({block: 'start'}); }
+      };
+      group.addEventListener('mouseenter', () => light(true));
+      group.addEventListener('mouseleave', () => light(false));
+      group.addEventListener('focus', () => light(true));
+      group.addEventListener('blur', () => light(false));
+      group.addEventListener('click', act);
+      group.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); act(); } });
+    }
+  }
+  // Open the largest folders until the first view shows enough structure to read.
+  for (let round = 0; round < 12; round += 1) {
+    const shown = visible().nodes;
+    if (shown.length >= 8) break;
+    const next = shown.filter(node => node.kind === 'dir' && shown.length - 1 + Math.min(node.dir.files.length, LIMIT + 1) + node.dir.dirs.size <= 24)
+      .sort((a, b) => b.dir.count - a.dir.count)[0];
+    if (!next) break;
+    open.add(next.dir.path);
+  }
+  const start = new Set(open);
+  mapRoot.querySelector('[data-map-reset]').addEventListener('click', () => { open = new Set(start); draw(); });
+  mapRoot.hidden = false;
+  draw();
+}
+// Charts: play once on first view, show data-tip tooltips, and let SVG module cells filter files.
+if ('IntersectionObserver' in window) {
+  const playOnView = new IntersectionObserver((entries) => {
+    for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.add('is-playing'); playOnView.unobserve(entry.target); }
+  });
+  document.querySelectorAll('.chart').forEach((chart) => playOnView.observe(chart));
+}
+const chartTip = document.createElement('div');
+chartTip.id = 'chart-tip';
+chartTip.hidden = true;
+document.body.appendChild(chartTip);
+function showChartTip(event) {
+  const mark = event.target.closest && event.target.closest('.chart [data-tip]');
+  if (!mark) return;
+  chartTip.textContent = mark.dataset.tip;
+  chartTip.hidden = false;
+  const box = mark.getBoundingClientRect();
+  chartTip.style.left = Math.min(Math.max(box.left + box.width / 2, 80), window.innerWidth - 80) + 'px';
+  chartTip.style.top = Math.max(box.top - 6, chartTip.offsetHeight + 4) + 'px';
+}
+const hideChartTip = () => { chartTip.hidden = true; };
+for (const type of ['pointerover', 'focusin']) document.addEventListener(type, showChartTip);
+for (const type of ['pointerout', 'focusout']) document.addEventListener(type, hideChartTip);
+document.addEventListener('keydown', (event) => {
+  const cell = event.target.closest && event.target.closest('.chart [data-select-module]');
+  if (!cell || cell.tagName === 'BUTTON' || (event.key !== 'Enter' && event.key !== ' ')) return;
+  event.preventDefault();
+  selectModule(cell.dataset.selectModule);
+  document.getElementById('files').scrollIntoView({block: 'start'});
+});
+</script>
+</body>
+</html>

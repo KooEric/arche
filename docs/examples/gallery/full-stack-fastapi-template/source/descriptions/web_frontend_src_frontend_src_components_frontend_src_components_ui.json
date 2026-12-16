@@ -1,0 +1,98 @@
+{
+  "frontend/src/components/ui/alert.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/avatar.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/badge.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/button-group.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/button.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/card.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/checkbox.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/dialog.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/dropdown-menu.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/form.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/input.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/label.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/loading-button.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/pagination.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/password-input.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/select.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/separator.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/sheet.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/sidebar.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/skeleton.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/sonner.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/table.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/tabs.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/ui/tooltip.tsx": {
+    "description": "",
+    "name": ""
+  }
+}

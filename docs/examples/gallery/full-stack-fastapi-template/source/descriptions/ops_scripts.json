@@ -1,0 +1,10 @@
+{
+  "scripts/add_latest_release_date.py": {
+    "description": "",
+    "name": ""
+  },
+  "scripts/prepare_release.py": {
+    "description": "",
+    "name": ""
+  }
+}

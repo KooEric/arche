@@ -1,0 +1,22 @@
+{
+  "frontend/src/components/Admin/AddUser.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/Admin/DeleteUser.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/Admin/EditUser.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/Admin/UserActionsMenu.tsx": {
+    "description": "",
+    "name": ""
+  },
+  "frontend/src/components/Admin/columns.tsx": {
+    "description": "",
+    "name": ""
+  }
+}

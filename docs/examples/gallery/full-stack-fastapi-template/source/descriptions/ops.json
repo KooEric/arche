@@ -1,0 +1,18 @@
+{
+  ".pre-commit-config.yaml": {
+    "description": "",
+    "name": ""
+  },
+  "compose.deploy.yml": {
+    "description": "",
+    "name": ""
+  },
+  "compose.override.yml": {
+    "description": "",
+    "name": ""
+  },
+  "compose.yml": {
+    "description": "",
+    "name": ""
+  }
+}
