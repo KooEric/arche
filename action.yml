@@ -13,7 +13,7 @@ inputs:
     required: false
     default: 'true'
   diagram:
-    description: Set to false to leave the Mermaid path diagram out of the comment.
+    description: Set to false to leave the Mermaid path diagram and the change map out of the comment.
     required: false
     default: 'true'
   upload-report:

@@ -44,6 +44,7 @@ _TEXT = {
                      "확정된 결함이 아니라 검토 후보입니다. 수정 전에 인용된 줄을 열어 확인하세요."),
     "changeshint": ("Files changed in the compared Git range, grouped by part.", "비교한 Git 범위에서 바뀐 파일을 부품별로 묶었습니다."),
     "nopart": ("No part", "부품 없음"),
+    "st_added": ("added", "추가"), "st_modified": ("modified", "수정"), "st_deleted": ("deleted", "삭제"), "st_renamed": ("renamed", "이름 변경"),
     "facts": ("Scan summary", "스캔 요약"),
     "factsnote": ("Counted by the scan, not written by anyone. A summary in map.json takes its place.",
                   "스캔이 센 숫자이고 누가 쓴 설명이 아닙니다. map.json에 요약을 쓰면 그것이 대신 보입니다."),

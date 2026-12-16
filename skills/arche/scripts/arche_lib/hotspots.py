@@ -32,7 +32,9 @@ _BRANCH = re.compile(r"\b(?:if|for|while|case|catch|when)\b|&&|\|\|")
 _KEYWORDS = frozenset({"if", "for", "while", "switch", "catch", "when", "return", "synchronized", "using", "with",
                        "function", "func", "fun", "else", "do", "try", "finally", "new", "await", "typeof", "sizeof", "foreach", "lock"})
 # name(args) [: type | throws X | async] {   and   name = (args) => {
-_HEADER = re.compile(r"([A-Za-z_$][\w$]*)\s*(?:<[^<>(){};]*>\s*)?\([^(){};]*\)[^{};=]*\{"
+# What may stand between `)` and `{` (a return type, `throws X`) is short. Without the limit, a long
+# run of calls with no `{`, `;` or `=` (a data table) is read again from every call in it.
+_HEADER = re.compile(r"([A-Za-z_$][\w$]*)\s*(?:<[^<>(){};]*>\s*)?\([^(){};]*\)[^{};=]{0,240}\{"
                      r"|([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^(){};]*\)|[A-Za-z_$][\w$]*)\s*(?::[^{};=]*)?=>\s*\{")
 
 
