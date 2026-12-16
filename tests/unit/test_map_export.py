@@ -57,5 +57,5 @@ def test_part_and_file_path_texts_exist_in_both_languages():
     for key in keys:
         english, korean = _TEXT[key]
         assert english and korean and english != korean
-    for key in ("r_files", "r_seeds", "r_hop"):
+    for key in ("r_files", "r_seeds", "r_hop", "r_prseeds", "r_prbutton"):
         assert "{n}" in _TEXT[key][0] and "{n}" in _TEXT[key][1]

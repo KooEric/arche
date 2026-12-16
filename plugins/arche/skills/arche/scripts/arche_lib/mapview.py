@@ -87,6 +87,8 @@ _TEXT = {
     "r_note": ("Found from static imports, file references and table reads, not from running the code. Inferred steps are listed but not followed further; the PR comment counts the same way.",
                "코드를 실행하지 않고 정적 import, 파일 참조, 테이블 읽기로 찾은 후보입니다. 추론으로 닿은 파일은 목록에만 넣고 그 너머로는 따라가지 않으며, PR 코멘트도 같은 방식으로 셉니다."),
     "r_off": ("Leave this path", "경로 끄기"),
+    "r_pr": ("This change", "이 변경"), "r_prseeds": ("{n} changed files", "바뀐 파일 {n}개"),
+    "r_prbutton": ("What this change affects ({n} files)", "이 변경이 영향 주는 곳 (바뀐 파일 {n})"),
     "loosenote": ("Files no part in map.json claims. Add their folders to a part's paths to place them.",
                   "map.json의 어느 부품에도 들지 않은 파일입니다. 그 폴더를 부품의 paths에 넣으면 자리를 찾습니다."),
 }
