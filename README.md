@@ -95,8 +95,9 @@ jobs:
 ![Arche comment on a pull request that changes how stage.orders.amount is computed: one changed column reaches eight downstream columns, each marked verified or inferred, and seven dependent files](docs/examples/pr-comment/en.png)
 
 - Column impact (SQL, dbt) comes first, then changed files and the files that depend on them.
+- After those: the hotspots the change edits (complex files that are also coupled or often changed, with the branch count before and after) and a folded change map of the parts it touches.
 - One comment per pull request, updated on every push. A failed analysis leaves a warning and never blocks the pull request.
-- Inputs: `lang` (`en` or `ko`), `columns` (`false` turns column lineage off), `diagram` (`false` leaves out the Mermaid path diagram under the column impact), `upload-report` (the full HTML report as the `arche-report` artifact).
+- Inputs: `lang` (`en` or `ko`), `columns` (`false` turns column lineage off), `diagram` (`false` leaves out the Mermaid path diagram and the change map), `upload-report` (the full HTML report as the `arche-report` artifact).
 - `fetch-depth: 0` is required. Pull requests from forks get a read-only token, so the result goes to the Job Summary only.
 
 ## Map a codebase as an Agent Skill
@@ -206,7 +207,7 @@ jobs:
 |---|---|---|
 | `lang` | `en` | 댓글 언어. `en` 또는 `ko`. |
 | `columns` | `true` | `false`면 컬럼 lineage를 끕니다. SQL이 아주 많은 레포에서 시간을 줄입니다. |
-| `diagram` | `true` | 컬럼 영향 아래에 Mermaid 경로 그림을 붙입니다. `false`면 뺍니다. |
+| `diagram` | `true` | 컬럼 영향 아래의 Mermaid 경로 그림과, 바뀐 부품을 보여 주는 변경 지도를 붙입니다. `false`면 둘 다 뺍니다. |
 | `upload-report` | `true` | 전체 리포트와 지도를 `arche-report` artifact로 올립니다. |
 
 - 댓글은 `github-actions[bot]`이 쓴 것만 찾아 고칩니다. 기본 `GITHUB_TOKEN`을 쓰세요. PAT나 앱 토큰을 쓰면 실행마다 새 댓글이 달립니다.
@@ -247,6 +248,7 @@ HTML 예제는 [웹에서 바로](https://meerkatia.github.io/arche/) 열어 볼
 
 - **개요와 요약**: 파일·줄·심볼·의존성 수, 언어 비율, 에이전트가 소스를 읽고 쓴 요약을 봅니다.
 - **핵심 파일**: 진입점 후보, 가장 많이 의존되는 파일, 가장 큰 파일에서 읽기 시작할 곳을 고릅니다.
+- **핫스팟 (1.10.1)**: 복잡도와 결합도, 또는 잦은 변경이 겹치는 코드 파일을 10곳까지 보여 줍니다. 결함이 아니라 먼저 볼 곳이고, 항목마다 에이전트에 붙여 넣을 수정 작업을 복사할 수 있습니다. 지도의 핫스팟 탭과 PR 댓글에도 나옵니다.
 - **의존성 맵**: 폴더를 눌러 펼치며 import 방향을 따라갑니다. 서로 순환하는 파일은 같은 열에 놓입니다.
 - **화면과 기능, 근거 투어**: 버튼과 단계마다 설명과 소스 줄 범위를 확인합니다.
 - **파일 의존성**: 파일명을 검색하고 파일을 펼쳐 심볼, 들어오고 나가는 의존성, 외부 패키지, 근거 위치를 봅니다.

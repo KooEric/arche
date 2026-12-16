@@ -1,5 +1,6 @@
 """Hotspots: branch counting per language, the ranking, the fix task, Git change counts, and where they show."""
 import json
+import time
 
 from arche_lib import hotspots as hs
 from arche_lib import pr_comment as pc
@@ -125,6 +126,50 @@ def test_file_churn_counts_commits_per_path_relative_to_the_scanned_folder(make_
     counts, commits = file_churn(root / "sub", head)
     assert commits == 3 and counts == {"a.py": 3, "b.py": 1}
     assert file_churn(root, head, limit=1) == ({"sub/a.py": 1, "top.py": 1}, 1)
+
+
+def test_file_churn_counts_paths_git_would_quote(make_repo, git_cmd):
+    """Git quotes a name with non-ASCII letters ("\\355\\225\\234.py") unless names come NUL-separated."""
+    root = make_repo({"core/한글 모듈.py": "1\n", "core/a`b.py": "1\n"})
+    (root / "core/한글 모듈.py").write_text("2\n", encoding="utf-8")
+    git_cmd(root, "commit", "-qam", "c1")
+    head = git_cmd(root, "rev-parse", "HEAD").strip()
+    assert file_churn(root, head) == ({"core/한글 모듈.py": 2, "core/a`b.py": 1}, 2)
+
+
+def test_file_churn_leaves_out_the_commit_a_shallow_clone_was_cut_at(make_repo, git_cmd, tmp_path):
+    """Git shows the commit where a shallow history ends as adding every file; that is not a change."""
+    root = make_repo({"a.py": "1\n", "b.py": "1\n"})
+    for n in range(2):
+        (root / "a.py").write_text(f"{n + 2}\n")
+        git_cmd(root, "commit", "-qam", f"c{n}")
+    head = git_cmd(root, "rev-parse", "HEAD").strip()
+    assert file_churn(root, head) == ({"a.py": 3, "b.py": 1}, 3)  # a full history counts its first commit
+    two = tmp_path / "two"
+    git_cmd(tmp_path, "clone", "-q", "--depth", "2", root.as_uri(), str(two))
+    assert file_churn(two, head) == ({"a.py": 1}, 1)
+    one = tmp_path / "one"
+    git_cmd(tmp_path, "clone", "-q", "--depth", "1", root.as_uri(), str(one))
+    assert file_churn(one, head) is None
+
+
+def test_a_long_run_of_calls_without_braces_is_counted_in_linear_time():
+    """`[f(1), f(2), ...]` with no `{`, `;` or `=`: the header pattern must not rescan the run from every call."""
+    started = time.monotonic()
+    total, functions = hs.complexity("export const table = [" + "row(1), " * 60000 + "];\nfunction after(a) { if (a) {} }\n", "typescript")
+    assert total == 1 and functions == [("after", 2, 1)]
+    assert time.monotonic() - started < 10  # about 0.3 s; the unbounded pattern took minutes
+    java = "class A { public List<String> run(int a) throws IOException, OtherException { if (a > 0) {} } }"
+    assert hs.complexity(java, "java") == (1, [("run", 1, 1)])
+
+
+def test_generated_files_are_not_ranked():
+    """`reduce the complexity of client.gen.ts` is the wrong task: its generator writes it."""
+    for path in ("web/src/client/utils.gen.ts", "api/user_pb2.py", "api/user_pb2_grpc.py", "pkg/user.pb.go", "lib/model.g.dart",
+                 "lib/model.freezed.dart", "web/__generated__/types.ts", "web/app.min.js", "db/schema_generated.go", "web/types.d.ts"):
+        assert hs._TEST_PATH.search(path), path
+    for path in ("web/src/generator.ts", "api/pb2.py", "lib/g.dart", "src/gen.py", "src/general.ts", "app/minify.js"):
+        assert not hs._TEST_PATH.search(path), path
 
 
 def test_pr_comment_lists_the_hotspots_a_change_edits():

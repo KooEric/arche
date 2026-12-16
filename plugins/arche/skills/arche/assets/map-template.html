@@ -108,7 +108,7 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 .hot-rank { margin-right: .5rem; font: 600 .8rem var(--mono); color: var(--warn); }
 .task summary { cursor: pointer; font-size: .84rem; color: var(--accent); margin-top: .4rem; }
 .task pre { margin: .5rem 0; padding: .6rem .7rem; background: var(--sunken, var(--line)); border-radius: 6px; font: .74rem/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 22rem; overflow: auto; }
-.card .colbadge { position: absolute; top: .3rem; right: .45rem; font: 600 .64rem var(--mono); color: var(--accent); }
+.card .colbadge { position: absolute; top: .12rem; right: .45rem; font: 600 .64rem/1.2 var(--mono); color: var(--accent); }
 .legend i[data-status="path"] { border-top-width: 3px; }
 .legend i[data-status="pathweak"] { border-top: 3px dashed var(--warn); }
 .reach { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
@@ -269,6 +269,8 @@ const LANGS = {python: 'Python', sql: 'SQL', typescript: 'TS', javascript: 'JS',
   yaml: 'YAML', jsonnet: 'Jsonnet', terraform: 'Terraform', terraform_template: 'Terraform template'};
 const langName = lang => LANGS[lang] || lang;
 const fill = (text, values) => text.replace(/\{(\w)\}/g, (all, key) => String(values[key]));
+// A count of one takes the text's own `_1` form when it has one ("1 hotspot", not "1 hotspots").
+const counted = (key, n) => fill(n === 1 && T[key + '_1'] ? T[key + '_1'] : T[key], {n});
 // A part nobody described shows what the scan counted in it; a file, its language, size and how often it is used.
 function factsLine(part) {
   const facts = part.facts;
@@ -524,7 +526,7 @@ function editorLink(path, line) {
 const partLabel = id => parts.has(id) ? parts.get(id).label : T.nopart;
 const partButton = id => parts.has(id) ? h('button', {type: 'button', class: 'link', text: partLabel(id), on: {click: () => go({view: 'map', at: parts.get(id).parent || '', sel: 'p:' + id})}}) : h('span', {text: T.nopart});
 const VIEWS = ['map', 'flows'].concat(D.screens.length ? ['screens'] : [], D.changes.length ? ['changes'] : [], D.findings.length ? ['findings'] : [], HOT.length ? ['hotspots'] : [], ['list']);
-const camera = {at: null, k: 1, x: 0, y: 0};
+const camera = {at: null, vertical: null, k: 1, x: 0, y: 0};
 
 const state = {view: 'map', at: '', sel: null, flow: 0, step: 0, col: null, dir: 'down', reach: null, rdir: 'impact'};
 const stage = document.getElementById('stage');
@@ -795,7 +797,8 @@ function drawMap() {
   const fit = () => {
     const vw = viewport.clientWidth, vh = viewport.clientHeight, narrow = vw < 600;
     const k = Math.max(narrow ? 0.62 : 0.35, Math.min(1, vw / box.width, vh / box.height));
-    Object.assign(camera, {k, x: Math.max(0, (vw - box.width * k) / 2), y: Math.max(0, (vh - box.height * k) / 2)});
+    const x = (vw - box.width * k) / 2;
+    Object.assign(camera, {k, x: box.vertical ? x : Math.max(0, x), y: Math.max(0, (vh - box.height * k) / 2)});
     apply();
   };
   const zoomAt = (factor, cx, cy) => {
@@ -879,7 +882,7 @@ function drawMap() {
       card.classList.add('onpath');
       if (onPath.seed) card.classList.add('seed');
       if (onPath.cols.size) card.append(h('span', {class: 'colbadge', text: colCount(onPath.cols.size)}));
-      else if (graph.path.reach && node.type !== 'file' && onPath.files.size) card.append(h('span', {class: 'colbadge', text: fill(T.r_files, {n: onPath.files.size})}));
+      else if (graph.path.reach && node.type !== 'file' && onPath.files.size) card.append(h('span', {class: 'colbadge', text: counted('r_files', onPath.files.size)}));
     }
     const marks = [];
     if (!onPath && graph.changed.has(node.id)) {
@@ -889,7 +892,7 @@ function drawMap() {
     if (!onPath && graph.hot.has(node.id)) {
       card.classList.add('hot');
       const ranks = graph.hot.get(node.id);
-      marks.push(node.type === 'file' ? fill(T.h_rank, {n: ranks[0]}) : fill(T.h_count, {n: ranks.length}));
+      marks.push(node.type === 'file' ? fill(T.h_rank, {n: ranks[0]}) : counted('h_count', ranks.length));
     }
     if (marks.length) card.append(h('span', {class: 'colbadge', text: marks.join(' · ')}));
     card.style.left = node.x + 'px';
@@ -927,7 +930,7 @@ function drawMap() {
     h('span', {}, [h('i', {'data-status': 'cited'}), document.createTextNode(T.cited)]),
     h('span', {text: T.direction}),
     h('span', {text: dense ? T.densehint : T.hint})]));
-  if (camera.at !== state.at) { camera.at = state.at; fit(); } else apply();
+  if (camera.at !== state.at || camera.vertical !== box.vertical) { camera.at = state.at; camera.vertical = box.vertical; fit(); } else apply();
   shown = {graph, box, canvas, svg};
   return graph;
 }
@@ -1238,14 +1241,14 @@ function drawReachPanel(path) {
   const byPart = new Map();
   for (const [file] of entries) { const key = D.files[file].part || ''; byPart.set(key, (byPart.get(key) || 0) + 1); }
   const verified = entries.filter(item => item[1].status === 2).length;
-  const out = [h('h2', {text: reachLabel(state.reach)}), h('p', {class: 'muted', text: state.reach === '~pr' ? fill(T.r_prseeds, {n: path.seeds.length})
-    : path.seeds.length > 1 ? fill(T.r_seeds, {n: path.seeds.length}) : D.files[path.seeds[0]].path}),
+  const out = [h('h2', {text: reachLabel(state.reach)}), h('p', {class: 'muted', text: state.reach === '~pr' ? counted('r_prseeds', path.seeds.length)
+    : path.seeds.length > 1 ? counted('r_seeds', path.seeds.length) : D.files[path.seeds[0]].path}),
     h('div', {class: 'dirs'}, [['impact', T.r_impact], ['deps', T.r_deps]].map(([rdir, text]) =>
       h('button', {type: 'button', 'aria-pressed': String(state.rdir === rdir), text, on: {click: () => go({rdir})}}))),
     h('p', {class: 'muted', text: state.rdir === 'deps' ? T.r_depshint : T.r_impacthint})];
   if (!entries.length) out.push(h('p', {text: state.rdir === 'deps' ? T.r_nodeps : T.r_noimpact}));
   else {
-    out.push(h('div', {class: 'row'}, [h('span', {class: 'badge', text: fill(T.r_files, {n: entries.length})}),
+    out.push(h('div', {class: 'row'}, [h('span', {class: 'badge', text: counted('r_files', entries.length)}),
       h('span', {class: 'badge', text: T.p_verified + ' ' + verified}),
       entries.length - verified ? h('span', {class: 'badge', 'data-tone': 'warn', text: T.p_inferred + ' ' + (entries.length - verified)}) : null]));
     out.push(h('h3', {text: T.r_parts}), h('ul', {}, [...byPart].sort((a, b) => b[1] - a[1]).map(([key, n]) => h('li', {}, [parts.has(key) ? h('button', {type: 'button', class: 'link', text: chain(key).reverse().map(partLabel).join(' / '), on: {click: () => go({at: parts.get(key).parent || '', sel: 'p:' + key})}}) : partButton(key), h('span', {class: 'muted', text: ' · ' + n})]))));
@@ -1254,7 +1257,7 @@ function drawReachPanel(path) {
       return h('li', {}, [
         h('div', {}, [h('a', {href: D.report + '#file-' + file, class: 'mono', text: item.path}), document.createTextNode(' '),
           h('span', {class: 'badge', 'data-tone': entry.status === 2 ? null : 'warn', text: entry.status === 2 ? T.p_verified : T.p_inferred})]),
-        h('div', {class: 'muted'}, [document.createTextNode(fill(T.r_hop, {n: entry.depth}) + ' · ' + (state.rdir === 'deps' ? '← ' : '→ ') + D.files[from].path)])]);
+        h('div', {class: 'muted'}, [document.createTextNode(counted('r_hop', entry.depth) + ' · ' + (state.rdir === 'deps' ? '← ' : '→ ') + D.files[from].path)])]);
     })));
     if (entries.length > 200) out.push(h('p', {class: 'muted', text: '+' + (entries.length - 200)}));
   }
@@ -1324,7 +1327,7 @@ function drawPanel(graph) {
         h('span', {class: 'badge', text: all.reduce((sum, file) => sum + file.lines, 0) + ' ' + T.lines}),
         part.changed ? h('span', {class: 'badge', 'data-tone': 'warn', text: T.changed + ' ' + part.changed}) : null,
         part.findings ? h('span', {class: 'badge', 'data-tone': 'bad', text: T.audit + ' ' + part.findings}) : null,
-        hotIn(all).length ? h('span', {class: 'badge', 'data-tone': 'warn', text: fill(T.h_count, {n: hotIn(all).length})}) : null]));
+        hotIn(all).length ? h('span', {class: 'badge', 'data-tone': 'warn', text: counted('h_count', hotIn(all).length)}) : null]));
     if (hotIn(all).length) out.push(...list(T.hotspots, hotIn(all).map(spot => hotLink(spot))));
     if (counted) out.push(h('h3', {text: T.facts}), h('ul', {}, factsList(part).map(text => h('li', {text}))), h('p', {class: 'muted', text: T.factsnote}));
     if (part.evidence) out.push(h('p', {}, [document.createTextNode(T.evidence + ' · '), evidenceLink(part.evidence)]));
@@ -1341,8 +1344,8 @@ function drawPanel(graph) {
     if (D.generated_from === 'folders') out.push(h('p', {class: 'muted', text: T.auto}));
     if (C && C.ids.length) out.push(h('p', {class: 'muted', text: T.p_hint}));
     if (prSeeds.length) out.push(h('button', {type: 'button', class: 'enter', text: fill(T.p_pr, {n: prSeeds.length}), on: {click: () => go({col: '~pr', dir: 'down'})}}));
-    if (changedFiles.length) out.push(h('div', {class: 'reach'}, [h('button', {type: 'button', text: fill(T.r_prbutton, {n: changedFiles.length}), on: {click: () => go({reach: '~pr', rdir: 'impact', sel: null})}})]));
-    if (HOT.length) out.push(h('div', {class: 'reach'}, [h('button', {type: 'button', text: fill(T.h_button, {n: HOT.length}), on: {click: () => go({view: 'hotspots'})}})]));
+    if (changedFiles.length) out.push(h('div', {class: 'reach'}, [h('button', {type: 'button', text: counted('r_prbutton', changedFiles.length), on: {click: () => go({reach: '~pr', rdir: 'impact', sel: null})}})]));
+    if (HOT.length) out.push(h('div', {class: 'reach'}, [h('button', {type: 'button', text: counted('h_button', HOT.length), on: {click: () => go({view: 'hotspots'})}})]));
     if (D.columns && D.columns.too_large) out.push(h('p', {class: 'muted', text: fill(T.p_toolarge, {n: D.columns.edges_total})}));
     if (D.warnings.length) out.push(h('ul', {class: 'warnings'}, D.warnings.map(text => h('li', {text}))));
   }
@@ -1360,8 +1363,8 @@ function drawPanel(graph) {
 function drawFlows() {
   stage.replaceChildren();
   if (!D.flows.length) { stage.append(h('p', {class: 'note', text: T.noflows})); panel.replaceChildren(); return; }
-  const flow = D.flows[Math.min(state.flow, D.flows.length - 1)];
-  const step = Math.min(state.step, flow.steps.length - 1);
+  const flow = D.flows[Math.max(0, Math.min(state.flow, D.flows.length - 1))];
+  const step = Math.max(0, Math.min(state.step, flow.steps.length - 1));
   const choose = h('select', {'aria-label': T.flows, on: {change: event => go({flow: +event.target.value, step: 0})}}, D.flows.map((item, i) => h('option', {value: i, text: item.title})));
   choose.value = String(D.flows.indexOf(flow));
   stage.append(h('div', {class: 'page'}, [h('h2', {text: flow.title}),
@@ -1402,7 +1405,7 @@ function drawReview(kind) {
     const where = item.path + (item.line ? ':' + item.line : '');
     const link = index === undefined ? h('code', {text: where}) : h('a', {href: D.report + '#file-' + index, class: 'mono', text: where});
     const edit = editorLink(item.path, item.line);
-    return h('li', {}, [h('span', {class: 'badge', 'data-tone': kind === 'findings' ? 'bad' : 'warn', text: kind === 'findings' ? (T['rule_' + item.rule] || item.rule) : item.status}),
+    return h('li', {}, [h('span', {class: 'badge', 'data-tone': kind === 'findings' ? 'bad' : 'warn', text: kind === 'findings' ? (T['rule_' + item.rule] || item.rule) : (T['st_' + item.status] || item.status)}),
       document.createTextNode(' '), item.name ? h('code', {text: item.name}) : null, document.createTextNode(item.name ? ' · ' : ''), link,
       edit ? document.createTextNode(' · ') : null, edit]);
   };
@@ -1415,8 +1418,8 @@ function drawReview(kind) {
 const hotIn = files => files.map(file => hotOf.get(file.index)).filter(Boolean).sort((a, b) => a.rank - b.rank);
 function hotLink(spot, bare) {
   const file = D.files[fileIndex.get(spot.path)];
-  return h('span', {}, [h('button', {type: 'button', class: 'link mono', text: spot.path, on: {click: () => go({view: 'map', at: file.part || '', sel: 'f:' + file.index, col: null, reach: null})}}),
-    bare ? null : h('span', {class: 'muted', text: ' · ' + fill(T.h_rank, {n: spot.rank})})]);
+  return h('span', {}, [bare ? null : h('span', {class: 'hot-rank', title: fill(T.h_rank, {n: spot.rank}), text: '#' + spot.rank}),
+    h('button', {type: 'button', class: 'link mono', text: spot.path, on: {click: () => go({view: 'map', at: file.part || '', sel: 'f:' + file.index, col: null, reach: null})}})]);
 }
 function hotFacts(spot) {
   return [fill(T.h_branches, {n: spot.branches}), fill(T.h_coupling, {n: spot.fan_in, m: spot.fan_out})]
@@ -1485,6 +1488,8 @@ q.addEventListener('input', () => {
   results.hidden = false;
 });
 addEventListener('keydown', event => {
+  // Ctrl/Cmd/Alt with a key is the browser's (its own zoom, for one), not the map's.
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.key === '/' && document.activeElement !== q) { event.preventDefault(); q.focus(); }
   else if (state.view === 'map' && document.activeElement !== q && mapKeys[event.key]) { event.preventDefault(); mapKeys[event.key](); }
   else if (event.key === 'Escape') {
@@ -1498,8 +1503,11 @@ addEventListener('keydown', event => {
   }
 });
 function fromHash() {
-  const bits = location.hash.slice(1).split('/').map(decodeURIComponent);
-  if (bits[0] === 'flows') Object.assign(state, {view: 'flows', flow: +bits[1] || 0, step: +bits[2] || 0});
+  // A hash someone cut short or typed by hand must not leave the page empty: a part that will not
+  // decode is read as written, and a flow or step that is not a whole number counts as the first.
+  const bits = location.hash.slice(1).split('/').map(bit => { try { return decodeURIComponent(bit); } catch (error) { return bit; } });
+  const whole = text => { const n = Number(text); return Number.isInteger(n) && n >= 0 ? n : 0; };
+  if (bits[0] === 'flows') Object.assign(state, {view: 'flows', flow: whole(bits[1]), step: whole(bits[2])});
   else if (VIEWS.includes(bits[0]) && bits[0] !== 'map') state.view = bits[0];
   else if (bits[0] === 'map') Object.assign(state, {view: 'map', at: parts.has(bits[1]) ? bits[1] : '', sel: bits[2] || null, col: null, reach: null});
   else if (bits[0] === 'col') Object.assign(state, {view: 'map', col: bits[1] || null, dir: bits[2] === 'up' ? 'up' : 'down', at: parts.has(bits[3]) ? bits[3] : '', sel: null, reach: null});

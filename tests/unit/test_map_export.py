@@ -1,6 +1,7 @@
 """The map's export button: the PNG path may load its own blob: image, the report may not, and the picture names arche's version."""
 import json
 import re
+from pathlib import Path
 
 from arche_lib import __version__
 from arche_lib.mapview import _TEXT
@@ -71,3 +72,33 @@ def test_the_share_card_has_texts_in_both_languages_and_reads_no_absolute_path()
     card = template[template.index("const CARD = "):template.index("let mapKeys")]
     assert "D.editor" not in card and "editorLink" not in card
     assert "{width: 1200, height: 630}" in card and "saveCard()" in template
+
+
+def test_a_hand_typed_hash_or_a_browser_shortcut_cannot_break_the_map():
+    template = (Path(__file__).resolve().parents[2] / "skills/arche/assets/map-template.html").read_text(encoding="utf-8")
+    # A hash that will not decode ("#map/%E0%A4%A") is read as written instead of throwing before the first draw.
+    assert "try { return decodeURIComponent(bit); } catch (error) { return bit; }" in template
+    assert ".map(decodeURIComponent)" not in template
+    # "#flows/-1/0" and "#flows/0/-3" open the first flow and step.
+    assert "flow: whole(bits[1]), step: whole(bits[2])" in template
+    assert "Math.max(0, Math.min(state.flow, D.flows.length - 1))" in template
+    # Ctrl/Cmd with +, - or 0 is the browser's zoom; the map's own keys must not take it.
+    assert "if (event.ctrlKey || event.metaKey || event.altKey) return;" in template
+
+
+def test_change_statuses_are_shown_in_the_interface_language():
+    for status in ("added", "modified", "deleted", "renamed"):
+        english, korean = _TEXT["st_" + status]
+        assert english == status and korean and korean != english
+
+
+def test_a_count_of_one_has_its_own_wording():
+    """"1 hotspots" and "1 files" on a card: every counted text the map shows for one thing has a `_1` form."""
+    template = (Path(__file__).resolve().parents[2] / "skills/arche/assets/map-template.html").read_text(encoding="utf-8")
+    assert "const counted = (key, n) => fill(n === 1 && T[key + '_1'] ? T[key + '_1'] : T[key], {n});" in template
+    for key in ("h_count", "h_button", "r_files", "r_seeds", "r_prseeds", "r_prbutton", "r_hop"):
+        assert "fill(T." + key + "," not in template and "counted('" + key + "'," in template
+        english, korean = _TEXT[key + "_1"]
+        assert "{n}" not in english and "{n}" not in korean and "1" in english and "1" in korean
+        assert "{n}" in _TEXT[key][0]
+    assert _TEXT["h_count_1"][0] == "1 hotspot" and _TEXT["r_hop"][0] == "{n} steps"

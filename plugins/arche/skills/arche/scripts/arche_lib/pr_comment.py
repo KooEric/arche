@@ -281,6 +281,15 @@ def _top_parts(atlas):
     return {item["path"]: top(item.get("part")) for item in atlas.get("files", ())}, top
 
 
+def _part_name(part, t):
+    """A part's label; the two the scan makes from folders get the names the map gives them."""
+    if part.get("unnamed") and part.get("label") == ".":
+        return t("Root files")
+    if part.get("unnamed") and part.get("id") == "other" and part.get("label") == "other folders":
+        return t("Other folders")
+    return part["label"]
+
+
 def _change_map(changes, atlas, t):
     """A `flowchart LR` of the map's top-level parts this change touches: thick boxes hold changed
     files, the others hold the files that depend on them, and the lines are the scan's links between
@@ -288,7 +297,7 @@ def _change_map(changes, atlas, t):
     if not isinstance(atlas, dict):
         return []
     owner, top = _top_parts(atlas)
-    labels = {part["id"]: part["label"] for part in atlas.get("parts", ())}
+    labels = {part["id"]: _part_name(part, t) for part in atlas.get("parts", ())}
     changed, reached = {}, {}
     for item in changes.get("files", []):
         path = item.get("old_path", item["path"]) if item.get("status") == "deleted" else item["path"]
@@ -324,7 +333,8 @@ def _change_map(changes, atlas, t):
     for (a, b), rank in sorted(links.items(), key=lambda item: (shown.index(item[0][0]), shown.index(item[0][1])))[:DIAGRAM_EDGES]:
         lines.append("  " + ids[a] + (" --> " if rank == 2 else " -.-> ") + ids[b])
     hot = [ids[key] for key in shown if key in changed]
-    lines += ["  classDef changed stroke-width:3px", "  class " + ",".join(hot) + " changed"]
+    if hot:  # a change that only deletes files has none, and `class` with no node is a Mermaid error
+        lines += ["  classDef changed stroke-width:3px", "  class " + ",".join(hot) + " changed"]
     note = t("Thick boxes hold the changed files, the others files that depend on them. Arrows run from the part that uses to the part it uses; solid lines are verified, dashed inferred.")
     if len(order) > len(shown):
         note += " " + t("Showing {n} of {m} parts; the map in the full report has the rest.").format(n=len(shown), m=len(order))
