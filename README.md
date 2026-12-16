@@ -70,6 +70,19 @@ arche run path/to/repo --out /tmp/arche-run --lang en
 </tr>
 </table>
 
+## With fons: answers in your company's definitions
+
+<img src="docs/examples/with-fons/same-question-en.png" width="760" alt="Same question asked three times: Claude with fons only answered 581, 2,592 and 4,260 active customers; with fons + arche it answered 1,834 each time">
+
+[fons](https://github.com/Meerkatia/fons) lets an AI agent query your data read-only, but it
+cannot know what your company means by "active customer". arche reads that from your SQL code:
+`arche run REPO --fons` writes `fons-context.json` (each table's joins, row filters and column
+formulas, with file and line), and `fons mcp --context` hands it to the agent. Six questions,
+three runs each, Claude Code (Sonnet 5.5): fons alone got 0/18 right, fons + arche 18/18, with
+about half the input tokens of a shell agent that read the code itself. On TPC-H with 200 SQL models:
+3/18 against 18/18, at half the shell agent's cost.
+**[Demo, numbers and limits](docs/examples/with-fons/)**
+
 ## PR impact comment
 
 ```yaml
@@ -117,6 +130,12 @@ Arche is also an [Agent Skill](https://agentskills.io/specification) (`arche`): 
 PR에서는 바뀐 컬럼이 닿는 하류 컬럼·테이블·파일을 댓글로 남기고, 연결마다 확인됨과 추정됨을 나눠 표시합니다. 처음 보는 코드나 AI가 고친 코드는 [Agent Skill](https://agentskills.io/specification)로 레포를 스캔해 핵심 파일, 의존성, 화면·명령에서 코드까지의 흐름을 오프라인 HTML로 그리고, 모든 설명에 소스 줄을 붙입니다. 스킬 식별자는 **`arche`**입니다.
 
 **[설치 없이 체험하기](https://meerkatia.github.io/ko/impact/)** · [예제 리포트](https://meerkatia.github.io/arche/) · [지도 갤러리](https://meerkatia.github.io/arche/gallery/) · [PR 댓글 Action](#pr-댓글-github-action) · [공개 로드맵](docs/ROADMAP.md) · [에이전트 평가](docs/evaluation.md) · [릴리스](https://github.com/Meerkatia/arche/releases)
+
+### fons와 함께: 회사 정의대로 답하는 AI
+
+<img src="docs/examples/with-fons/same-question-ko.png" width="760" alt="같은 질문을 세 번: fons만 준 Claude는 활성 고객을 581, 2,592, 4,260명이라고 답했고, fons와 arche를 함께 준 Claude는 세 번 모두 1,834명이라고 답했습니다">
+
+[fons](https://github.com/Meerkatia/fons)는 AI 에이전트가 데이터를 읽기 전용으로 조회하게 해 주지만, 회사가 말하는 "활성 고객"이 무엇인지는 모릅니다. arche가 그 정의를 SQL 코드에서 읽습니다. `arche run REPO --fons`가 `fons-context.json`(테이블마다 조인, 남기는 행, 컬럼 계산식과 파일·줄 번호)을 만들고, `fons mcp --context`가 이것을 에이전트에게 넘깁니다. 질문 6개를 3번씩 Claude Code(Sonnet 5.5)에 물었더니 fons만 준 경우 0/18, fons와 arche를 함께 준 경우 18/18이었고, 코드를 직접 읽은 셸 에이전트보다 입력 토큰이 약 절반이었습니다. SQL 모델 200개짜리 TPC-H 레포에서는 3/18 대 18/18이었고, 비용은 셸 에이전트의 절반이었습니다. **[데모, 숫자, 한계](docs/examples/with-fons/#한국어)**
 
 ## 설치와 실행
 
@@ -272,7 +291,7 @@ Airflow·HQL·dbt처럼 SQL 파일이 많은 레포에서는 리포트의 **테�
 - **컬럼 변경 영향**: `changes.py`로 두 커밋을 비교하면, 사라지거나 정의가 바뀐 컬럼에서 영향받는 하류 컬럼·파일·테이블을 `changes.json`의 `column_impact`로 보여 줍니다. 두 스냅샷(`--base-out`)을 주면 컬럼 단위로 정확하고, 하나만 주면 바뀐 SQL 파일이 쓰는 컬럼 전부에서 시작합니다.
 - **dbt**: `{{ ref() }}`·`{{ source() }}`를 모델과 원천 테이블로 잇고, 모델이 만드는 테이블(스키마는 변수)과 `schema.yml`의 설명·컬럼·테스트를 읽습니다.
 - **로컬 데이터 프로파일**: 레포 밖 폴더의 CSV·TSV·JSON·JSONL·Parquet을 `arche.py REPO --data DIR`로 읽어 테이블과 맞춥니다. 테이블마다 컬럼 타입, null 비율, 키 후보, 문서와 데이터의 컬럼 차이를 보여 주고, 문자열 값은 기본으로 보여 주지 않습니다.
-- **fons 소스 연결**: [fons](https://github.com/Meerkatia/fons)에 등록한 데이터 소스(Redshift, Trino, Postgres, 파일 등)와 코드의 SQL 테이블을 `arche.py REPO --fons`로 맞춥니다. `fons catalog --json`이 주는 테이블 이름만 쓰고 데이터 행은 읽지 않습니다. 리포트의 "fons 소스" 블록에 테이블마다 어느 소스에 있는지(검증됨/추론됨)와 바로 볼 수 있는 `fons peek` 명령이 나옵니다. 같은 실행에서 `fons-context.json`도 만듭니다. 코드가 만드는 테이블마다 읽는 테이블, 조인 조건, 남기는 행(`WHERE`, `HAVING`), 컬럼 계산식, SQL 주석을 파일과 줄 번호와 함께 정리한 것으로, `fons mcp --context fons-context.json`으로 넘기면 fons로 질문하는 에이전트가 처음부터 회사의 정의대로 쿼리를 씁니다. fons 벤치마크에서 회사 정의가 필요한 질문 6개를 3번씩 물었을 때, 이 맥락을 받은 fons 에이전트는 18/18 정답에 입력 토큰 6,822(중앙값), 턴 2였고, 분석 코드를 직접 읽은 셸 에이전트는 18/18에 14,704, 턴 4였습니다. 맥락이 없으면 18개 모두 틀렸습니다. 모델이 많아 정의가 약 4,000자에 다 들어가지 않으면 맥락에는 테이블 이름만 넣고, 에이전트가 fons의 `definitions` 도구로 질문에 필요한 정의만 꺼내 씁니다(모델 200개에서 14/14). 또 [Libra](https://github.com/Meerkatia/de-arsenal/tree/main/packages/libra)는 두 커밋의 arche 실행 결과에서 조건이 바뀐 필터나 조인 줄을 찾아, 변경 확인 결과에 원인 후보로 붙입니다. 자세한 숫자: [fons bench/tokens](https://github.com/Meerkatia/fons/tree/main/bench/tokens).
+- **fons 소스 연결**: [fons](https://github.com/Meerkatia/fons)에 등록한 데이터 소스(Redshift, Trino, Postgres, 파일 등)와 코드의 SQL 테이블을 `arche.py REPO --fons`로 맞춥니다. `fons catalog --json`이 주는 테이블 이름만 쓰고 데이터 행은 읽지 않습니다. 리포트의 "fons 소스" 블록에 테이블마다 어느 소스에 있는지(검증됨/추론됨)와 바로 볼 수 있는 `fons peek` 명령이 나옵니다. 같은 실행에서 `fons-context.json`도 만듭니다. 코드가 만드는 테이블마다 읽는 테이블, 조인 조건, 남기는 행(`WHERE`, `HAVING`), 컬럼 계산식, SQL 주석을 파일과 줄 번호와 함께 정리한 것으로, `fons mcp --context fons-context.json`으로 넘기면 fons로 질문하는 에이전트가 처음부터 회사의 정의대로 쿼리를 씁니다. fons 벤치마크에서 회사 정의가 필요한 질문 6개를 3번씩 물었을 때, 이 맥락을 받은 fons 에이전트는 18/18 정답에 입력 토큰 6,822(중앙값), 턴 2였고, 분석 코드를 직접 읽은 셸 에이전트는 18/18에 14,704, 턴 4였습니다. 맥락이 없으면 18개 모두 틀렸습니다. 모델이 많아 정의가 약 4,000자에 다 들어가지 않으면 맥락에는 테이블 이름만 넣고, 에이전트가 fons의 `definitions` 도구로 질문에 필요한 정의만 꺼내 씁니다(모델 200개에서 14/14). 또 [Libra](https://github.com/Meerkatia/de-arsenal/tree/main/packages/libra)는 두 커밋의 arche 실행 결과에서 조건이 바뀐 필터나 조인 줄을 찾아, 변경 확인 결과에 원인 후보로 붙입니다. 자세한 숫자: [fons bench/tokens](https://github.com/Meerkatia/fons/tree/main/bench/tokens). 2026-12-16에 다시 잰 결과와 데모: [docs/examples/with-fons](docs/examples/with-fons/#한국어).
 
 SQL이 아주 많은 레포에서 컬럼 lineage가 필요 없으면 `--no-columns`로 끄세요. 테이블 lineage는 그대로 나오고 실행 시간과 메모리가 컬럼 lineage 이전 수준으로 돌아갑니다. 컬럼 edge가 50만 개 상한에서 잘리면(`columns.json`의 `truncated: true`) `--max-column-edges N`으로 상한을 올리거나 하위 폴더만 분석하세요. 메모리는 edge 수에 비례해 늘어납니다.
 
