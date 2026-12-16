@@ -99,9 +99,14 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 .pathmode .card:not(.onpath) { opacity: .35; }
 .card.onpath { border-color: var(--accent); }
 .card.seed { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent); }
+.card.changed { border-color: var(--warn); }
+.card.changed .colbadge { color: var(--warn); }
 .card .colbadge { position: absolute; top: .3rem; right: .45rem; font: 600 .64rem var(--mono); color: var(--accent); }
 .legend i[data-status="path"] { border-top-width: 3px; }
 .legend i[data-status="pathweak"] { border-top: 3px dashed var(--warn); }
+.reach { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
+.reach button { padding: .25rem .7rem; border: 1px solid var(--accent); border-radius: 6px; background: var(--surface); color: var(--accent); cursor: pointer; font-size: .82rem; }
+.reach button:hover { background: var(--accent-soft); }
 .dirs { display: flex; gap: 2px; margin-top: .6rem; padding: 2px; border-radius: 8px; background: var(--sunken); width: max-content; }
 .dirs button { border: 0; background: transparent; padding: .2rem .7rem; border-radius: 6px; cursor: pointer; color: var(--muted); font-size: .82rem; }
 .dirs button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
@@ -323,6 +328,9 @@ const C = D.columns && !D.columns.too_large ? D.columns : null;
 const colIndex = new Map(C ? C.ids.map((id, i) => [id, i]) : []);
 const madeBy = new Map(C ? C.made : []);
 const prSeeds = C ? (D.column_seeds || []).map(id => colIndex.get(id)).filter(i => i !== undefined) : [];
+// Files a compared change touched that are still in this snapshot: the change's own path starts from them.
+const changedFiles = D.changes.map(item => fileIndex.get(item.path)).filter(i => i !== undefined);
+const changedSet = new Set(changedFiles);
 const colName = i => C.ids[i].replace(/^(col|table):/, '');
 const STATUS_NAMES = ['unresolved', 'inferred', 'verified'];
 let pathCache = {key: null, path: null};
@@ -359,6 +367,76 @@ function columnPath() {
   pathCache = {key, path};
   return path;
 }
+// arche:reach begin
+// Which files a file or part reaches through the scan's file links, by the rule the PR comment's
+// impact list uses (changes._dependents): imports are walked on, verified or inferred; a file reached
+// through an inferred reference or table read is listed but not walked past, because one such name
+// match can pull in a whole folder. `deps` walks the other way: what the seeds rely on. Lines a map
+// author cited are not followed. A file's status is the weakest link on its best path.
+function walkFiles(links, seeds, deps) {
+  const RANK = {verified: 2, inferred: 1};
+  const index = new Map();
+  for (const link of links) {
+    if (!RANK[link[2]] || link[0] === link[1]) continue;
+    const at = deps ? link[0] : link[1];
+    if (!index.has(at)) index.set(at, []);
+    index.get(at).push(link);
+  }
+  const walkable = link => link[2] === 'verified' || !!(link[4] && link[4].kinds && link[4].kinds.import);
+  const seedSet = new Set(seeds), found = new Map();
+  const queue = [...seedSet].sort((a, b) => a - b);
+  for (let head = 0; head < queue.length; head += 1) {
+    const node = queue[head], from = found.get(node) || {depth: 0, status: 2};
+    for (const link of index.get(node) || []) {
+      const other = deps ? link[1] : link[0];
+      if (seedSet.has(other)) continue;
+      const status = Math.min(from.status, RANK[link[2]]);
+      let entry = found.get(other);
+      if (!entry) { entry = {depth: from.depth + 1, status, links: new Set(), walked: false}; found.set(other, entry); }
+      const improved = status > entry.status;
+      entry.status = Math.max(entry.status, status);
+      entry.links.add(link);
+      if (walkable(link) && (!entry.walked || improved)) { entry.walked = true; queue.push(other); }
+    }
+  }
+  return found;
+}
+// arche:reach end
+
+// The files a card stands for: one file, or every file inside a part.
+function reachSeeds(id) {
+  if (!id) return [];
+  if (id === '~pr') return changedFiles;
+  if (id.startsWith('f:')) return D.files[+id.slice(2)] ? [+id.slice(2)] : [];
+  if (id.startsWith('p:') && parts.has(id.slice(2))) return within(id.slice(2)).map(file => file.index);
+  return [];
+}
+let reachCache = {key: null, path: null};
+function reachPath() {
+  if (!state.reach) return null;
+  const seeds = reachSeeds(state.reach);
+  if (!seeds.length) return null;
+  const key = state.reach + '|' + state.rdir;
+  if (reachCache.key === key) return reachCache.path;
+  const found = walkFiles(D.file_links, seeds, state.rdir === 'deps');
+  const files = new Map(seeds.map(file => [file, {cols: new Set(), seed: true}])), links = new Map();
+  for (const [file, entry] of found) {
+    files.set(file, {cols: new Set(), seed: false});
+    for (const link of entry.links) {
+      const k = link[0] + '>' + link[1];
+      links.set(k, Math.max(links.has(k) ? links.get(k) : 0, entry.status));
+    }
+  }
+  const path = {reach: true, seeds, found, files, links};
+  reachCache = {key, path};
+  return path;
+}
+function reachLabel(id) {
+  if (id === '~pr') return T.r_pr;
+  if (id.startsWith('f:')) { const file = D.files[+id.slice(2)]; return file.name || file.path.slice(file.path.lastIndexOf('/') + 1); }
+  return partLabel(id.slice(2));
+}
+
 // What a line between two cards carries, from the kinds of connection the scan counted in it.
 // About the room between two columns of cards, in widths of one Latin letter of the label font; wide letters count more.
 const LABEL_ROOM = 13.5;
@@ -439,7 +517,7 @@ const partButton = id => parts.has(id) ? h('button', {type: 'button', class: 'li
 const VIEWS = ['map', 'flows'].concat(D.screens.length ? ['screens'] : [], D.changes.length ? ['changes'] : [], D.findings.length ? ['findings'] : [], ['list']);
 const camera = {at: null, k: 1, x: 0, y: 0};
 
-const state = {view: 'map', at: '', sel: null, flow: 0, step: 0, col: null, dir: 'down'};
+const state = {view: 'map', at: '', sel: null, flow: 0, step: 0, col: null, dir: 'down', reach: null, rdir: 'impact'};
 const stage = document.getElementById('stage');
 const panel = document.getElementById('panel');
 const LIMIT = 24, W = 214, H = 66, GX = 96, GY = 16, GV = 56, PAD = 28;
@@ -494,15 +572,16 @@ function level() {
   const inner = id => nodes.has(id) && nodes.get(id).type !== 'ghost';
   const kept = [...edges.values()].filter(edge => nodes.has(edge.from) && nodes.has(edge.to) && (inner(edge.from) || inner(edge.to)));
   const reached = new Set(kept.flatMap(edge => [edge.from, edge.to]));
-  const walked = columnPath();
+  const walked = columnPath() || reachPath();
   let path = null;
   if (walked) {
-    path = {cards: new Map(), edges: new Map()};
+    path = {cards: new Map(), edges: new Map(), reach: !!walked.reach};
     for (const [file, item] of walked.files) {
       const id = repFile(file);
       if (!id) continue;
-      const card = path.cards.get(id) || {cols: new Set(), seed: false};
+      const card = path.cards.get(id) || {cols: new Set(), files: new Set(), seed: false};
       for (const col of item.cols) card.cols.add(col);
+      if (!item.seed) card.files.add(file);
       card.seed = card.seed || item.seed;
       path.cards.set(id, card);
       reached.add(id);
@@ -515,7 +594,9 @@ function level() {
       path.edges.set(a + '>' + b, edge);
     }
   }
-  return {nodes: [...nodes.values()].filter(node => node.type !== 'ghost' || reached.has(node.id)), edges: kept, path};
+  const changed = new Map();
+  for (const file of changedFiles) { const id = repFile(file); if (id) changed.set(id, (changed.get(id) || 0) + 1); }
+  return {nodes: [...nodes.values()].filter(node => node.type !== 'ghost' || reached.has(node.id)), edges: kept, path, changed};
 }
 
 // On a narrow screen the columns become rows, so the map reads top to bottom.
@@ -596,8 +677,12 @@ function layout(nodes, edges, room, vertical) {
 
 function go(change) {
   Object.assign(state, change);
+  if (change.col) state.reach = null;
+  if (change.reach) state.col = null;
   if (state.col && !columnPath()) state.col = null;
+  if (state.reach && !reachPath()) state.reach = null;
   const hash = state.view === 'map' && state.col ? 'col/' + encodeURIComponent(state.col) + '/' + state.dir + (state.at ? '/' + encodeURIComponent(state.at) : '')
+    : state.view === 'map' && state.reach ? 'reach/' + encodeURIComponent(state.reach) + '/' + state.rdir + (state.at ? '/' + encodeURIComponent(state.at) : '')
     : state.view === 'map' ? 'map/' + encodeURIComponent(state.at) + (state.sel ? '/' + encodeURIComponent(state.sel) : '')
     : state.view === 'flows' ? 'flows/' + state.flow + '/' + state.step : state.view;
   history.replaceState(null, '', '#' + hash);
@@ -783,6 +868,11 @@ function drawMap() {
       card.classList.add('onpath');
       if (onPath.seed) card.classList.add('seed');
       if (onPath.cols.size) card.append(h('span', {class: 'colbadge', text: colCount(onPath.cols.size)}));
+      else if (graph.path.reach && node.type !== 'file' && onPath.files.size) card.append(h('span', {class: 'colbadge', text: fill(T.r_files, {n: onPath.files.size})}));
+    }
+    if (!onPath && graph.changed.has(node.id)) {
+      card.classList.add('changed');
+      card.append(h('span', {class: 'colbadge', text: node.type === 'file' ? T.changed : T.changed + ' ' + graph.changed.get(node.id)}));
     }
     card.style.left = node.x + 'px';
     card.style.top = node.y + 'px';
@@ -813,7 +903,7 @@ function drawMap() {
   stage.append(viewport, graph.path ? h('div', {class: 'legend'}, [
     h('span', {}, [h('i', {'data-status': 'path'}), document.createTextNode(T.p_verified)]),
     h('span', {}, [h('i', {'data-status': 'pathweak'}), document.createTextNode(T.p_inferred)]),
-    h('span', {text: T.p_direction})]) : h('div', {class: 'legend'}, [
+    h('span', {text: graph.path.reach ? T.direction : T.p_direction})]) : h('div', {class: 'legend'}, [
     h('span', {}, [h('i', {'data-status': 'verified'}), document.createTextNode(T.verified)]),
     h('span', {}, [h('i', {'data-status': 'inferred'}), document.createTextNode(T.inferred)]),
     h('span', {}, [h('i', {'data-status': 'cited'}), document.createTextNode(T.cited)]),
@@ -851,7 +941,8 @@ function slug(text) {
 function exportName(ext) {
   const repo = D.repo || {}, bits = ['arche', slug(D.project.name)];
   bits.push(state.at ? slug(state.at) : 'top');
-  if (shown && shown.graph.path) bits.push('col', slug(state.col === '~pr' ? 'change' : state.col), state.dir);
+  if (shown && shown.graph.path && state.col) bits.push('col', slug(state.col === '~pr' ? 'change' : state.col), state.dir);
+  else if (shown && shown.graph.path && state.reach) bits.push(state.rdir, state.reach === '~pr' ? 'change' : slug(reachLabel(state.reach)));
   if (repo.commit) bits.push(String(repo.commit).slice(0, 7));
   return bits.join('-') + '.' + ext;
 }
@@ -1005,6 +1096,40 @@ function columnEvidence(edge) {
   const edit = editorLink(file.path, edge[5] || 1);
   return edit ? h('span', {}, [link, document.createTextNode(' · '), edit]) : link;
 }
+// The files a card reaches, nearest first, grouped by the part they belong to.
+function reachButtons(id) {
+  return h('div', {class: 'reach'}, [
+    h('button', {type: 'button', text: T.r_impact, title: T.r_impacthint, on: {click: () => go({reach: id, rdir: 'impact', sel: null})}}),
+    h('button', {type: 'button', text: T.r_deps, title: T.r_depshint, on: {click: () => go({reach: id, rdir: 'deps', sel: null})}})]);
+}
+function drawReachPanel(path) {
+  const entries = [...path.found].sort((a, b) => a[1].depth - b[1].depth || (D.files[a[0]].path < D.files[b[0]].path ? -1 : 1));
+  const byPart = new Map();
+  for (const [file] of entries) { const key = D.files[file].part || ''; byPart.set(key, (byPart.get(key) || 0) + 1); }
+  const verified = entries.filter(item => item[1].status === 2).length;
+  const out = [h('h2', {text: reachLabel(state.reach)}), h('p', {class: 'muted', text: state.reach === '~pr' ? fill(T.r_prseeds, {n: path.seeds.length})
+    : path.seeds.length > 1 ? fill(T.r_seeds, {n: path.seeds.length}) : D.files[path.seeds[0]].path}),
+    h('div', {class: 'dirs'}, [['impact', T.r_impact], ['deps', T.r_deps]].map(([rdir, text]) =>
+      h('button', {type: 'button', 'aria-pressed': String(state.rdir === rdir), text, on: {click: () => go({rdir})}}))),
+    h('p', {class: 'muted', text: state.rdir === 'deps' ? T.r_depshint : T.r_impacthint})];
+  if (!entries.length) out.push(h('p', {text: state.rdir === 'deps' ? T.r_nodeps : T.r_noimpact}));
+  else {
+    out.push(h('div', {class: 'row'}, [h('span', {class: 'badge', text: fill(T.r_files, {n: entries.length})}),
+      h('span', {class: 'badge', text: T.p_verified + ' ' + verified}),
+      entries.length - verified ? h('span', {class: 'badge', 'data-tone': 'warn', text: T.p_inferred + ' ' + (entries.length - verified)}) : null]));
+    out.push(h('h3', {text: T.r_parts}), h('ul', {}, [...byPart].sort((a, b) => b[1] - a[1]).map(([key, n]) => h('li', {}, [parts.has(key) ? h('button', {type: 'button', class: 'link', text: chain(key).reverse().map(partLabel).join(' / '), on: {click: () => go({at: parts.get(key).parent || '', sel: 'p:' + key})}}) : partButton(key), h('span', {class: 'muted', text: ' · ' + n})]))));
+    out.push(h('h3', {text: T.r_list}), h('ol', {class: 'steps-col'}, entries.slice(0, 200).map(([file, entry]) => {
+      const item = D.files[file], via = [...entry.links][0], from = state.rdir === 'deps' ? via[0] : via[1];
+      return h('li', {}, [
+        h('div', {}, [h('a', {href: D.report + '#file-' + file, class: 'mono', text: item.path}), document.createTextNode(' '),
+          h('span', {class: 'badge', 'data-tone': entry.status === 2 ? null : 'warn', text: entry.status === 2 ? T.p_verified : T.p_inferred})]),
+        h('div', {class: 'muted'}, [document.createTextNode(fill(T.r_hop, {n: entry.depth}) + ' · ' + (state.rdir === 'deps' ? '← ' : '→ ') + D.files[from].path)])]);
+    })));
+    if (entries.length > 200) out.push(h('p', {class: 'muted', text: '+' + (entries.length - 200)}));
+  }
+  out.push(h('p', {class: 'muted', text: T.r_note}), h('button', {type: 'button', class: 'enter', text: T.r_off, on: {click: () => go({reach: null})}}));
+  panel.append(...out.filter(Boolean));
+}
 function drawPathPanel(path) {
   const title = state.col === '~pr' ? fill(T.p_pr, {n: path.seeds.length}) : state.col;
   const count = status => [...path.walk.affected.values()].filter(entry => entry.status === status).length;
@@ -1047,6 +1172,8 @@ function drawPanel(graph) {
   panel.replaceChildren();
   const walked = columnPath();
   if (walked) { drawPathPanel(walked); return; }
+  const reached = reachPath();
+  if (reached) { drawReachPanel(reached); return; }
   const node = graph && graph.nodes.find(item => item.id === state.sel);
   const part = node ? node.part : parts.get(state.at);
   const out = [];
@@ -1055,7 +1182,7 @@ function drawPanel(graph) {
     out.push(h('h2', {text: file.name || file.path.slice(file.path.lastIndexOf('/') + 1)}), h('p', {class: 'mono muted', text: file.path}),
       h('p', {text: file.description || T.undescribed}),
       h('div', {class: 'row'}, [h('span', {class: 'badge', text: file.lang}), h('span', {class: 'badge', text: file.lines + ' ' + T.lines}), h('span', {class: 'badge', text: file.symbols + ' ' + T.symbols})]),
-      h('a', {class: 'enter', href: D.report + '#file-' + file.index, text: T.open}), D.editor ? h('p', {}, [editorLink(file.path, 1)]) : null);
+      h('a', {class: 'enter', href: D.report + '#file-' + file.index, text: T.open}), D.editor ? h('p', {}, [editorLink(file.path, 1)]) : null, reachButtons(node.id));
     out.push(...list(T.routes, D.routes.filter(route => route.file === file.path).map(route => h('span', {}, [h('code', {text: route.method + ' ' + route.path}), document.createTextNode(route.description ? ' — ' + route.description : '')]))));
   } else if (part) {
     const all = within(part.id);
@@ -1068,6 +1195,7 @@ function drawPanel(graph) {
     if (counted) out.push(h('h3', {text: T.facts}), h('ul', {}, factsList(part).map(text => h('li', {text}))), h('p', {class: 'muted', text: T.factsnote}));
     if (part.evidence) out.push(h('p', {}, [document.createTextNode(T.evidence + ' · '), evidenceLink(part.evidence)]));
     if (node && hasInside(part)) out.push(h('button', {type: 'button', class: 'enter', text: T.enter, on: {click: () => enter(node)}}));
+    if (node && D.file_links.length && within(part.id).length) out.push(reachButtons(node.type === 'ghost' ? 'p:' + part.id : node.id));
     const routes = D.routes.filter(route => all.some(file => file.path === route.file));
     out.push(...list(T.routes, routes.slice(0, 40).map(route => h('span', {}, [h('code', {text: route.method + ' ' + route.path}), document.createTextNode(route.description ? ' — ' + route.description : '')]))));
     out.push(...list(T.files_title, all.slice(0, 40).map(file => h('a', {href: D.report + '#file-' + file.index, class: 'mono', text: file.path}))));
@@ -1079,6 +1207,7 @@ function drawPanel(graph) {
     if (D.generated_from === 'folders') out.push(h('p', {class: 'muted', text: T.auto}));
     if (C && C.ids.length) out.push(h('p', {class: 'muted', text: T.p_hint}));
     if (prSeeds.length) out.push(h('button', {type: 'button', class: 'enter', text: fill(T.p_pr, {n: prSeeds.length}), on: {click: () => go({col: '~pr', dir: 'down'})}}));
+    if (changedFiles.length) out.push(h('div', {class: 'reach'}, [h('button', {type: 'button', text: fill(T.r_prbutton, {n: changedFiles.length}), on: {click: () => go({reach: '~pr', rdir: 'impact', sel: null})}})]));
     if (D.columns && D.columns.too_large) out.push(h('p', {class: 'muted', text: fill(T.p_toolarge, {n: D.columns.edges_total})}));
     if (D.warnings.length) out.push(h('ul', {class: 'warnings'}, D.warnings.map(text => h('li', {text}))));
   }
@@ -1193,6 +1322,7 @@ addEventListener('keydown', event => {
     if (menu) menu.hidden = true;
     else if (!results.hidden) { results.hidden = true; q.blur(); }
     else if (state.view === 'map' && state.col) go({col: null});
+    else if (state.view === 'map' && state.reach) go({reach: null});
     else if (state.view === 'map' && state.sel) go({sel: null});
     else if (state.view === 'map' && state.at) go({at: parts.get(state.at).parent || '', sel: 'p:' + state.at});
   }
@@ -1201,9 +1331,11 @@ function fromHash() {
   const bits = location.hash.slice(1).split('/').map(decodeURIComponent);
   if (bits[0] === 'flows') Object.assign(state, {view: 'flows', flow: +bits[1] || 0, step: +bits[2] || 0});
   else if (VIEWS.includes(bits[0]) && bits[0] !== 'map') state.view = bits[0];
-  else if (bits[0] === 'map') Object.assign(state, {view: 'map', at: parts.has(bits[1]) ? bits[1] : '', sel: bits[2] || null, col: null});
-  else if (bits[0] === 'col') Object.assign(state, {view: 'map', col: bits[1] || null, dir: bits[2] === 'up' ? 'up' : 'down', at: parts.has(bits[3]) ? bits[3] : '', sel: null});
+  else if (bits[0] === 'map') Object.assign(state, {view: 'map', at: parts.has(bits[1]) ? bits[1] : '', sel: bits[2] || null, col: null, reach: null});
+  else if (bits[0] === 'col') Object.assign(state, {view: 'map', col: bits[1] || null, dir: bits[2] === 'up' ? 'up' : 'down', at: parts.has(bits[3]) ? bits[3] : '', sel: null, reach: null});
+  else if (bits[0] === 'reach') Object.assign(state, {view: 'map', reach: bits[1] || null, rdir: bits[2] === 'deps' ? 'deps' : 'impact', at: parts.has(bits[3]) ? bits[3] : '', sel: null, col: null});
   else if (!location.hash && prSeeds.length) Object.assign(state, {view: 'map', col: '~pr', dir: 'down'});
+  else if (!location.hash && changedFiles.length) Object.assign(state, {view: 'map', reach: '~pr', rdir: 'impact'});
   render();
 }
 addEventListener('hashchange', fromHash);

@@ -266,6 +266,71 @@ def _diagram(column, docs, t):
     return ["<details><summary>" + t("Path diagram") + "</summary>", "", "```mermaid"] + lines + ["```", "", note, "", "</details>", ""]
 
 
+CHANGE_MAP_NODES = 12
+
+
+def _top_parts(atlas):
+    """Each file's top-level part, through the parents the map was given; None for a file in no part."""
+    parent = {part["id"]: part.get("parent") for part in atlas.get("parts", ())}
+    def top(part):
+        seen = set()
+        while part is not None and parent.get(part) is not None and part not in seen:
+            seen.add(part)
+            part = parent[part]
+        return part
+    return {item["path"]: top(item.get("part")) for item in atlas.get("files", ())}, top
+
+
+def _change_map(changes, atlas, t):
+    """A `flowchart LR` of the map's top-level parts this change touches: thick boxes hold changed
+    files, the others hold the files that depend on them, and the lines are the scan's links between
+    those parts (solid verified, dashed inferred). Nothing when fewer than two parts are involved."""
+    if not isinstance(atlas, dict):
+        return []
+    owner, top = _top_parts(atlas)
+    labels = {part["id"]: part["label"] for part in atlas.get("parts", ())}
+    changed, reached = {}, {}
+    for item in changes.get("files", []):
+        path = item.get("old_path", item["path"]) if item.get("status") == "deleted" else item["path"]
+        if path in owner:
+            changed.setdefault(owner[path], set()).add(path)
+        for dependent in _candidates(item) or ():
+            if dependent in owner:
+                reached.setdefault(owner[dependent], set()).add(dependent)
+    for key in changed:
+        reached.get(key, set()).difference_update(changed[key])
+    reached = {key: files for key, files in reached.items() if files}
+    order = sorted(changed, key=lambda key: (-len(changed[key]), str(labels.get(key, ""))))
+    order += sorted((key for key in reached if key not in changed), key=lambda key: (-len(reached[key]), str(labels.get(key, ""))))
+    if len(order) < 2:
+        return []
+    shown = order[:CHANGE_MAP_NODES]
+    ids = {key: "p" + str(i + 1) for i, key in enumerate(shown)}
+    lines = ["flowchart LR"]
+    for key in shown:
+        bits = [t("{n} changed").format(n=len(changed[key]))] if key in changed else []
+        if reached.get(key):
+            bits.append(t("{n} dependent").format(n=len(reached[key])))
+        name = labels.get(key, key) if key is not None else t("Files in no part")
+        lines.append("  " + ids[key] + "[\"" + _label(name) + " · " + _label(" · ".join(bits)) + "\"]")
+    links = {}
+    for link in atlas.get("links", ()):
+        if link.get("status") not in ("verified", "inferred", "cited"):
+            continue
+        a, b = top(link.get("from")), top(link.get("to"))
+        if a == b or a not in ids or b not in ids:
+            continue
+        links[a, b] = max(links.get((a, b), 0), 2 if link["status"] == "verified" else 1)
+    for (a, b), rank in sorted(links.items(), key=lambda item: (shown.index(item[0][0]), shown.index(item[0][1])))[:DIAGRAM_EDGES]:
+        lines.append("  " + ids[a] + (" --> " if rank == 2 else " -.-> ") + ids[b])
+    hot = [ids[key] for key in shown if key in changed]
+    lines += ["  classDef changed stroke-width:3px", "  class " + ",".join(hot) + " changed"]
+    note = t("Thick boxes hold the changed files, the others files that depend on them. Arrows run from the part that uses to the part it uses; solid lines are verified, dashed inferred.")
+    if len(order) > len(shown):
+        note += " " + t("Showing {n} of {m} parts; the map in the full report has the rest.").format(n=len(shown), m=len(order))
+    return ["<details><summary>" + t("Change map") + "</summary>", "", "```mermaid"] + lines + ["```", "", note, "", "</details>", ""]
+
+
 def _candidates(item):
     comparison = item.get("comparison")
     if not comparison:
@@ -313,7 +378,7 @@ def _file_section(changes, t, cap):
     return out + block, cut
 
 
-def _render(changes, t, version, run_url, cap, docs=None):
+def _render(changes, t, version, run_url, cap, docs=None, atlas=None):
     column = changes.get("column_impact") or {}
     out = [MARKER, "### " + t("Arche impact"), "", _head_line(changes, t, run_url), ""]
     notes = _notes(changes, t)
@@ -326,20 +391,22 @@ def _render(changes, t, version, run_url, cap, docs=None):
         unnamed = ""
     lines, cut_files = _file_section(changes, t, cap)
     out += lines[:1] + ([unnamed, ""] if unnamed else []) + lines[1:]
+    out += _change_map(changes, atlas, t)
     if cut or cut_files:
         out += [t("The list is long, so only part of it is shown. See the full report."), ""]
     return "\n".join(out + [_footer(t, version)]) + "\n"
 
 
 def build(changes: dict, lang: str, version: str, run_url: Optional[str] = None,
-          columns: Optional[list] = None) -> str:
+          columns: Optional[list] = None, atlas: Optional[dict] = None) -> str:
     """Render changes.json as the PR comment body (<= MAX_CHARS). `columns` holds the head and base
-    columns.json documents; with them the column section gets a path diagram."""
+    columns.json documents; with them the column section gets a path diagram. `atlas` is the head
+    map's atlas.json; with it the file section gets a map of the parts the change touches."""
     t = translator(lang)
     docs = [doc for doc in columns or () if isinstance(doc, dict)]
     out = ""
     for cap in _DETAIL_CAPS:
-        out = _render(changes, t, version, run_url, cap, docs)
+        out = _render(changes, t, version, run_url, cap, docs, atlas)
         if len(out) <= MAX_CHARS:
             break
     return out

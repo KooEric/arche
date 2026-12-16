@@ -23,7 +23,7 @@ def main(argv):
     parser.add_argument("--run-url", help="link to the workflow run")
     parser.add_argument("--failed", action="store_true", help="write the analysis-failed comment")
     parser.add_argument("--base-out", type=Path, help="base run directory, whose columns.json draws removed columns' paths")
-    parser.add_argument("--no-diagram", action="store_true", help="leave out the Mermaid path diagram")
+    parser.add_argument("--no-diagram", action="store_true", help="leave out the Mermaid path diagram and change map")
     args = parser.parse_args(argv)
     if args.failed:
         text = pr_comment.failure(args.lang, __version__, args.run_url)
@@ -33,7 +33,8 @@ def main(argv):
             raise IntegrityError(f"{args.out / 'changes.json'} is malformed; run changes.py again")
         columns = None if args.no_diagram else [read_json(folder / "columns.json") for folder in (args.out, args.base_out)
                                                  if folder is not None and (folder / "columns.json").is_file()]
-        text = pr_comment.build(changes, args.lang, __version__, args.run_url, columns)
+        atlas = None if args.no_diagram or not (args.out / "atlas.json").is_file() else read_json(args.out / "atlas.json")
+        text = pr_comment.build(changes, args.lang, __version__, args.run_url, columns, atlas)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(text, encoding="utf-8")
     return {"step": "pr_comment", "output": str(args.output), "chars": len(text)}
