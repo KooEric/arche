@@ -4,7 +4,7 @@
 
 <img src="arche-fons.gif" width="760" alt="Real Bash session: asked through fons alone, Claude answers 550 active customers. arche maps the four SQL models and links 5 tables to the fons source; the context shows the active_customers definition (delivered, since 2025-11-01, not marketplace). Asked again with that context, Claude answers 1834.">
 
-<sub>A real run in Bash with Claude Code (Sonnet 5.5). The waits for Claude are shortened to 2.5 s. Recording: <a href="arche-fons.cast">arche-fons.cast</a>.</sub>
+<sub>A real run in Bash with Claude Code (Sonnet 5.5). Each wait for Claude is shortened to 2.5 s and marked "Claude is answering" (added when the GIF was drawn). Recording: <a href="arche-fons.cast">arche-fons.cast</a>.</sub>
 
 fons gives an AI agent read-only access to your data. It does not know what your company
 means by "active customer" or "net revenue". That meaning lives in your SQL code. arche reads
